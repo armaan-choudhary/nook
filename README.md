@@ -2,34 +2,23 @@
 
 **A Christmas tree decorated by the people who matter to you.**
 
-A friend follows a link, hangs a sealed wish on your tree, and sees it settle. Messages unlock at Christmas. Wrapped gifts beneath your own tree take you into private Secret Santa exchanges.
+Nook is a quiet, personal Christmas space built for Winter Hacks (December 2026). Instead of noisy feeds or group chats, Nook brings two simple traditions together around one tree:
 
-## Current Status
+- **Sealed Wishes:** Share a link with friends—even without an account—so they can pick an ornament, write a wish, and hang it on your tree. Every wish stays sealed until Christmas.
+- **Private Secret Santa:** Organize an exchange with a budget, date, and exclusions. Each group you join appears as a wrapped gift beneath your own tree, keeping pairings and wishlists completely private.
 
-- **Stage:** Project brief & contract-first setup (`T00` pending)
-- **Active split:** Frontend (`apps/web`) and Backend (`services/api`, `infra/`) are being built in parallel against `contracts/openapi.yaml`.
+## How It Works
 
-## Start Here
+1. **Grow your tree** — Sign in once per season to set up your personal tree and share an invite link.
+2. **Collect wishes** — Friends open your link, choose an ornament, and leave a named or anonymous note. You see the new decoration right away, while the message waits until reveal time.
+3. **Host or join Secret Santa** — Create a private exchange, set a budget and exclusions, and draw names. Lock your gift before buying; if plans change and someone leaves, Nook repairs pairings with minimal disruption while protecting already-committed gifts.
 
-| What you need | Document |
-| --- | --- |
-| Agent & build instructions | [`docs/Nook-Dev-Pack/AGENTS.md`](docs/Nook-Dev-Pack/AGENTS.md) |
-| Product & scope | [`docs/Nook-Dev-Pack/docs/01-product.md`](docs/Nook-Dev-Pack/docs/01-product.md) |
-| Architecture & repo layout | [`docs/Nook-Dev-Pack/docs/05-architecture.md`](docs/Nook-Dev-Pack/docs/05-architecture.md) |
-| HTTP API contract | [`docs/Nook-Dev-Pack/docs/07-api.md`](docs/Nook-Dev-Pack/docs/07-api.md) |
-| Frontend direction & artwork contract | [`docs/Nook-Dev-Pack/docs/03-frontend.md`](docs/Nook-Dev-Pack/docs/03-frontend.md) · [`04-artwork.md`](docs/Nook-Dev-Pack/docs/04-artwork.md) |
-| Matching & repair rules | [`docs/Nook-Dev-Pack/docs/08-matching.md`](docs/Nook-Dev-Pack/docs/08-matching.md) |
-| Build tickets (FE / BE split) | [`docs/Nook-Dev-Pack/docs/12-tickets.md`](docs/Nook-Dev-Pack/docs/12-tickets.md) |
-| Session status & review log | [`docs/Nook-Dev-Pack/session/STATUS.md`](docs/Nook-Dev-Pack/session/STATUS.md) · [`REVIEWS.md`](docs/Nook-Dev-Pack/session/REVIEWS.md) |
+## Privacy by Design
 
-## Planned Repo Layout
+- **No public friend graph:** Visitors to your tree never see your Secret Santa groups, and exchange hosts cannot view anyone else's pairing.
+- **Server-enforced reveals:** Sealed wish text stays off the client until the configured Christmas reveal time.
+- **Revocable links:** Rotate or disable your tree's share link anytime, or remove an unwanted ornament without opening it.
 
-```text
-apps/web        Next.js (TypeScript, plain CSS) frontend
-services/api    Python API & matching engine (AWS Lambda / SAM)
-contracts       OpenAPI schema, JSON schemas & generated types
-infra           AWS SAM templates, DynamoDB & stage config
-tests           Fixtures, integration & E2E tests
-art             Asset manifests & provenance
-docs            Development pack & session handoff notes
-```
+---
+
+*Built with Next.js, TypeScript, Python, and AWS. Project specs and build tickets live in [`docs/`](docs/Nook-Dev-Pack/README.md).*
