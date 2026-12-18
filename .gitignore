@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Build & runtime outputs
+.next/
+out/
+dist/
+build/
+.aws-sam/
+coverage/
+playwright-report/
+test-results/
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS & editor
+.DS_Store
+.idea/
+.vscode/
