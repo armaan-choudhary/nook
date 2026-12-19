@@ -77,3 +77,22 @@ test.describe("Accessibility & Resilience", () => {
     ).toBeVisible();
   });
 });
+
+test("Back after an account change does not restore the first owner's drawer", async ({ page }) => {
+  await page.goto("/");
+  const main = page.getByRole("main");
+  await main.getByLabel("Development account").selectOption("u_aarav");
+  await main.getByRole("button", { name: "Sign in" }).click();
+  await page.locator(".nook-scene-gift").press("Enter");
+  await page.getByRole("button", { name: /Reveal your recipient/ }).click();
+  await expect(page.getByText(/Sketchbook and fountain pen ink/)).toBeVisible();
+  await page.goto("/exchanges/ex_winter_6");
+  await page.getByRole("button", { name: "Development account" }).click();
+  await page.getByLabel("Development account").selectOption("u_diya");
+  await expect(page.getByLabel("Gift ideas")).toHaveValue(/Sketchbook/);
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Grow my seasonal tree" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Aarav’s Tree" })).toHaveCount(0);
+  await expect(page.getByText(/Sketchbook and fountain pen ink/)).toHaveCount(0);
+  await expect(page.locator(".nook-scene-gift")).toHaveCount(0);
+});

@@ -7,10 +7,11 @@ export interface PollingRefreshOptions {
 
 /**
  * Refreshes data on window focus, online recovery, and visibility-aware
- * jittered polling (±15%) while the tab is visible and polling is enabled.
+ * jittered polling (±15%) while visible. A handled failure returns the
+ * requested minimum wait in seconds (zero for ordinary backoff).
  */
 export function usePollingRefresh(
-  onRefresh: () => void | Promise<void>,
+  onRefresh: () => void | Promise<void | number>,
   options: PollingRefreshOptions
 ): void {
   const { intervalSeconds, enabled } = options;
@@ -32,61 +33,51 @@ export function usePollingRefresh(
       }
     };
 
-    const triggerRefresh = () => {
-      if (disposed) return;
-      void Promise.resolve(onRefreshRef.current()).catch(() => undefined);
-    };
+    let generation = 0;
+    let failures = 0;
+    let retryAt = 0;
 
-    const computeDelayMs = () => {
-      const baseMs = Math.max(1000, intervalSeconds * 1000);
-      const jitterMultiplier = 0.85 + Math.random() * 0.3;
-      return Math.round(baseMs * jitterMultiplier);
-    };
-
-    const scheduleNext = () => {
+    function scheduleNext() {
       clearTimer();
-      if (disposed || document.visibilityState !== "visible") {
+      if (disposed || document.visibilityState !== "visible" || !navigator.onLine) return;
+      const base = Math.max(1000, intervalSeconds * 1000);
+      const delay = Math.round(base * 2 ** failures * (0.85 + Math.random() * 0.3));
+      timeoutId = setTimeout(triggerRefresh, Math.max(delay, retryAt - performance.now()));
+    }
+
+    async function triggerRefresh() {
+      clearTimer();
+      if (disposed || document.visibilityState !== "visible" || !navigator.onLine) return;
+      if (retryAt > performance.now()) {
+        timeoutId = setTimeout(triggerRefresh, retryAt - performance.now());
         return;
       }
-      timeoutId = setTimeout(() => {
-        timeoutId = null;
-        triggerRefresh();
-        scheduleNext();
-      }, computeDelayMs());
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        scheduleNext();
-      } else {
-        clearTimer();
+      const current = ++generation;
+      let retry: number | void;
+      try {
+        retry = await onRefreshRef.current();
+      } catch {
+        retry = 0;
       }
-    };
-
-    const handleFocus = () => {
-      if (document.visibilityState === "visible") {
-        triggerRefresh();
-      }
-    };
-
-    const handleOnline = () => {
-      triggerRefresh();
-    };
-
-    window.addEventListener("focus", handleFocus);
-    window.addEventListener("online", handleOnline);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    if (document.visibilityState === "visible") {
+      if (disposed || current !== generation) return;
+      failures = typeof retry === "number" ? Math.min(failures + 1, 4) : 0;
+      retryAt = performance.now() + (retry || 0) * 1000;
       scheduleNext();
     }
+
+    window.addEventListener("focus", triggerRefresh);
+    window.addEventListener("online", triggerRefresh);
+    window.addEventListener("offline", clearTimer);
+    document.addEventListener("visibilitychange", triggerRefresh);
+    scheduleNext();
 
     return () => {
       disposed = true;
       clearTimer();
-      window.removeEventListener("focus", handleFocus);
-      window.removeEventListener("online", handleOnline);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", triggerRefresh);
+      window.removeEventListener("online", triggerRefresh);
+      window.removeEventListener("offline", clearTimer);
+      document.removeEventListener("visibilitychange", triggerRefresh);
     };
   }, [enabled, intervalSeconds]);
 }

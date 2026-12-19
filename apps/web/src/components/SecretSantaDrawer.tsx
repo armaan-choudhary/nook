@@ -209,6 +209,8 @@ export function SecretSantaDrawer({
           client.getWishlist(exchangeId),
         ]);
         if (request !== detailRequest.current) return;
+        setAssignment(current => current?.groupVersion === ex.version ? current : null);
+        setReveal(null);
         setDetail(ex);
         setWishlist(wl);
         setIdeas(wl.ideas);
@@ -788,7 +790,7 @@ export function SecretSantaDrawer({
         </form>
       ) : isDetailView ? (
         <>
-          {detailLoading && !detail ? (
+          {!detailError && (detailLoading || (detail && selectedSummary && detail.version < selectedSummary.version)) ? (
             <p style={{ margin: 0, color: "var(--text-secondary)" }}>
               {messages.app.loading}
             </p>

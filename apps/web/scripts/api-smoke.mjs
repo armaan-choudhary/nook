@@ -1,7 +1,7 @@
 // Run against the fixture-disabled web build and a loopback API only.
 import { writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { chromium } from "@playwright/test";
+import { chromium, request } from "@playwright/test";
 
 const browser = await chromium.launch();
 try {
@@ -28,7 +28,26 @@ try {
   await page.getByRole("button", {name:"Grow my seasonal tree"}).click();
   const share = page.getByRole("button", {name:"Share tree", exact:true});
   await share.waitFor();
-  await page.reload();
+  assert.equal(await page.locator(".nook-scene-ornament").count(), 0);
+  await page.context().setOffline(true);
+  for (const name of ["Private lights", "Private bells"]) {
+    const created = await request.newContext();
+    try {
+      const result = await created.post("http://127.0.0.1:8000/v1/exchanges", {
+        headers: { Authorization: "Bearer " + process.env.NOOK_SMOKE_TOKEN, "Idempotency-Key": crypto.randomUUID() },
+        data: { seasonId: bootstrap.season.id, name, currency: "INR", budgetMinor: 20000,
+          timeZone: "Asia/Kolkata", joinUntil: "2026-12-22T12:00:00Z", revealAt: "2026-12-25T00:00:00Z" },
+      });
+      assert.equal(result.status(), 201);
+    } finally {
+      await created.dispose();
+    }
+  }
+  await page.context().setOffline(false);
+  await page.locator(".nook-scene-gift").nth(1).waitFor();
+  await page.getByRole("button", { name: /Private bells/ }).press("Enter");
+  await page.getByRole("heading", { name: "Private bells" }).waitFor();
+  await page.keyboard.press("Escape");
   await share.click();
   await page.getByRole("button", {name:"Rotate link"}).click();
   const link = await page.getByRole("textbox", {name:"Share tree"}).inputValue();
@@ -36,7 +55,11 @@ try {
   const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const visit = guest.waitForResponse("http://127.0.0.1:8000/v1/visits");
   await guest.goto(link);
-  assert.equal((await visit).status(), 200);
+  const visitor = await visit;
+  assert.equal(visitor.status(), 200);
+  assert.ok(!/Private lights|Private bells|exchanges|giftStyleId/.test(await visitor.text()));
+  await guest.getByRole("button", { name: "Hang a wish" }).waitFor();
+  assert.equal(await guest.locator(".nook-scene-gift").count(), 0);
   assert.equal(new URL(guest.url()).hash, "");
   guest.on("pageerror", error => errors.push(error.message));
   async function send(name, text) {
@@ -68,6 +91,27 @@ try {
   await remove.click();
   await remove.click();
   await page.getByText("1 wish",{exact:true}).first().waitFor();
+  for (let index = 0; index < 10; index++) {
+    if (index === 6) await writeFile(process.env.NOOK_SMOKE_MINUTE, "next");
+    const receipt = await guest.request.post("http://127.0.0.1:8000/v1/visits/wishes", {
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+      data: { treeToken: new URL(link).hash.slice(7), styleId: "bell", text: "Test", senderMode: "anonymous" },
+    });
+    assert.equal(receipt.status(), 201);
+  }
+  // Swap one catalogue entry for an unavailable PNG on the public art route.
+  const replacement = structuredClone(manifest);
+  replacement.assets.find(asset => asset.id === "ornament.bell").file = "missing-bell.png";
+  await page.route("**/art/manifest.json?*", route => route.fulfill({ json: replacement }));
+  await page.reload();
+  await page.locator('[data-tree-index="1"]').waitFor();
+  const fallback = page.locator('.nook-scene-ornament:has(img[src*="/missing-bell.png?sha256="][data-art-missing])').first();
+  await fallback.waitFor();
+  assert.ok(await fallback.getAttribute("aria-label"));
+  assert.equal(await fallback.locator(".nook-ornament-sprite").evaluate(node =>
+    getComputedStyle(node).borderTopStyle), "solid");
+  await page.getByRole("button", { name: /View Tree 2/ }).press("Enter");
+  await page.locator('[data-tree-index="1"][data-tree-active="true"]').waitFor();
   await share.click();
   await page.getByRole("button", {name:"Disable link"}).click();
   await page.getByText(/Sharing is currently disabled/).waitFor();
@@ -132,7 +176,7 @@ try {
   await guest.getByText(/Your Secret Santa is /).waitFor();
   assert.equal(await guest.getByRole("button",{name:"Lock recipient before buying"}).count(),0);
   assert.deepEqual(errors, []);
-  console.log("Live bootstrap, mobile sign-in, tree creation, guest submission, sealed removal, revocation, release, exchange creation, join, private wishlists, draw, lock, purchase and giver reveal passed");
+  console.log("Live bootstrap, reconnect, private gifts, guest isolation, missing artwork, keyboard grove navigation, mobile sign-in, tree creation, guest submission, sealed removal, revocation, release, exchange creation, join, private wishlists, draw, lock, purchase and giver reveal passed");
 } finally {
   await browser.close();
 }

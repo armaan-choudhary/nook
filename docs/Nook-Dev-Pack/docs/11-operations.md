@@ -47,7 +47,7 @@ Browser-exposed Next.js build variables can be frozen at build time. Prefer a pu
   "supportedOrnamentIds":["penguin","gingerbread","mushroom","heart","cocoa","bauble","fox","snowman","mitten","sleepy-moon","candy-cane","bell"],
   "limits":{"maxOrnamentsPerTree":40,"maxWishLength":400,"maxGuestNameLength":40,"minExchangeMembers":3,"maxExchangeMembers":20,"refreshSeconds":30},
   "capabilities":{"photoWishes":false,"anonymousThreads":false,"liveSync":false},
-  "artRevision":"nook-winter-dusk-2026.1",
+  "artRevision":"nook-winter-dusk-2026.2",
   "manifestUrl":"/art/manifest.json"
 }
 ```
@@ -55,6 +55,12 @@ Browser-exposed Next.js build variables can be frozen at build time. Prefer a pu
 This example matches the current `BootstrapResponse` field names. Validate positive bounds, time ordering, current manifests and supported currency metadata. Keep rate-limit thresholds, IP handling and token expiry on the server. On configuration failure show a safe temporary failure and a request identifier. Do not silently select an old season.
 
 The current web bundle also ships `apps/web/public/art/Nook-Customization/manifest.json`. Keep the backend's accepted appearance IDs compatible with that catalogue on each deployment; the existing bootstrap DTO has one `artRevision`/`manifestUrl` pair for the runtime scene manifest and does not add a separate appearance endpoint. Keep appearance IDs stable or provide safe rendering fallbacks for older saved values. The current web contract is text-only and keeps `photoWishes` false; it has no voice-note or doodle fields yet. Enable image, voice-note or doodle uploads only after the client contract, per-kind bootstrap limits, private storage and sanitisation/read gates ship together.
+
+### Public scene artwork
+
+The static Next route at `/art/manifest.json` validates the scene manifest and computes SHA-256 from each referenced public PNG during the build. Keep the revision in `src/art/manifest.ts`, the fixture bootstrap and `services/api/policy.json` aligned. Increment it when changing files or layouts. The browser requests the manifest with `revision` and its sprites with `sha256`. The digest versions the URL. It does not authenticate downloaded bytes.
+
+Before enabling a CDN, verify that its cache key includes those parameters. Use a distinct base path for each immutable release and retain previous assets for rollback. Verify that the manifest and PNG responses match the intended revision and hashes. The local smoke test substitutes one missing file in an isolated browser. Hosted cache behavior remains unverified.
 
 ## AWS deployment sequence
 

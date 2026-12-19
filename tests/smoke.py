@@ -30,6 +30,7 @@ with TemporaryDirectory() as folder:
             else 25
             if release.exists()
             else 19,
+            minute=int((Path(folder) / "minute").exists()),
             tzinfo=UTC,
         ),
     )
@@ -46,6 +47,7 @@ with TemporaryDirectory() as folder:
                     "NOOK_SMOKE_THIRD": third,
                     "NOOK_SMOKE_FOURTH": fourth,
                     "NOOK_EXCHANGE_RELEASE": str(Path(folder) / "exchange"),
+                    "NOOK_SMOKE_MINUTE": str(Path(folder) / "minute"),
                     "NOOK_SMOKE_RELEASE": str(release),
                 },
                 check=True,

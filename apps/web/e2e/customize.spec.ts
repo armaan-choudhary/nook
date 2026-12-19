@@ -55,7 +55,7 @@ test("live editor, capture and saved guest design", async ({ page }, info) => {
     await click("Toggle tree lights");
     await expect(scene.locator('img[src*="/lights/"]')).toBeVisible();
     await click("Original Nook");
-    await expect(scene.locator('img[src$="/spruce-lit.png"]')).toBeVisible();
+    await expect(scene.locator('img[src*="/spruce-lit.png?sha256="]')).toBeVisible();
     await click("Undo");
     await expect(scene.getByLabel("Juniper")).toBeVisible();
     await page.keyboard.press("Escape");

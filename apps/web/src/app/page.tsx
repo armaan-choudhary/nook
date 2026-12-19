@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   playCatChime,
   playGentleChime,
@@ -12,10 +12,7 @@ import { useRouter } from "next/navigation";
 import { useApi } from "@/api/ApiProvider";
 import { ApiError, createIdempotencyKey } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
-import {
-  DEFAULT_SCENE_MANIFEST,
-  type SceneManifest,
-} from "@/art/manifest";
+import { useSceneManifest } from "@/art/useSceneManifest";
 import { Customize } from "@/components/Customize";
 import { LandingPage } from "@/components/LandingPage";
 import { original, parseAppearance, type Appearance } from "@/art/appearance";
@@ -38,33 +35,23 @@ import type {
   TreeSummary,
 } from "@/contracts/api";
 import { formatMessage, getMessages } from "@/i18n/messages";
+import { useServerClock } from "@/sync/useServerClock";
 import { usePollingRefresh } from "@/sync/usePollingRefresh";
 
 function formatShortSeasonDate(iso: string | undefined): string {
-  if (!iso) return "Dec 25";
+  if (!iso) return "";
   const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return "Dec 25";
+  if (!Number.isFinite(ms)) return "";
   return new Date(ms).toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
   });
 }
 
-function getChristmasCountdownLabel(serverNowIso: string | undefined): string {
-  const now = serverNowIso ? new Date(serverNowIso) : new Date();
-  const validNow = Number.isFinite(now.getTime()) ? now : new Date();
-  const year = validNow.getFullYear();
-  const todayStart = new Date(year, validNow.getMonth(), validNow.getDate());
-  let xmas = new Date(year, 11, 25);
-  if (todayStart.getTime() > xmas.getTime()) {
-    xmas = new Date(year + 1, 11, 25);
-  }
-  const diffDays = Math.round(
-    (xmas.getTime() - todayStart.getTime()) / (24 * 60 * 60 * 1000)
-  );
-  if (diffDays === 0) return "Merry Christmas!";
-  if (diffDays === 1) return "1 day to Christmas";
-  return `${diffDays} days to Christmas`;
+function RevealCountdown({ serverNow, revealAt }: { serverNow: string; revealAt: string }) {
+  const { formatCountdown } = useServerClock(serverNow);
+  const countdown = formatCountdown(revealAt);
+  return countdown.isReached ? formatShortSeasonDate(revealAt) : `${countdown.text} to reveal`;
 }
 
 function getExchangeStatusLabel(ex: ExchangeSummary): string {
@@ -84,11 +71,16 @@ function getExchangeStatusLabel(ex: ExchangeSummary): string {
 }
 
 export default function HomePage() {
+  const { sessionVersion, userId } = useAuth();
+  const { bootstrap } = useApi();
+  return <HomeScene key={JSON.stringify([sessionVersion, userId, bootstrap?.season.id])} />;
+}
+
+function HomeScene() {
   const router = useRouter();
   const {
     userId,
     isAuthenticated,
-    registerResetCallback,
   } = useAuth();
   const { client, bootstrap, bootstrapLoading, bootstrapError, refreshBootstrap } =
     useApi();
@@ -129,89 +121,81 @@ export default function HomePage() {
   };
   const [soundEnabled, setSoundEnabled] = useState(false);
 
-  const manifest: SceneManifest = DEFAULT_SCENE_MANIFEST;
+  const manifest = useSceneManifest(bootstrap);
   const [selectedOrnament, setSelectedOrnament] = useState<OwnerOrnament | null>(null);
-
-  const resetPrivateState = useCallback(() => {
-    setProfile(null);
-    setTree(null);
-    setHistory([]);
-    setSaveError(false);
-    setLightsEnabled(true);
-    setCanCreateTree(false);
-    setOrnaments([]);
-    setTreeLoading(false);
-    setTreeError(null);
-    setCreatingTree(false);
-    setExchanges([]);
-    setExchangesLoading(false);
-    setExchangesError(null);
-    setShareOpen(false);
-    setLatestShareUrl(null);
-    setShareJustCopied(false);
-    setWishesDrawerOpen(false);
-    setSecretSantaDrawerOpen(false);
-    setSelectedExchangeId(null);
-    setHoveredOrnamentId(null);
-    setSelectedOrnament(null);
-  }, []);
-
-  useEffect(() => {
-    return registerResetCallback(resetPrivateState);
-  }, [registerResetCallback, resetPrivateState]);
 
   const seasonId = bootstrap?.season.id ?? null;
 
+  const treeRequest = useRef(0);
   const loadTree = useCallback(async () => {
     if (!isAuthenticated || !seasonId) return;
+    const request = ++treeRequest.current;
     setTreeLoading(true);
     setTreeError(null);
     try {
       const res = await client.getMeTree(seasonId);
+      if (request !== treeRequest.current) return;
       setTree(res.tree);
       setCanCreateTree(res.canCreateTree);
       setOrnaments(res.ornaments);
+      setSelectedOrnament(previous => previous
+        ? res.ornaments.find(item => item.id === previous.id) ?? null
+        : null);
     } catch (err) {
+      if (request !== treeRequest.current) return;
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403 || err.status === 404)) {
+        setTree(null);
+        setOrnaments([]);
+        setSelectedOrnament(null);
+        setLatestShareUrl(null);
+      }
       if (err instanceof ApiError) {
         setTreeError(messages.errors[err.code]);
       } else {
         setTreeError(messages.errors.TEMPORARILY_UNAVAILABLE);
       }
+      return err instanceof ApiError ? err.retryAfterSeconds ?? 0 : 0;
     } finally {
-      setTreeLoading(false);
+      if (request === treeRequest.current) setTreeLoading(false);
     }
   }, [client, isAuthenticated, messages, seasonId]);
 
+  const exchangesRequest = useRef(0);
   const loadExchanges = useCallback(async () => {
     if (!isAuthenticated || !seasonId) return;
+    const request = ++exchangesRequest.current;
     setExchangesLoading(true);
     setExchangesError(null);
     try {
       const res = await client.getMeExchanges(seasonId);
+      if (request !== exchangesRequest.current) return;
       setExchanges(res.exchanges);
+      setSelectedExchangeId(id => res.exchanges.some(item => item.id === id) ? id : null);
     } catch (err) {
+      if (request !== exchangesRequest.current) return;
+      setExchanges([]);
+      setSelectedExchangeId(null);
       if (err instanceof ApiError) {
         setExchangesError(messages.errors[err.code]);
       } else {
         setExchangesError(messages.errors.TEMPORARILY_UNAVAILABLE);
       }
+      return err instanceof ApiError ? err.retryAfterSeconds ?? 0 : 0;
     } finally {
-      setExchangesLoading(false);
+      if (request === exchangesRequest.current) setExchangesLoading(false);
     }
   }, [client, isAuthenticated, messages, seasonId]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      resetPrivateState();
-      return;
-    }
     if (!seasonId) return;
     void loadTree();
     void loadExchanges();
-  }, [isAuthenticated, loadExchanges, loadTree, resetPrivateState, seasonId, userId]);
+  }, [isAuthenticated, loadExchanges, loadTree, seasonId, userId]);
 
   const refreshAll = useCallback(async () => {
-    await Promise.all([loadTree(), loadExchanges()]);
+    const results = await Promise.all([loadTree(), loadExchanges()]);
+    const retries = results.filter((wait): wait is number => typeof wait === "number");
+    if (retries.length) return Math.max(...retries);
   }, [loadExchanges, loadTree]);
 
   usePollingRefresh(refreshAll, {
@@ -270,7 +254,6 @@ export default function HomePage() {
 
   const ownerName = profile?.displayName ?? tree?.displayName ?? "";
   const seasonRevealDate = formatShortSeasonDate(bootstrap?.season.wishRevealAt);
-  const christmasCountdownLabel = getChristmasCountdownLabel(bootstrap?.serverNow);
 
   const sceneOrnaments: SceneOrnamentItem[] = ornaments.map((o) => ({
     id: o.id,
@@ -282,6 +265,7 @@ export default function HomePage() {
     badge: o.state,
   }));
 
+  const selected = exchanges.find(item => item.id === selectedExchangeId);
   const sceneGifts: SceneGiftItem[] = exchanges.map((ex) => ({
     id: ex.id,
     styleId: ex.giftStyleId,
@@ -354,7 +338,7 @@ export default function HomePage() {
         )}
         <span className="nook-hud__countdown-badge">
           <PixelIcon name="star" />
-          {christmasCountdownLabel}
+          {bootstrap && <RevealCountdown serverNow={bootstrap.serverNow} revealAt={bootstrap.season.wishRevealAt} />}
         </span>
       </p>
     </div>
@@ -729,12 +713,12 @@ export default function HomePage() {
 
             {tree && (
               <SecretSantaDrawer
-                key={JSON.stringify([userId, selectedExchangeId, secretSantaDrawerOpen])}
+                key={JSON.stringify([selected?.id, selected?.phase, secretSantaDrawerOpen])}
                 open={secretSantaDrawerOpen}
                 exchanges={exchanges}
                 loading={exchangesLoading}
                 error={exchangesError}
-                selectedExchangeId={selectedExchangeId}
+                selectedExchangeId={selected?.id ?? null}
                 seasonId={seasonId}
                 supportedCurrencies={bootstrap?.supportedCurrencies ?? ["USD"]}
                 defaultTimeZone={bootstrap?.season.timeZone ?? "UTC"}

@@ -22,7 +22,7 @@ test.describe("Wishes & Tree Guest Flows", () => {
 
     await dialog.getByRole("button", { name: "Rotate link" }).click();
     const linkInput = dialog.locator("input[readonly]");
-    await expect(linkInput).toHaveValue(/\/t\/tok_tree_/);
+    await expect(linkInput).toHaveValue(/\/visit#token=tok_tree_/);
 
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(dialog).toHaveCount(0);
@@ -36,6 +36,7 @@ test.describe("Wishes & Tree Guest Flows", () => {
 
     try {
       await guestPage.goto("/visit#token=tok_tree_aarav");
+      await expect(guestPage).toHaveURL(/\/visit$/);
 
       await expect(
         guestPage.getByRole("heading", { name: "Aarav’s Tree" })

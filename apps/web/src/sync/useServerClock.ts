@@ -11,25 +11,23 @@ export interface ServerClockState {
 }
 
 /**
- * Tracks a server-aligned clock offset and ticks once per second for UI countdowns.
+ * Tracks elapsed time from a server sample and ticks once per second for UI countdowns.
  * Never unlocks content client-side; server responses remain authoritative.
  */
 export function useServerClock(serverNowIso: string | null): ServerClockState {
-  const offsetMs = useMemo(() => {
-    if (!serverNowIso) return 0;
-    const parsed = Date.parse(serverNowIso);
-    return Number.isFinite(parsed) ? parsed - Date.now() : 0;
+  const sample = useMemo(() => {
+    const parsed = Date.parse(serverNowIso ?? "");
+    return { server: Number.isFinite(parsed) ? parsed : Date.now(), start: performance.now() };
   }, [serverNowIso]);
 
-  const [nowMs, setNowMs] = useState<number>(() => Date.now() + offsetMs);
+  const [nowMs, setNowMs] = useState(sample.server);
 
   useEffect(() => {
-    setNowMs(Date.now() + offsetMs);
-    const id = setInterval(() => {
-      setNowMs(Date.now() + offsetMs);
-    }, 1000);
+    const tick = () => setNowMs(sample.server + (performance.now() - sample.start));
+    tick();
+    const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [offsetMs]);
+  }, [sample]);
 
   const formatCountdown = useCallback(
     (targetIso: string): CountdownDisplay => {

@@ -1,4 +1,5 @@
-PY := .venv/bin/python
+VENV ?= .venv
+PY := $(VENV)/bin/python
 WEB := npm --prefix apps/web
 SAM ?= sam
 export SAM_CLI_TELEMETRY := 0
@@ -7,7 +8,7 @@ export NEXT_PUBLIC_FIXTURE_MODE :=
 .PHONY: setup api dev generate check build infra
 
 setup:
-	python3.12 -m venv .venv
+	python3.12 -m venv $(VENV)
 	$(PY) -m pip install -r tests/requirements.txt
 	$(WEB) ci
 
@@ -26,9 +27,9 @@ generate:
 
 check:
 	$(PY) scripts/catalogue.py --check
-	.venv/bin/ruff check services tests
-	.venv/bin/ruff format --check services tests
-	.venv/bin/mypy --strict services/api
+	$(VENV)/bin/ruff check services tests
+	$(VENV)/bin/ruff format --check services tests
+	$(VENV)/bin/mypy --strict services/api
 	$(PY) -m pytest -q tests
 	apps/web/node_modules/.bin/openapi-typescript contracts/openapi.yaml -o apps/web/src/contracts/generated.d.ts --check
 	$(WEB) run typecheck

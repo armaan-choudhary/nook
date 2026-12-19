@@ -4,17 +4,17 @@
 
 | Topic | Evidence or current state |
 | --- | --- |
-| Last session and operator | 2026-12-19 · Codex handoff |
-| Working directory, branch and HEAD | Nook workspace · main at 5134b31 · app and backend committed |
+| Last session and operator | 2026-12-19 · Codex T06 |
+| Working directory, branch and HEAD | Nook workspace · main at 5726fb3 · preserve T06 working changes |
 | Remote, push, PR and CI | origin configured. Remote state, PR and CI unverified. No handoff push. |
 | Completed ticket IDs | Local backend T00–T05. Frontend slices for T00, T01, T02, T03, T05, T06, T08 (opt-in fixture adapter) |
 | Active ticket | T06 scene integration and resilience, with T07 hosted proof pending |
-| Earliest next proof | Verify missing art, crowded trees, multiple private gifts and safe refresh on reconnect |
+| Earliest next proof | Verify staged artwork and identity, then repeat the local privacy checks in staging |
 | Current build and preview command | `make dev` for the local API and web app |
 | Local services and fixtures | make dev with SQLite and local bearer accounts. Opt-in in-memory frontend fixture adapter (`apps/web/src/fixtures/fixtureApiClient.ts`) |
 | Cloud stage and region | Unverified |
 | Asset batch / catalogue revision | Local pixel art and manifest present. Hosted release revision unverified. |
-| Latest user direction | Restore the project handoff for another agent. |
+| Latest user direction | Verify the checkout, continue from T06 and update the handoff after each milestone. |
 | Open risk | Protect wish bodies, assignment data and private groups at every boundary |
 
 ## Append after each checkpoint
@@ -168,3 +168,35 @@ Avoid secrets, invite tokens, signed URLs, private messages and personal account
 
 - Restored the [project handoff](../../../HANDOFF.md) from the previous session. Commit `5134b31` now contains the implementation. The earlier warning about untracked application code is historical.
 - Checked local documentation links. T05 results are inherited. Resume at T06.
+
+### 2026-12-19 · T06 workspace verification
+
+- Clean main and local origin/main at 5726fb3. Remote and CI unverified. Node 22.23.1, Chrome 158. Missing web dependencies and Ruff in the existing Python 3.14 environment blocked plain make check.
+- Installed npm ci and used a separate Python 3.12 environment under /tmp/nook-env with locked test requirements. Ran make -f /tmp/nook.mk check (Makefile with .venv paths redirected there). Loopback required sandbox approval. Passed 79 Python and 30 web tests with existing warnings. No SAM CLI or DynamoDB Local run. Next test delayed assignment after membership loss.
+
+### 2026-12-19 · T06 privacy checkpoint
+
+- Reproduced a late assignment restoring the reveal control after membership removal in src/app/page.test.tsx. The regression and typecheck passed after scoping the home and exchange pages by session, rejecting older reads and binding the drawer to current membership. AuthContext handles restored pages and usePollingRefresh refreshes visible tabs on resume.
+- Reproduced the old invitation expectation in mobile Chrome. Updated e2e/wishes.spec.ts and added Back after switching accounts in a11y-resilience.spec.ts. Mobile Back, invitation generation and shopping passed in the fixture run. Full results pending. Local uncommitted main, no hosted verification. Next exercise the SQLite scene and runtime art.
+
+### 2026-12-19 · T06 local scene checkpoint
+
+- Fixture Playwright passed 36/36 in Chrome 158 at desktop and mobile sizes before runtime artwork wiring. Updated tests/smoke.py and apps/web/scripts/api-smoke.mjs with a second synthetic minute, two exchanges created during offline mode, keyboard gift access, guest payload and UI checks, and 11 ornaments after removal. The production Next build, fixture marker scan and SQLite smoke passed. No SAM, deployment or physical devices.
+- Owner and visit now use src/art/useSceneManifest.ts, manifest.ts and bootstrap revision. Updated fixture revision, TreeScene.css missing-image controls and manifest.test.ts. Typecheck and 32 Vitest cases passed. Next verify missing art, retired IDs and season changes, then repeat gates.
+
+### 2026-12-19 · T06 recovery and artwork checks
+
+- The smoke harness replaced the bell path through the runtime manifest and verified the missing PNG left a labelled, visible button. Added season swap and retired appearance coverage to page.test.tsx. The HUD uses the configured reveal target and useServerClock now measures elapsed time independently of wall clock changes.
+- Added usePollingRefresh.test.ts and a clock-skew case. The initial hidden-tab assertion failed. Updated the polling hook and owner, visitor and exchange readers to stop hidden/offline polling, retry on resume and back off after errors. Local check passed 79 Python and 35 web tests. Next add public scene file digests and repeat production checks. No hosted work.
+
+### 2026-12-19 · T06 asset version checkpoint
+
+- The new route.test.ts initially failed on absent digests. The static manifest route now computes SHA-256 for every referenced PNG. Updated art/manifest.ts, art/fallbacks.tsx, API policy and fixture revision to nook-winter-dusk-2026.2. Documented cache keys and rollback in 11-operations.md. The Makefile accepts VENV to preserve existing environments.
+- `make VENV=/tmp/nook-env check` passed with 79 Python and 36 web tests, including hash validation. The first browser run after versioning passed 32/36. The two affected tests in customize.spec.ts and guest-wish.spec.ts expected URLs ending in .png on each viewport. Updated both to check the hash parameter. Starting a fixture retry during the web build removed a .next-dev type file while TypeScript was running. Run these gates sequentially. No AWS operations.
+
+### 2026-12-19 · T06 local verification complete
+
+- Local main at 5726fb3, uncommitted. Preserve the four new files under apps/web/src (app/art/manifest.json/route.test.ts, app/page.test.tsx, art/useSceneManifest.ts and sync/usePollingRefresh.test.ts) alongside the tracked changes described above.
+- With Python 3.12.16, Node 22.23.1, npm 10.9.8 and Chrome 158 the final check passed 79 Python and 36 Vitest cases. The corrected Playwright suite passed 36/36 with three workers across mobile and desktop. Ran the fixture-disabled production web build after Playwright stopped. Existing image and unused-variable warnings remain. The fixture marker scan, independent comparison of all 31 built manifest digests against public PNGs and the expanded SQLite browser smoke passed. git diff --check passed.
+- TST19–21 have local coverage for membership and response ordering, reconnect, hidden tabs, Back after account change, clock jumps and scene replacement. The browser used synthetic accounts. The season switch used mocked bootstrap, and the missing bell used a browser route override. Locale/provider changes, real devices, assistive technology and user feedback remain open.
+- Next T07 owner should validate SAM and hosted identity, verify S3/CloudFront cache keys and rollback, and collect authorized AWS evidence. No current DynamoDB Local, SAM, hosted CI or staging run. No commit, push or deployment.

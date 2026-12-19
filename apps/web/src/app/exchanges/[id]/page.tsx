@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useApi } from "@/api/ApiProvider";
 import { ApiError, createIdempotencyKey } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
@@ -36,9 +36,14 @@ function getPhasePillClass(phase: ExchangeDetail["phase"]): string {
 
 export default function ExchangeHubPage() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
   const exchangeId = typeof params?.id === "string" ? params.id : "";
 
+  const { sessionVersion, userId } = useAuth();
+  return <ExchangeHub key={JSON.stringify([sessionVersion, userId, exchangeId])} exchangeId={exchangeId} />;
+}
+
+function ExchangeHub({ exchangeId }: { exchangeId: string }) {
+  const router = useRouter();
   const { client, bootstrap } = useApi();
   const {
     isAuthenticated,
@@ -46,7 +51,6 @@ export default function ExchangeHubPage() {
     hasAuthIssuer,
     devAccounts,
     signIn,
-    registerResetCallback,
   } = useAuth();
   const messages = getMessages();
 
@@ -85,36 +89,10 @@ export default function ExchangeHubPage() {
     }
   }, [devAccounts, selectedDevAccount]);
 
-  const resetState = useCallback(() => {
-    setExchange(null);
-    setLoading(false);
-    setLoadError(null);
-    setWishlist(null);
-    setIdeas("");
-    setDislikes("");
-    setCity("");
-    setSavingWishlist(false);
-    setWishlistError(null);
-    setWishlistSaved(false);
-    setInviteUrl(null);
-    setInviteCopied(false);
-    setInviteBusy(false);
-    setInviteError(null);
-    setRules(null);
-    setDraftExclusions([]);
-    setPairA("");
-    setPairB("");
-    setSavingRules(false);
-    setRulesError(null);
-    setRulesSaved(false);
-  }, []);
-
-  useEffect(() => {
-    return registerResetCallback(resetState);
-  }, [registerResetCallback, resetState]);
-
+  const exchangeDataRequest = useRef(0);
   const loadExchangeData = useCallback(async () => {
     if (!isAuthenticated || !exchangeId) return;
+    const request = ++exchangeDataRequest.current;
     setLoading(true);
     setLoadError(null);
     try {
@@ -122,6 +100,7 @@ export default function ExchangeHubPage() {
         client.getExchange(exchangeId),
         client.getWishlist(exchangeId),
       ]);
+      if (request !== exchangeDataRequest.current) return;
       setExchange(detail);
       setWishlist(wl);
       setIdeas(wl.ideas);
@@ -130,6 +109,7 @@ export default function ExchangeHubPage() {
 
       if (detail.role === "host" && detail.phase === "open") {
         const fetchedRules = await client.getExchangeRules(exchangeId);
+        if (request !== exchangeDataRequest.current) return;
         setRules(fetchedRules);
         setDraftExclusions(fetchedRules.exclusions);
         const first = detail.roster[0]?.rosterId ?? "";
@@ -141,23 +121,23 @@ export default function ExchangeHubPage() {
         setDraftExclusions([]);
       }
     } catch (err) {
+      if (request !== exchangeDataRequest.current) return;
+      setExchange(null);
+      setWishlist(null);
       if (err instanceof ApiError) {
         setLoadError(messages.errors[err.code]);
       } else {
         setLoadError(messages.errors.TEMPORARILY_UNAVAILABLE);
       }
+      return err instanceof ApiError ? err.retryAfterSeconds ?? 0 : 0;
     } finally {
-      setLoading(false);
+      if (request === exchangeDataRequest.current) setLoading(false);
     }
   }, [client, exchangeId, isAuthenticated, messages]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      resetState();
-      return;
-    }
     void loadExchangeData();
-  }, [isAuthenticated, loadExchangeData, resetState]);
+  }, [loadExchangeData]);
 
   usePollingRefresh(loadExchangeData, {
     intervalSeconds: bootstrap?.limits.refreshSeconds ?? 30,

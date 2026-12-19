@@ -794,7 +794,7 @@ export function createFixtureApiClient(getUserId: () => string | null): NookApiC
           anonymousThreads: false,
           liveSync: true,
         },
-        artRevision: "v1",
+        artRevision: "nook-winter-dusk-2026.2",
         manifestUrl: "/art/manifest.json",
       };
     },

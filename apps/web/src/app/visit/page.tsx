@@ -4,9 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useApi } from "@/api/ApiProvider";
 import { ApiError } from "@/api/client";
-import {
-  DEFAULT_SCENE_MANIFEST,
-} from "@/art/manifest";
+import { useSceneManifest } from "@/art/useSceneManifest";
 import { AccessibleTreeList } from "@/components/AccessibleTreeList";
 import { NightGlassDrawer } from "@/components/NightGlassDrawer";
 import { Snowfall } from "@/components/Snowfall";
@@ -61,7 +59,7 @@ export default function VisitPage() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [accessibleListOpen, setAccessibleListOpen] = useState(false);
   const [selectedOrnamentId, setSelectedOrnamentId] = useState<string | null>(null);
-  const manifest = DEFAULT_SCENE_MANIFEST;
+  const manifest = useSceneManifest(bootstrap);
 
   useEffect(() => {
     const syncToken = () => {
@@ -110,6 +108,7 @@ export default function VisitPage() {
       } else {
         setErrorMessage(messages.errors.TEMPORARILY_UNAVAILABLE);
       }
+      return err instanceof ApiError ? err.retryAfterSeconds ?? 0 : 0;
     } finally {
       if (current === request.current) setLoading(false);
     }

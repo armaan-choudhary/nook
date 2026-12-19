@@ -14,6 +14,7 @@ export interface SceneAsset {
   id: string;
   kind: SceneAssetKind;
   file: string;
+  sha256?: string;
   size: [number, number];
   pivot: [number, number];
   labelKey: string;
@@ -170,6 +171,9 @@ function validateAsset(raw: unknown, index: number): SceneAsset {
       `assets[${index}] (${raw.id}) is missing a valid file`
     );
   }
+  if (raw.sha256 !== undefined && (typeof raw.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(raw.sha256))) {
+    throw new SceneManifestValidationError(`assets[${index}] has an invalid SHA-256 digest`);
+  }
   if (!isNonEmptyString(raw.labelKey)) {
     throw new SceneManifestValidationError(
       `assets[${index}] (${raw.id}) is missing labelKey`
@@ -182,6 +186,7 @@ function validateAsset(raw: unknown, index: number): SceneAsset {
     id: raw.id,
     kind: raw.kind as SceneAssetKind,
     file: raw.file,
+    ...(raw.sha256 === undefined ? {} : { sha256: raw.sha256 }),
     size,
     pivot,
     labelKey: raw.labelKey,
@@ -297,7 +302,7 @@ export function validateSceneManifest(raw: unknown): SceneManifest {
 
 export const DEFAULT_SCENE_MANIFEST: SceneManifest = {
   schemaVersion: 1,
-  revision: "nook-winter-dusk-2026.1",
+  revision: "nook-winter-dusk-2026.2",
   basePath: "/art/nook/runtime",
   assets: [
     { id: "environment.winterDusk", kind: "environment", file: "scenery/winter-dusk.png", size: [640, 360], pivot: [0.5, 0.5], labelKey: "art.environmentTwilight" },
@@ -396,14 +401,27 @@ export const DEFAULT_SCENE_PROPS: readonly ScenePropPlacement[] = [
 /**
  * Fetches and validates a scene manifest, falling back to DEFAULT_SCENE_MANIFEST on network or validation failure.
  */
-export async function loadSceneManifest(url: string): Promise<SceneManifest> {
+export async function loadSceneManifest(url: string, revision?: string): Promise<SceneManifest> {
   try {
-    const response = await fetch(url);
+    const source = new URL(url, window.location.origin);
+    if (source.origin !== window.location.origin && source.protocol !== "https:") {
+      return DEFAULT_SCENE_MANIFEST;
+    }
+    if (revision) source.searchParams.set("revision", revision);
+    const response = await fetch(source, { credentials: "omit", referrerPolicy: "no-referrer" });
     if (!response.ok) {
       return DEFAULT_SCENE_MANIFEST;
     }
     const raw: unknown = await response.json();
-    return validateSceneManifest(raw);
+    const manifest = validateSceneManifest(raw);
+    const base = new URL(manifest.basePath, window.location.origin);
+    if ((revision && manifest.revision !== revision) ||
+        (base.origin !== window.location.origin && base.protocol !== "https:") ||
+        !manifest.layouts.some(layout => layout.anchors.length) ||
+        !["tree", "gift", "ornament"].every(kind => manifest.assets.some(asset => asset.kind === kind))) {
+      return DEFAULT_SCENE_MANIFEST;
+    }
+    return manifest;
   } catch {
     return DEFAULT_SCENE_MANIFEST;
   }
@@ -437,7 +455,7 @@ export function resolveArtLabel(
   const parts = labelKey.split(".");
   if (parts.length === 2 && parts[0] === "art") {
     const key = parts[1] as keyof MessageCatalogue["art"];
-    if (key in messages.art) {
+    if (Object.hasOwn(messages.art, key)) {
       return messages.art[key];
     }
   }

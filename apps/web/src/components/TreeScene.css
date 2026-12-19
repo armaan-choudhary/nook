@@ -1203,3 +1203,15 @@ img[data-art-missing="true"] {
     }
   }
 }
+/* Keep the labelled button visible and operable if its PNG fails. */
+.nook-ornament-sprite:has(img[data-art-missing]),
+.nook-scene-gift:has(img[data-art-missing]) {
+  background: #a33647;
+  border: 2px solid #ffe5a1;
+  border-radius: 50%;
+}
+
+.nook-scene-gift:has(img[data-art-missing]) {
+  border-radius: 4px;
+  background: linear-gradient(90deg, #317067 42%, #ffe5a1 42% 58%, #317067 58%);
+}

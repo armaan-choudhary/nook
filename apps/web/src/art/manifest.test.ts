@@ -101,3 +101,15 @@ describe("validateSceneManifest", () => {
     expect(manifest).toEqual(DEFAULT_SCENE_MANIFEST);
   });
 });
+
+it("loads only the requested runtime catalogue revision", async () => {
+  const replacement = { ...DEFAULT_SCENE_MANIFEST, revision: "next", basePath: "/art/next" };
+  const fetchManifest = vi.fn(async () => Response.json(replacement));
+  vi.stubGlobal("fetch", fetchManifest);
+  try {
+    expect((await loadSceneManifest("/art/manifest.json", "next")).basePath).toBe("/art/next");
+    expect(await loadSceneManifest("/art/manifest.json", "older")).toBe(DEFAULT_SCENE_MANIFEST);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

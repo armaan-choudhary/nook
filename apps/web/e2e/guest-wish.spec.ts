@@ -77,7 +77,7 @@ test("guest inventory, draft, keyboard, anonymous delivery and confirmation", as
   await capture("preview");
   await action("Hang on tree").click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator('[data-arriving] img[src$="/cocoa.png"]')).toBeVisible();
+  await expect(page.locator('[data-arriving] img[src*="/cocoa.png?sha256="]')).toBeVisible();
   await expect(page.locator("body")).not.toContainText(message);
   await expect(page.getByText("4 wishes")).toBeVisible();
   await capture("success");

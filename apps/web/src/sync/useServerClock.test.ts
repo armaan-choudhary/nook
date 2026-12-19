@@ -39,7 +39,14 @@ describe("useServerClock", () => {
     });
   });
 
-  it("ticks every 1000ms using the server offset", () => {
+  it("ignores a device clock jump after the server sample", () => {
+    const { result } = renderHook(() => useServerClock("2026-12-18T12:00:00Z"));
+    vi.setSystemTime(new Date("2027-01-01T00:00:00Z"));
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(result.current.formatCountdown("2026-12-18T12:00:02Z").isReached).toBe(false);
+  });
+
+  it("ticks every 1000ms from the server sample", () => {
     const serverNow = "2026-12-18T12:00:00.000Z";
     const targetIso = "2026-12-18T12:00:02.000Z";
     const { result } = renderHook(() => useServerClock(serverNow));

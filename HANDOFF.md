@@ -1,14 +1,14 @@
 # Nook project handoff · 19 December 2026
 
-**Resume at T06.** The local app can deliver sealed text wishes and run private Secret Santa exchanges through withdrawal and reveal. The next task is to prove that the scene stays correct and private as accounts, connectivity and memberships change. Hosted sign-in, AWS evidence and release acceptance are still outstanding.
+**Resume at the T06/T07 boundary.** The local app can deliver sealed text wishes and run private Secret Santa exchanges through withdrawal and reveal. Local scene, privacy and recovery regressions are in place. Next verify public artwork delivery and hosted identity. Hosted sign-in, AWS evidence and release acceptance are still outstanding.
 
-**Repository state.** At restoration, `main` and the local `origin/main` reference both pointed to `5134b31`. This commit includes the web app, backend, contracts, infrastructure and tests. It supersedes the earlier warning about untracked implementation files at `b612b31`. The working tree was clean before restoring this guide. Remote state, hosted CI and deployment were not checked. Preserve concurrent edits and keep credentials, local account files, caches and build output out of source control.
+**Repository state.** At T06 verification, `main` and local `origin/main` were clean at `5726fb3`. The preceding implementation commit `5134b31` includes the web app, backend, contracts, infrastructure and tests. It supersedes the earlier warning about untracked implementation files at `b612b31`. T06 edits and new tests are uncommitted. Preserve them. Remote state, hosted CI and deployment were not checked. Preserve concurrent edits and keep credentials, local account files, caches and build output out of source control.
 
 ## First session
 
 1. Run `git status --short`, `git branch -vv` and `git remote`. Read the [agent instructions](docs/Nook-Dev-Pack/AGENTS.md), [product](docs/Nook-Dev-Pack/docs/01-product.md), [current status](docs/Nook-Dev-Pack/session/STATUS.md), [decisions and reviews](docs/Nook-Dev-Pack/session/REVIEWS.md) and [tickets](docs/Nook-Dev-Pack/docs/12-tickets.md).
 2. Run the local checks below. Treat the results in this document as inherited evidence. Record any differences before editing.
-3. Start T06 with a regression test for a delayed assignment response arriving after sign-out or membership removal. Verify that no previous card, wishlist or gift shortcut reappears. If already covered, move to reconnect and Back navigation. Follow [sync](docs/Nook-Dev-Pack/docs/10-sync.md) and [TST19–21](docs/Nook-Dev-Pack/docs/13-tests.md).
+3. Verify the T06 public artwork revision `nook-winter-dusk-2026.2` and file hashes through T07 hosting. Run fixture E2E and production builds sequentially because starting Next dev regenerates type files. Season changes, retired IDs and missing-image fallback passed locally. The expanded fixture-disabled SQLite smoke passed for reconnect, two private gifts, guest isolation and keyboard navigation of 11 ornaments. The delayed assignment and membership list regression is in `apps/web/src/app/page.test.tsx`. Follow [sync](docs/Nook-Dev-Pack/docs/10-sync.md) and [TST19–21](docs/Nook-Dev-Pack/docs/13-tests.md).
 4. Record each checkpoint in [STATUS](docs/Nook-Dev-Pack/session/STATUS.md) with files changed, tests run, failures, skipped checks and next action. Update this summary when priorities change. The [backend plan](docs/Nook-Dev-Pack/docs/16-backend-plan.md) describes implementation details. Its early checkboxes lag local progress and some combine local and hosted requirements.
 
 ## Done locally
@@ -28,12 +28,12 @@ The web app under `apps/web/src/` includes tree customization, guest composition
 
 | Ticket | Already available | Remaining acceptance work |
 | --- | --- | --- |
-| T06 · Scene and refresh | Pixel artwork, manifest and fallbacks, customization catalogue, multiple trees for overflow at 10 ornaments per tree, reduced motion, focus and reconnect listeners, visible polling with jitter, private no-store API responses. | Test empty, crowded and missing-art states, season/catalogue swaps, old saved IDs, multiple gifts and visitor isolation against the local API. Check keyboard alternatives, offline recovery and late responses. Verify public asset versioning and delivery with T07. |
+| T06 · Scene and refresh | Runtime manifest with per-file digests, missing-image controls, season isolation, session-scoped state, polling with jitter and backoff, configured reveal countdown, private no-store API responses. | Check hosted S3/CloudFront delivery, asset rollback and real user feedback. Season changes and retired IDs were simulated. Test them against a staged policy. Repeat assistive technology and mobile checks in T08. |
 | T07 · AWS | SAM template, Lambda entry point, Gateway/Cognito configuration, DynamoDB adapter and local transaction tests. | Verify real sign-in and callback flow, hosted invitation navigation, stage isolation, permissions, CORS, throttles, redacted logs, costs, retention and rollback. Validate S3/CloudFront artwork delivery and hosting. With authorization, capture a sanitized authenticated request and conditional write on AWS. |
 | T08 · Release checks | Local production build, smoke harness, unit and integration suites and [Playwright specs](apps/web/e2e/). Previous UI audit folders are absent from this checkout. | Reproduce from a complete clean checkout. Run the full applicable test matrix, mobile and assistive technology checks, slow network and privacy audit. Record actual CI and staging results, known limitations, rollback rehearsal and fallback recording. |
 | T09a · Optional wish media | Capability-gated image, voice and doodle UI with fixture tests. See [media handoff](docs/Nook-Dev-Pack/session/FRONTEND_WISH_MEDIA.md). | Live API supports text only. Agree on OpenAPI flags, limits and codecs. Implement private staging, validation, processing, one-time attachment claims, authorized release and cleanup. Keep disabled until TST22 and TST27 pass. |
 
-**Known test mismatch.** `apps/web/e2e/wishes.spec.ts` line 25 expects the old tree path. The fixture now emits `/visit#token=…`. Reproduce it, update the expectation to the current invitation contract and verify fragment removal. The production smoke and Vitest results do not establish that the entire fixture Playwright suite passes.
+**T06 privacy checkpoint.** Reproduced and fixed the old invitation assertion and added a fragment removal check. A new regression covers an assignment and older membership list arriving after removal. Added browser Back coverage after an account switch. See STATUS for local results.
 
 ## Still to do
 
@@ -43,7 +43,7 @@ The web app under `apps/web/src/` includes tree customization, guest composition
 
 ## Reproduce the local baseline
 
-From the repository root, use Python 3.12.11, Node 26.13.1 and npm. The prior build used Next.js 15.5.31 and SAM CLI 1.175.0. See the [API runbook](services/README.md) for detailed walkthroughs.
+T06 used Python 3.12.16, Node 22.23.1, npm 10.9.8 and Chrome 158. The existing .venv used Python 3.14 and lacked test dependencies. To preserve it, pass `VENV=/tmp/nook-env` to make while the temporary Python 3.12 environment exists. This run used `PLAYWRIGHT_BROWSERS_PATH=/tmp/nook-pw` pointing at installed Chrome. For fresh setups install Playwright Chromium. T05 used Python 3.12.11 and Node 26.13.1. The prior build used Next.js 15.5.31 and SAM CLI 1.175.0. See the [API runbook](services/README.md) for detailed walkthroughs.
 
 ```sh
 make setup             # Fresh environment only. Replaces installed web dependencies.
@@ -63,7 +63,9 @@ make smoke             # Uses ports 3100 and 8000 with disposable accounts
 
 The earlier run used DynamoDB Local 1.25.1 with Java 21 and a temporary SAM binary at `/tmp/nook-sam/bin/sam`. Temporary tools may disappear. Override `SAM` on the make command if needed. Run `make generate` after changing the schema or customization catalogue and review generated changes. Fixture-only UI work uses `cd apps/web && NEXT_PUBLIC_FIXTURE_MODE=opt-in npm run dev` separately.
 
-**Last recorded evidence, T05 on 19 December.** The DynamoDB-enabled check passed 108 Python and 30 web tests. Exchange cases exercised SQLite handler events and loopback HTTP with DynamoDB Local. Four competing draws committed once. The six-person repair preserved three locks and a purchase, replaced two revisions and denied the departing member. Independent reveal times passed. SAM lint and packaging, production build and local Chromium smoke passed with existing web warnings. Smoke used two browser contexts and two additional API joins. Physical-device testing, hosted identity, remote CI and cloud deployment remain unverified.
+**T06 local results, 19 December.** Passed 79 Python, 36 Vitest and 36 Playwright tests. The production web build, fixture marker scan, all 31 built artwork hashes and expanded SQLite smoke passed. Existing web warnings remain. SAM and DynamoDB Local were not rerun. The season change used mocked bootstrap and the missing PNG used a browser manifest override. See [STATUS](docs/Nook-Dev-Pack/session/STATUS.md) for the checkpoint history.
+
+**Inherited T05 evidence, 19 December.** The DynamoDB-enabled check passed 108 Python and 30 web tests. Exchange cases exercised SQLite handler events and loopback HTTP with DynamoDB Local. Four competing draws committed once. The six-person repair preserved three locks and a purchase, replaced two revisions and denied the departing member. Independent reveal times passed. SAM lint and packaging, production build and local Chromium smoke passed with existing web warnings. Smoke used two browser contexts and two additional API joins. Physical-device testing, hosted identity, remote CI and cloud deployment remain unverified.
 
 ## Rules to preserve
 

@@ -27,7 +27,8 @@ export function ArtAssetImage({
   decorative = false,
   style,
 }: ArtAssetImageProps): ReactElement {
-  const src = buildAssetSrc(basePath, asset.file);
+  const path = buildAssetSrc(basePath, asset.file);
+  const src = asset.sha256 ? `${path}?sha256=${asset.sha256}` : path;
   const imgRef = useRef<HTMLImageElement>(null);
   const [missing, setMissing] = useState(false);
 
@@ -48,6 +49,7 @@ export function ArtAssetImage({
       className={className}
       style={style}
       draggable={false}
+      onLoad={() => setMissing(false)}
       onError={() => setMissing(true)}
     />
   );

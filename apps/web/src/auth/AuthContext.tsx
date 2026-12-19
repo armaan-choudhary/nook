@@ -6,7 +6,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -28,7 +27,7 @@ export interface AuthContextValue {
   signIn: (tokenOrAccountId?: string) => Promise<void>;
   signOut: () => void;
   switchDevAccount: (nextUserId: string) => void;
-  registerResetCallback: (cb: () => void) => () => void;
+  sessionVersion: number;
 }
 
 const FIXTURE_USER_KEY = "nook.fixture.userId";
@@ -91,19 +90,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [userId, setUserId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const resetCallbacksRef = useRef<Set<() => void>>(new Set());
+  // Even two opaque local tokens can share the same fallback user ID.
+  const [sessionVersion, setSessionVersion] = useState(0);
+  const resetSession = useCallback(() => setSessionVersion(version => version + 1), []);
 
-  const runResetCallbacks = useCallback(() => {
-    for (const cb of Array.from(resetCallbacksRef.current)) {
-      cb();
-    }
-  }, []);
-
-  const registerResetCallback = useCallback((cb: () => void) => {
-    resetCallbacksRef.current.add(cb);
-    return () => {
-      resetCallbacksRef.current.delete(cb);
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
     };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
   }, []);
 
   // Restore sessionStorage state and handle Cognito PKCE callback on mount.
@@ -182,7 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           devAccounts[0]?.userId ??
           null;
         if (!target) return;
-        runResetCallbacks();
+        resetSession();
         if (typeof window !== "undefined") {
           window.sessionStorage.setItem(FIXTURE_USER_KEY, target);
         }
@@ -193,7 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const trimmed = tokenOrAccountId?.trim();
       if (trimmed) {
-        runResetCallbacks();
+        resetSession();
         if (typeof window !== "undefined") {
           window.sessionStorage.setItem(LIVE_TOKEN_KEY, trimmed);
         }
@@ -224,7 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         window.location.assign(authUrl.toString());
       }
     },
-    [authIssuer, devAccounts, fixtureMode, runResetCallbacks]
+    [authIssuer, devAccounts, fixtureMode, resetSession]
   );
 
   const signOut = useCallback(() => {
@@ -236,22 +232,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setUserId(null);
     setToken(null);
-    runResetCallbacks();
-  }, [runResetCallbacks]);
+    resetSession();
+  }, [resetSession]);
 
   const switchDevAccount = useCallback(
     (nextUserId: string) => {
       if (!fixtureMode) return;
       const valid = devAccounts.some((acc) => acc.userId === nextUserId);
       if (!valid) return;
-      runResetCallbacks();
+      resetSession();
       if (typeof window !== "undefined") {
         window.sessionStorage.setItem(FIXTURE_USER_KEY, nextUserId);
       }
       setUserId(nextUserId);
       setToken(null);
     },
-    [devAccounts, fixtureMode, runResetCallbacks]
+    [devAccounts, fixtureMode, resetSession]
   );
 
   const value = useMemo<AuthContextValue>(
@@ -265,13 +261,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       signOut,
       switchDevAccount,
-      registerResetCallback,
+      sessionVersion,
     }),
     [
       authIssuer,
       devAccounts,
       fixtureMode,
-      registerResetCallback,
+      sessionVersion,
       signIn,
       signOut,
       switchDevAccount,
