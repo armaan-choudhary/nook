@@ -19,6 +19,7 @@ const pressStart = Press_Start_2P({
 const messages = getMessages("en");
 
 export const metadata: Metadata = {
+  metadataBase: process.env.NOOK_WEB_ORIGIN ? new URL(process.env.NOOK_WEB_ORIGIN) : undefined,
   title: messages.app.name,
   description: messages.app.tagline,
 };

@@ -36,7 +36,12 @@ function getPhasePillClass(phase: ExchangeDetail["phase"]): string {
 
 export default function ExchangeHubPage() {
   const params = useParams<{ id: string }>();
-  const exchangeId = typeof params?.id === "string" ? params.id : "";
+  const [pathId, setPathId] = useState("");
+  useEffect(() => {
+    const match = window.location.pathname.match(/^\/exchanges\/([a-f0-9]{32})\/?$/);
+    setPathId(match?.[1] ?? "");
+  }, [params?.id]);
+  const exchangeId = params?.id === "shell" ? pathId : params?.id ?? "";
 
   const { sessionVersion, userId } = useAuth();
   return <ExchangeHub key={JSON.stringify([sessionVersion, userId, exchangeId])} exchangeId={exchangeId} />;

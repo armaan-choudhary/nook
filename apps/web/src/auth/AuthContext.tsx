@@ -31,6 +31,7 @@ export interface AuthContextValue {
 }
 
 const FIXTURE_USER_KEY = "nook.fixture.userId";
+const RETURN_HUB = "nook.pkce.returnHub";
 const LIVE_TOKEN_KEY = "nook.auth.token";
 const PKCE_VERIFIER_KEY = "nook.pkce.verifier";
 const PKCE_STATE_KEY = "nook.pkce.state";
@@ -124,6 +125,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.history.replaceState(window.history.state, "", window.location.pathname);
       const expectedState = window.sessionStorage.getItem(PKCE_STATE_KEY);
       const verifier = window.sessionStorage.getItem(PKCE_VERIFIER_KEY);
+      const hub = window.sessionStorage.getItem(RETURN_HUB);
+      window.sessionStorage.removeItem(RETURN_HUB);
       window.sessionStorage.removeItem(PKCE_STATE_KEY);
       window.sessionStorage.removeItem(PKCE_VERIFIER_KEY);
 
@@ -153,6 +156,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const nextToken = data.access_token ?? null;
             if (nextToken) {
               window.sessionStorage.setItem(LIVE_TOKEN_KEY, nextToken);
+              if (path === "/auth" && hub && /^\/exchanges\/[0-9a-f]{32}$/.test(hub)) {
+                window.location.replace(hub);
+                return;
+              }
               setToken(nextToken);
               setUserId(decodeJwtSubject(nextToken) ?? "user");
             }
@@ -206,8 +213,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         window.sessionStorage.setItem(PKCE_STATE_KEY, state);
 
         const clientId = process.env.NEXT_PUBLIC_AUTH_CLIENT_ID ?? "nook-web";
-        const path = window.location.pathname;
+        const current = window.location.pathname;
+        const isHub = /^\/exchanges\/[0-9a-f]{32}$/.test(current);
+        const path = isHub ? "/auth" : current;
         if (!["/", "/auth", "/exchange/join"].includes(path)) return;
+        if (isHub) window.sessionStorage.setItem(RETURN_HUB, current);
+        else window.sessionStorage.removeItem(RETURN_HUB);
         const redirectUri = `${window.location.origin}${path}`;
         const authUrl = new URL(`${authIssuer}/oauth2/authorize`);
         authUrl.searchParams.set("response_type", "code");
@@ -227,6 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (typeof window !== "undefined") {
       window.sessionStorage.removeItem(FIXTURE_USER_KEY);
       window.sessionStorage.removeItem(LIVE_TOKEN_KEY);
+      window.sessionStorage.removeItem(RETURN_HUB);
       window.sessionStorage.removeItem(PKCE_VERIFIER_KEY);
       window.sessionStorage.removeItem(PKCE_STATE_KEY);
     }

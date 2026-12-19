@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 const nextConfig = (phase: string): NextConfig => ({
+  ...(process.env.NOOK_STATIC_EXPORT === "1" ? { output: "export" as const } : {}),
   // A production build must not replace the running dev server's chunks.
   distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
   // The fixture module initializes a sample store on import, even if unused.

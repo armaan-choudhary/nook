@@ -4,17 +4,37 @@ Parameters:
   Stage:
     Type: String
     AllowedValues: [dev, demo, prod]
-  WebOrigin:
+  WebRelease:
     Type: String
-    AllowedPattern: 'https://[a-zA-Z0-9.-]+'
+    AllowedPattern: '[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}'
+    Description: Immutable web package ID within this stage, for example a Git SHA.
+  BudgetEmail:
+    Type: String
+    NoEcho: true
+    AllowedPattern: '[^@ ]+@[^@ ]+[.][^@ ]+'
+  MonthlyUSD:
+    Type: Number
+    Default: 20
+    MinValue: 1
+    MaxValue: 500
+  LogDays:
+    Type: Number
+    Default: 14
+    AllowedValues: [7, 14, 30]
 Resources:
   LinkKey:
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Type: AWS::SecretsManager::Secret
     Properties:
+      Tags: [{Key: Stage, Value: !Ref Stage}]
       GenerateSecretString: {PasswordLength: 64, ExcludePunctuation: true}
   Users:
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Type: AWS::Cognito::UserPool
     Properties:
+      UserPoolTags: {Stage: !Ref Stage}
       UsernameAttributes: [email]
       AutoVerifiedAttributes: [email]
   Login:
@@ -31,13 +51,15 @@ Resources:
       AllowedOAuthFlows: [code]
       AllowedOAuthScopes: [openid, profile, email]
       SupportedIdentityProviders: [COGNITO]
-      CallbackURLs: [!Sub '${WebOrigin}/auth', !Sub '${WebOrigin}/exchange/join', !Sub '${WebOrigin}/']
+      CallbackURLs: [!Sub 'https://${Delivery.DomainName}/auth', !Sub 'https://${Delivery.DomainName}/exchange/join', !Sub 'https://${Delivery.DomainName}/']
   State:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Properties:
       BillingMode: PAY_PER_REQUEST
+      OnDemandThroughput: {MaxReadRequestUnits: 200, MaxWriteRequestUnits: 100}
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true, RecoveryPeriodInDays: 7}
       AttributeDefinitions:
         - {AttributeName: PK, AttributeType: S}
         - {AttributeName: SK, AttributeType: S}
@@ -50,6 +72,7 @@ Resources:
   Http:
     Type: AWS::Serverless::HttpApi
     Properties:
+      Tags: {Stage: !Ref Stage}
       Auth:
         Authorizers:
           Cognito:
@@ -57,38 +80,52 @@ Resources:
             JwtConfiguration:
               issuer: !GetAtt Users.ProviderURL
               audience: [!Ref Browser]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 60
+        ThrottlingRateLimit: 30
+        DetailedMetricsEnabled: false
       RouteSettings:
+        'POST /v1/visits':
+          ThrottlingBurstLimit: 30
+          ThrottlingRateLimit: 15
+        'POST /v1/exchange-previews':
+          ThrottlingBurstLimit: 20
+          ThrottlingRateLimit: 10
+        'POST /v1/exchanges/join':
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
         'POST /v1/visits/wishes':
           ThrottlingBurstLimit: 40
           ThrottlingRateLimit: 20
       CorsConfiguration:
-        AllowOrigins: [!Ref WebOrigin]
+        AllowOrigins: [!Sub 'https://${Delivery.DomainName}']
         AllowMethods: [GET, POST, PATCH, PUT, DELETE]
         AllowHeaders: [Accept, Content-Type, Authorization, Idempotency-Key, If-Match]
         ExposeHeaders: [Retry-After]
   Api:
     Type: AWS::Serverless::Function
     Properties:
+      Tags: {Stage: !Ref Stage}
       CodeUri: ../services/
       Handler: api.entry.handler
       Runtime: python3.12
       Timeout: 10
-      Policies:
-        - Statement:
-            - Effect: Allow
-              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query, dynamodb:ConditionCheckItem]
-              Resource: !GetAtt State.Arn
-            - Effect: Allow
-              Action: secretsmanager:GetSecretValue
-              Resource: !Ref LinkKey
+      ReservedConcurrentExecutions: 10
+      LoggingConfig:
+        LogGroup: !Ref ApiLogs
+        LogFormat: JSON
+        ApplicationLogLevel: ERROR
+        SystemLogLevel: WARN
+      Role: !GetAtt ApiRole.Arn
       Environment:
         Variables:
+          ART_ORIGIN: !Sub 'https://${Delivery.DomainName}'
           TABLE_NAME: !Ref State
           LINK_KEY_REF: !Ref LinkKey
           AUTH_ISSUER: !GetAtt Users.ProviderURL
           CLIENT_ID: !Ref Browser
           STAGE: !Ref Stage
-          WEB_ORIGIN: !Ref WebOrigin
+          WEB_ORIGIN: !Sub 'https://${Delivery.DomainName}'
       Events:
         Health:
           Type: HttpApi
@@ -303,7 +340,260 @@ Resources:
             Path: /v1/exchanges/{e}/reveal
             Method: GET
             Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      Tags: [{Key: Stage, Value: !Ref Stage}]
+      RetentionInDays: !Ref LogDays
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: StageApi
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ApiLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query, dynamodb:ConditionCheckItem]
+                Resource: !GetAtt State.Arn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref LinkKey
+
+  ArtBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Tags: [{Key: Stage, Value: !Ref Stage}]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      VersioningConfiguration: {Status: Enabled}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      LifecycleConfiguration:
+        Rules:
+          - Id: BoundOldVersions
+            Status: Enabled
+            NoncurrentVersionExpiration: {NoncurrentDays: 30}
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+  ArtPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ArtBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub '${ArtBucket.Arn}/art/releases/${Stage}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Delivery}'
+          - Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt ArtBucket.Arn, !Sub '${ArtBucket.Arn}/*']
+            Condition:
+              Bool: {aws:SecureTransport: 'false'}
+
+  WebBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Tags: [{Key: Stage, Value: !Ref Stage}]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      VersioningConfiguration: {Status: Enabled}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      LifecycleConfiguration:
+        Rules:
+          - Id: BoundOldVersions
+            Status: Enabled
+            NoncurrentVersionExpiration: {NoncurrentDays: 30}
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+  WebPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub '${WebBucket.Arn}/web/${Stage}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Delivery}'
+          - Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt WebBucket.Arn, !Sub '${WebBucket.Arn}/*']
+            Condition:
+              Bool: {aws:SecureTransport: 'false'}
+
+  OriginAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub 'nook-${AWS::Region}-${Stage}'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  WebCache:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub 'nook-web-${AWS::Region}-${Stage}'
+        MinTTL: 0
+        DefaultTTL: 0
+        MaxTTL: 0
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: false
+          CookiesConfig: {CookieBehavior: none}
+          HeadersConfig: {HeaderBehavior: none}
+          QueryStringsConfig: {QueryStringBehavior: none}
+  ArtCache:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub 'nook-art-${AWS::Region}-${Stage}'
+        MinTTL: 0
+        DefaultTTL: 86400
+        MaxTTL: 31536000
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+          CookiesConfig: {CookieBehavior: none}
+          HeadersConfig: {HeaderBehavior: none}
+          QueryStringsConfig:
+            QueryStringBehavior: whitelist
+            QueryStrings: [revision, sha256]
+  BrowserHeaders:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub 'nook-headers-${AWS::Region}-${Stage}'
+        SecurityHeadersConfig:
+          ContentTypeOptions: {Override: true}
+          ReferrerPolicy: {ReferrerPolicy: no-referrer, Override: true}
+          FrameOptions: {FrameOption: DENY, Override: true}
+          StrictTransportSecurity: {AccessControlMaxAgeSec: 31536000, Override: true}
+  WebRoutes:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub 'nook-routes-${AWS::Region}-${Stage}'
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Route only known public Next export shells and strip callback queries at the edge.
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          var path = request.uri;
+          request.querystring = {};
+          if (path === '/') request.uri = '/index.html';
+          else if (/^\/(auth|visit|exchange\/join)\/?$/.test(path))
+            request.uri = path.replace(/\/$/, '') + '.html';
+          else if (/^\/exchanges\/[a-f0-9]{32}\/?$/.test(path))
+            request.uri = '/exchanges/shell.html';
+          else if (/^\/exchanges\/[a-f0-9]{32}\.txt$/.test(path))
+            request.uri = '/exchanges/shell.txt';
+          return request;
+        }
+  Delivery:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      Tags: [{Key: Stage, Value: !Ref Stage}]
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub 'Nook ${Stage} public web and scene assets only'
+        PriceClass: PriceClass_100
+        HttpVersion: http2
+        ViewerCertificate: {CloudFrontDefaultCertificate: true}
+        Origins:
+          - Id: Web
+            DomainName: !GetAtt WebBucket.RegionalDomainName
+            OriginPath: !Sub '/web/${Stage}/${WebRelease}'
+            OriginAccessControlId: !GetAtt OriginAccess.Id
+            S3OriginConfig: {OriginAccessIdentity: ''}
+          - Id: Art
+            DomainName: !GetAtt ArtBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccess.Id
+            S3OriginConfig: {OriginAccessIdentity: ''}
+        DefaultCacheBehavior:
+          TargetOriginId: Web
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          ResponseHeadersPolicyId: !Ref BrowserHeaders
+          CachePolicyId: !Ref WebCache
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt WebRoutes.FunctionARN
+        CacheBehaviors:
+          - PathPattern: '/art/releases/*'
+            TargetOriginId: Art
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD]
+            Compress: true
+            ResponseHeadersPolicyId: !Ref BrowserHeaders
+            CachePolicyId: !Ref ArtCache
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub 'Nook-${AWS::Region}-${Stage}'
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: {Amount: !Ref MonthlyUSD, Unit: USD}
+        CostFilters:
+          TagKeyValue: [!Join ['', ['user:Stage$', !Ref Stage]]]
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref BudgetEmail}]
 Outputs:
+  WebOrigin:
+    Value: !Sub 'https://${Delivery.DomainName}'
+  WebBucketName:
+    Value: !Ref WebBucket
+  ArtworkBucketName:
+    Value: !Ref ArtBucket
+  DistributionId:
+    Value: !Ref Delivery
+  WebPrefix:
+    Value: !Sub 'web/${Stage}/${WebRelease}/'
+  ArtPrefix:
+    Value: !Sub 'art/releases/${Stage}/'
   ApiOrigin:
     Value: !Sub 'https://${Http}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
   OAuthOrigin:

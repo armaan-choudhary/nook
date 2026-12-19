@@ -124,6 +124,15 @@ def configure(
         raise ValueError("Invalid WEB_ORIGIN")
     policy = json.loads(POLICY.read_text())
     validate_policy(policy)
+    if not local:
+        revision = policy["artRevision"]
+        if env.get("ART_ORIGIN", origin) != origin or not re.fullmatch(
+            r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}", revision
+        ):
+            raise ValueError("Invalid hosted artwork configuration")
+        policy["manifestUrl"] = (
+            f"{origin}/art/releases/{stage}/{revision}/manifest.json"
+        )
     now = clock or (lambda: datetime.now(UTC))
 
     if store and len(secret) < 32:

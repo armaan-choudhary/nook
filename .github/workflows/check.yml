@@ -19,3 +19,14 @@ jobs:
       - run: make build
       - run: cd apps/web && npx playwright install --with-deps chromium
       - run: make smoke
+      - name: Rehearse static hosting with synthetic origins
+        env:
+          NOOK_STAGE: dev
+          NOOK_RELEASE: ci
+          NOOK_WEB_ORIGIN: https://web.example.invalid
+          NOOK_API_ORIGIN: https://api.example.invalid
+          NOOK_OAUTH_ORIGIN: https://login.example.invalid
+          NOOK_CLIENT_ID: local-browser
+        run: |
+          make hosted
+          NOOK_TEST_RELEASE=ci node apps/web/scripts/identity-smoke.mjs

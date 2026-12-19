@@ -4,14 +4,37 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
-const origin = "http://127.0.0.1:3110";
+// Optional offline rehearsal of a dev static export with synthetic domains.
+const release = process.env.NOOK_TEST_RELEASE;
+if (release) assert.match(release, /^[a-zA-Z0-9_-]+$/);
+const origin = release ? "https://web.example.invalid" : "http://127.0.0.1:3110";
+const hub = "/exchanges/" + "a".repeat(32);
 const login = "https://login.example.invalid";
 const api = "https://api.example.invalid";
 const policy = JSON.parse(await readFile(new URL("../../../services/api/policy.json", import.meta.url)));
+const routes = ["/auth", "/exchange/join"];
+if (release) {
+  policy.manifestUrl = origin + "/art/releases/dev/" + policy.artRevision + "/manifest.json";
+  routes.push(hub);
+}
+
+async function serveStatic(route, url) {
+  const root = new URL(`../../../dist/hosting/dev/${release}/`, import.meta.url);
+  let path = decodeURIComponent(url.pathname);
+  if (path === "/") path = "/index.html";
+  if (["/auth", "/visit", "/exchange/join"].includes(path)) path += ".html";
+  if (path === hub) path = "/exchanges/shell.html";
+  if (path === hub + ".txt") path = "/exchanges/shell.txt";
+  const prefix = path.startsWith("/art/releases/") ? "" : "/web/dev/" + release;
+  const file = new URL("." + prefix + path, root);
+  assert.ok(file.href.startsWith(root.href));
+  return route.fulfill({ path: file.pathname });
+}
+
 const browser = await chromium.launch();
 
 try {
-  for (const path of ["/auth", "/exchange/join"]) {
+  for (const path of routes) {
     const joining = path === "/exchange/join";
     const page = await browser.newPage();
     page.setDefaultTimeout(10000);
@@ -19,11 +42,16 @@ try {
     let exchanged = false;
     let authenticated = false;
     let previews = 0;
-    const callback = origin + path;
+    let confirmed = false;
+    const callback = origin + (path === hub ? "/auth" : path);
+    const violations = [];
+    page.on("console", message => {
+      if (/content security policy/i.test(message.text())) violations.push(message.type());
+    });
     await page.route("**/*", async route => {
       const req = route.request();
       const url = new URL(req.url());
-      if (url.origin === origin) return route.continue();
+      if (url.origin === origin) return release ? serveStatic(route, url) : route.continue();
       if (url.origin === login && url.pathname === "/oauth2/authorize") {
         const params = url.searchParams;
         assert.equal(params.get("response_type"), "code");
@@ -57,9 +85,19 @@ try {
           currency: "INR", revealAt: policy.season.wishRevealAt } });
       }
       assert.ok(exchanged && req.headers().authorization === "Bearer synthetic");
+      if (url.pathname === "/v1/exchanges/join") {
+        assert.ok(joining && confirmed && req.method() === "POST");
+        assert.ok(req.postDataJSON().token === "synthetic-invite");
+        return route.fulfill({ json: { id: hub.split("/")[2] } });
+      }
       assert.equal(req.method(), "GET");
       authenticated = true;
       const data = {
+        ["/v1" + hub]: { id: hub.split("/")[2], name: "Private rehearsal", role: "member",
+          phase: "open", allowedActions: [], roster: [], version: 1, budgetMinor: 20000,
+          currency: "INR", timeZone: "UTC", revealAt: policy.season.wishRevealAt,
+          joinUntil: policy.season.acceptingWishesUntil },
+        ["/v1" + hub + "/wishlist"]: { ideas: "", dislikes: "", city: "", version: 1 },
         "/v1/me": { displayName: "Test" },
         "/v1/me/tree": { tree: null, canCreateTree: true, ornaments: [] },
         "/v1/me/exchanges": { exchanges: [] },
@@ -67,21 +105,37 @@ try {
       assert.ok(Object.hasOwn(data, url.pathname));
       return route.fulfill({ json: data[url.pathname] });
     });
-    await page.goto(callback + (joining ? "#token=synthetic-invite" : ""));
-    const button = joining
+    await page.goto(origin + path + (joining ? "#token=synthetic-invite" : ""));
+    const button = joining || path === hub
       ? page.locator("main").getByRole("button", { name: "Sign in", exact: true })
       : page.getByRole("button", { name: "Continue to sign in" });
     await button.waitFor();
-    assert.ok(page.url() === callback);
+    assert.ok(page.url() === origin + path);
     await button.click();
     if (joining) {
       await page.getByLabel("Name for this exchange").waitFor();
       await page.waitForFunction(() => document.querySelector("main form input")?.value === "Test");
       assert.ok(previews >= 2);
+    } else if (path === hub) {
+      await page.getByRole("heading", { name: "Private rehearsal" }).waitFor();
     } else {
       await page.getByRole("button", { name: "Grow my seasonal tree" }).waitFor();
     }
-    assert.ok(page.url() === (joining ? callback : origin + "/"));
+    assert.ok(page.url() === origin + (path === "/auth" ? "/" : path));
+    if (release && joining) {
+      confirmed = true;
+      await page.getByRole("button", { name: "Join exchange" }).click();
+      await page.getByRole("heading", { name: "Private rehearsal" }).waitFor();
+      assert.ok(page.url() === origin + hub);
+    }
+    if (release && path === "/auth") {
+      await page.waitForFunction(() =>
+        document.querySelector('img[src^="/art/releases/dev/"][src*="?sha256="]')?.naturalWidth > 0
+      );
+      await page.goto(origin + "/visit");
+      await page.getByText("This invitation isn’t active").waitFor();
+    }
+    assert.deepEqual(violations, []);
     assert.ok(exchanged && authenticated);
     await page.close();
     console.log(path, "simulated PKCE callback and authenticated read passed");

@@ -51,3 +51,7 @@ smoke:
 	trap 'kill "$$web" 2>/dev/null || true' EXIT; \
 	curl --silent --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3100/ >/dev/null; \
 	kill -0 "$$web"; PYTHONPATH=. $(PY) tests/smoke.py
+
+.PHONY: hosted
+hosted:
+	$(PY) scripts/hosting.py
