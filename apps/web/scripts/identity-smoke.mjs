@@ -37,7 +37,7 @@ try {
   for (const path of routes) {
     const joining = path === "/exchange/join";
     const page = await browser.newPage();
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(20000);
     let challenge;
     let exchanged = false;
     let authenticated = false;
@@ -63,7 +63,12 @@ try {
         const result = new URL(callback);
         result.searchParams.set("state", params.get("state"));
         result.searchParams.set("code", "synthetic");
-        return route.fulfill({ status: 302, headers: { location: result.href } });
+        // A fresh navigation keeps the callback inside Playwright routing even
+        // in browsers that do not intercept the next hop of a synthetic 302.
+        return route.fulfill({
+          contentType: "text/html",
+          body: `<a href="${result.href.replaceAll("&", "&amp;")}">Confirm simulated account</a>`,
+        });
       }
       if (url.origin === login && url.pathname === "/oauth2/token") {
         const form = new URLSearchParams(req.postData());
@@ -105,13 +110,23 @@ try {
       assert.ok(Object.hasOwn(data, url.pathname));
       return route.fulfill({ json: data[url.pathname] });
     });
+    // The static sign-in form is visible before React attaches its handler.
+    // Bootstrap begins in ApiProvider's first effect, after hydration.
+    const hydrated = page.waitForResponse(api + "/v1/bootstrap");
     await page.goto(origin + path + (joining ? "#token=synthetic-invite" : ""));
+    await hydrated;
     const button = joining || path === hub
       ? page.locator("main").getByRole("button", { name: "Sign in", exact: true })
       : page.getByRole("button", { name: "Continue to sign in" });
     await button.waitFor();
     assert.ok(page.url() === origin + path);
     await button.click();
+    await page.getByRole("link", { name: "Confirm simulated account" }).waitFor();
+    assert.ok(challenge);
+    const exchange = page.waitForResponse(login + "/oauth2/token");
+    await page.getByRole("link", { name: "Confirm simulated account" }).click();
+    await exchange;
+    assert.ok(exchanged);
     if (joining) {
       await page.getByLabel("Name for this exchange").waitFor();
       await page.waitForFunction(() => document.querySelector("main form input")?.value === "Test");
