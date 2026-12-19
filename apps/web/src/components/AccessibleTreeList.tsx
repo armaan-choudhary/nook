@@ -33,6 +33,7 @@ function resolveAssetOrFallback(
 ): SceneAsset | undefined {
   return (
     findAsset(manifest, styleId) ??
+    findAsset(manifest, `${kind}.${styleId}`) ??
     manifest.assets.find((asset) => asset.kind === kind)
   );
 }
@@ -139,7 +140,7 @@ export function AccessibleTreeList({
                           className="nook-scene-overflow-thumb"
                         />
                       ) : null}
-                      <span>{ornament.label}</span>
+                      <span>{ornament.label}{isGuestView && ` · ${artLabel}`}</span>
                     </span>
                     {badgeText ? (
                       <span style={{ fontSize: "12.5px", color: "var(--text-secondary)" }}>

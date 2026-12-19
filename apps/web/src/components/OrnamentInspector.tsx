@@ -106,6 +106,7 @@ export function OrnamentInspector({
 
   const onUpdatedRef = useRef(onUpdated);
   onUpdatedRef.current = onUpdated;
+  const loadedWishIdRef = useRef<string | null>(null);
 
   const busy = opening || removing;
 
@@ -122,6 +123,7 @@ export function OrnamentInspector({
         ornament.wishId,
         createIdempotencyKey()
       );
+      loadedWishIdRef.current = ornament.wishId;
       setWishDetail({
         ...detail,
         openedAt: readRes.openedAt ?? detail.openedAt,
@@ -144,6 +146,11 @@ export function OrnamentInspector({
   }, [client, messages, ornament.wishId, treeId]);
 
   useEffect(() => {
+    // Keep freshly unwrapped stationery and its sparkle burst mounted when parent refreshes state to "opened".
+    if (loadedWishIdRef.current === ornament.wishId && ornament.state === "opened") {
+      return;
+    }
+    loadedWishIdRef.current = null;
     setWishDetail(null);
     setError(null);
     setConfirmRemove(false);
@@ -161,6 +168,7 @@ export function OrnamentInspector({
         .getWish(treeId, ornament.wishId)
         .then((detail) => {
           if (!cancelled) {
+            loadedWishIdRef.current = ornament.wishId;
             setWishDetail(detail);
           }
         })
@@ -189,6 +197,7 @@ export function OrnamentInspector({
             createIdempotencyKey()
           );
           if (!cancelled) {
+            loadedWishIdRef.current = ornament.wishId;
             setWishDetail({
               ...detail,
               openedAt: readRes.openedAt ?? detail.openedAt,

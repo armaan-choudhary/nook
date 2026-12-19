@@ -75,6 +75,7 @@ def test_creation_deadlines_and_revoke(store, exchange_api):
         {"currency": "USD"},
         {"timeZone": "bad"},
         {"challenge": "x" * 101},
+        {"challenge": "<strong>Secret theme</strong>"},
         {"joinUntil": EX["revealAt"].replace("25T", "26T")},
         {"revealAt": "bad"},
         {"name": " "},
@@ -234,3 +235,27 @@ def test_full_roster_exclusion_capacity(store, exchange_api):
     group = store.get(("EX#" + ex["id"], "STATE"))
     assert len(group["edges"]) == 20
     assert len(json.dumps(group).encode()) < 400 * 1024 // 2
+
+
+def test_challenge_stays_in_exchange_views(exchange_api):
+    call = exchange_api()
+    tree = call("POST", "/trees", CREATE, "tree", status=201)
+    link = call(
+        "POST", "/trees/" + tree["id"] + "/links", {"expectedVersion": 1}, "share"
+    )
+    visit = {"token": link["shareUrl"].split("=")[1]}
+    for index, challenge in enumerate(
+        (
+            "Handmade",
+            "Inside joke",
+            "One colour",
+            "Under budget",
+            "Secret theme & handmade notes",
+        )
+    ):
+        url, token = group(call, str(index), challenge=challenge)
+        preview = call("POST", "/exchange-previews", {"token": token}, user="")
+        assert preview["challenge"] == call("GET", url)["challenge"] == challenge
+        for user in ("", "alice"):
+            guest = call("POST", "/visits", visit, user=user)
+            assert "challenge" not in guest and challenge not in str(guest)

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { ExchangeMailbox } from "@/components/ExchangeMailbox";
 import { useApi } from "@/api/ApiProvider";
 import { ApiError, createIdempotencyKey } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
@@ -54,6 +55,7 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
     isAuthenticated,
     isFixtureMode,
     hasAuthIssuer,
+    authError,
     devAccounts,
     signIn,
   } = useAuth();
@@ -95,6 +97,8 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
   }, [devAccounts, selectedDevAccount]);
 
   const exchangeDataRequest = useRef(0);
+  const wishlistVersion = useRef<number | null>(null);
+  const rulesVersion = useRef<number | null>(null);
   const loadExchangeData = useCallback(async () => {
     if (!isAuthenticated || !exchangeId) return;
     const request = ++exchangeDataRequest.current;
@@ -108,15 +112,21 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
       if (request !== exchangeDataRequest.current) return;
       setExchange(detail);
       setWishlist(wl);
-      setIdeas(wl.ideas);
-      setDislikes(wl.dislikes);
-      setCity(wl.city);
+      if (wishlistVersion.current !== wl.version) {
+        wishlistVersion.current = wl.version;
+        setIdeas(wl.ideas);
+        setDislikes(wl.dislikes);
+        setCity(wl.city);
+      }
 
       if (detail.role === "host" && detail.phase === "open") {
         const fetchedRules = await client.getExchangeRules(exchangeId);
         if (request !== exchangeDataRequest.current) return;
         setRules(fetchedRules);
-        setDraftExclusions(fetchedRules.exclusions);
+        if (rulesVersion.current !== fetchedRules.version) {
+          rulesVersion.current = fetchedRules.version;
+          setDraftExclusions(fetchedRules.exclusions);
+        }
         const first = detail.roster[0]?.rosterId ?? "";
         const second = detail.roster[1]?.rosterId ?? first;
         setPairA((prev) => prev || first);
@@ -146,7 +156,7 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
 
   usePollingRefresh(loadExchangeData, {
     intervalSeconds: bootstrap?.limits.refreshSeconds ?? 30,
-    enabled: Boolean(isAuthenticated && exchangeId && exchange?.phase !== "ended"),
+    enabled: Boolean(isAuthenticated && exchangeId && exchange && exchange.phase !== "ended"),
   });
 
   const handleSaveWishlist = async (e: FormEvent) => {
@@ -163,6 +173,7 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
         expectedVersion: wishlist.version,
       });
       setWishlist(updated);
+      wishlistVersion.current = updated.version;
       setIdeas(updated.ideas);
       setDislikes(updated.dislikes);
       setCity(updated.city);
@@ -173,6 +184,7 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
           try {
             const latest = await client.getWishlist(exchange.id);
             setWishlist(latest);
+            wishlistVersion.current = latest.version;
             setIdeas(latest.ideas);
             setDislikes(latest.dislikes);
             setCity(latest.city);
@@ -200,6 +212,7 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
         idempotencyKey: createIdempotencyKey(),
       });
       setInviteUrl(toJoinInviteUrl(res.shareUrl));
+      if (rulesVersion.current === exchange.version) rulesVersion.current = res.version;
       setRules(prev => prev?.version === exchange.version ? { ...prev, version: res.version } : prev);
       setExchange((prev) =>
         prev ? { ...prev, shareActive: true, version: res.version } : prev
@@ -229,6 +242,7 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
         idempotencyKey: createIdempotencyKey(),
       });
       setInviteUrl(null);
+      if (rulesVersion.current === exchange.version) rulesVersion.current = res.version;
       setRules(prev => prev?.version === exchange.version ? { ...prev, version: res.version } : prev);
       setExchange((prev) =>
         prev ? { ...prev, shareActive: res.shareActive, version: res.version } : prev
@@ -288,6 +302,7 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
         expectedVersion: rules.version,
       });
       setRules(updated);
+      rulesVersion.current = updated.version;
       setExchange(prev => prev?.version === rules.version ? { ...prev, version: updated.version } : prev);
       setDraftExclusions(updated.exclusions);
       setRulesSaved(true);
@@ -297,6 +312,7 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
           try {
             const latest = await client.getExchangeRules(exchange.id);
             setRules(latest);
+            rulesVersion.current = latest.version;
             setDraftExclusions(latest.exclusions);
           } catch {
             // Keep conflict message visible if refresh fails.
@@ -379,15 +395,21 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
                 </button>
               </div>
             ) : (
-              <div>
-                <button
-                  type="button"
-                  className="nook-btn nook-btn-primary"
-                  disabled={!hasAuthIssuer}
-                  onClick={() => void signIn()}
-                >
-                  {messages.auth.signInAction}
-                </button>
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                {authError && (
+                  <p className="nook-alert nook-alert-error" role="alert" style={{ margin: 0 }}>
+                    {authError}
+                  </p>
+                )}
+                <div>
+                  <button
+                    type="button"
+                    className="nook-btn nook-btn-primary"
+                    onClick={() => (hasAuthIssuer ? void signIn() : router.push("/auth"))}
+                  >
+                    {messages.auth.signInAction}
+                  </button>
+                </div>
               </div>
             )}
           </section>
@@ -471,8 +493,9 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
               </dl>
             </section>
 
+            {exchange.phase === "drawn" && <ExchangeMailbox key={exchange.id} id={exchange.id} />}
             <AssignmentCard
-              key={JSON.stringify([exchange.id, exchange.version, exchange.phase])}
+              key={exchange.id}
               exchange={exchange}
               onUpdated={loadExchangeData}
             />

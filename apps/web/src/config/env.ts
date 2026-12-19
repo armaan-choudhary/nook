@@ -1,6 +1,8 @@
 export interface RuntimeConfig {
   apiOrigin: string;
   authIssuer: string;
+  authClientId: string;
+  appSyncUrl: string;
   artBaseUrl: string;
   fixtureMode: boolean;
 }
@@ -29,6 +31,8 @@ export function loadRuntimeConfig(
   source: Record<string, string | undefined> = {
     NEXT_PUBLIC_API_ORIGIN: process.env.NEXT_PUBLIC_API_ORIGIN,
     NEXT_PUBLIC_AUTH_ISSUER: process.env.NEXT_PUBLIC_AUTH_ISSUER,
+    NEXT_PUBLIC_AUTH_CLIENT_ID: process.env.NEXT_PUBLIC_AUTH_CLIENT_ID,
+    NEXT_PUBLIC_APPSYNC_URL: process.env.NEXT_PUBLIC_APPSYNC_URL,
     NEXT_PUBLIC_ART_BASE_URL: process.env.NEXT_PUBLIC_ART_BASE_URL,
     NEXT_PUBLIC_FIXTURE_MODE: process.env.NEXT_PUBLIC_FIXTURE_MODE,
     NODE_ENV: process.env.NODE_ENV,
@@ -58,11 +62,25 @@ export function loadRuntimeConfig(
     throw new ConfigError(`Invalid NEXT_PUBLIC_AUTH_ISSUER: "${authIssuer}".`);
   }
 
+  const authClientId = source.NEXT_PUBLIC_AUTH_CLIENT_ID?.trim() ?? "";
+  if (authIssuer && !fixtureMode && !authClientId) {
+    throw new ConfigError(
+      "Missing NEXT_PUBLIC_AUTH_CLIENT_ID. Required when NEXT_PUBLIC_AUTH_ISSUER is set."
+    );
+  }
+
+  const appSyncUrl = source.NEXT_PUBLIC_APPSYNC_URL?.trim() ?? "";
+  if (appSyncUrl && !isValidUrl(appSyncUrl)) {
+    throw new ConfigError(`Invalid NEXT_PUBLIC_APPSYNC_URL: "${appSyncUrl}". Expected http(s) URL.`);
+  }
+
   const artBaseUrl = source.NEXT_PUBLIC_ART_BASE_URL?.trim() || "/art";
 
   return {
     apiOrigin: apiOrigin.replace(/\/+$/, ""),
     authIssuer: authIssuer.replace(/\/+$/, ""),
+    authClientId,
+    appSyncUrl: appSyncUrl.replace(/\/+$/, ""),
     artBaseUrl: artBaseUrl.replace(/\/+$/, ""),
     fixtureMode,
   };

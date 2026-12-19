@@ -61,6 +61,21 @@ select {
   border: 0;
 }
 
+a.sr-only:focus {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: var(--z-scrim);
+  width: auto;
+  max-width: calc(100vw - 24px);
+  height: auto;
+  margin: 0;
+  padding: 12px 16px;
+  clip: auto;
+  white-space: normal;
+  background: var(--color-sky-deep);
+}
+
 /* Sub-page reading shell (e.g. /exchanges/[id], /exchange/join) */
 body:has(.nook-page-shell) {
   background: radial-gradient(ellipse at 50% 0%, #3d2c6f 0%, #241b4e 52%, #171234 100%);

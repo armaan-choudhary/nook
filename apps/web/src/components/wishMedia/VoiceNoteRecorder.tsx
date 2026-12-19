@@ -53,6 +53,7 @@ export function VoiceNoteRecorder({
   const timerRef = useRef<number | null>(null);
   const startedAtRef = useRef(0);
   const urlRef = useRef<string | null>(null);
+  const unmountedRef = useRef(false);
 
   useEffect(() => {
     const canRecord =
@@ -81,12 +82,20 @@ export function VoiceNoteRecorder({
   }, []);
 
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
-      if (recorderRef.current && recorderRef.current.state !== "inactive") {
-        recorderRef.current.stop();
+      unmountedRef.current = true;
+      const recorder = recorderRef.current;
+      if (recorder) {
+        recorder.ondataavailable = null;
+        recorder.onstop = null;
+        if (recorder.state !== "inactive") {
+          recorder.stop();
+        }
       }
       stopTracks();
       safeRevokeObjectUrl(urlRef.current);
+      urlRef.current = null;
     };
   }, [stopTracks]);
 
@@ -108,7 +117,12 @@ export function VoiceNoteRecorder({
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      setError(wishMedia.voicePermissionDenied);
+      if (!unmountedRef.current) setError(wishMedia.voicePermissionDenied);
+      return;
+    }
+
+    if (unmountedRef.current) {
+      stream.getTracks().forEach((track) => track.stop());
       return;
     }
 
@@ -138,8 +152,12 @@ export function VoiceNoteRecorder({
     };
 
     recorder.onstop = () => {
-      const durationMs = Math.min(maxDurationMs, Math.max(250, Date.now() - startedAtRef.current));
       stopTracks();
+      if (unmountedRef.current) {
+        chunksRef.current = [];
+        return;
+      }
+      const durationMs = Math.min(maxDurationMs, Math.max(250, Date.now() - startedAtRef.current));
       setRecording(false);
       const rawType = recorder.mimeType || preferredMime || allowedMediaTypes[0] || "audio/webm";
       const canonicalType = normalizeMediaType(rawType);

@@ -37,4 +37,24 @@ describe("loadRuntimeConfig", () => {
     expect(cfg.fixtureMode).toBe(false);
     expect(cfg.apiOrigin).toBe("https://api.nook.example.com");
   });
+
+  it("rejects missing NEXT_PUBLIC_AUTH_CLIENT_ID when auth issuer is set", () => {
+    expect(() =>
+      loadRuntimeConfig({
+        NODE_ENV: "production",
+        NEXT_PUBLIC_API_ORIGIN: "https://api.nook.example.com",
+        NEXT_PUBLIC_AUTH_ISSUER: "https://auth.nook.example.com",
+      })
+    ).toThrow(ConfigError);
+  });
+
+  it("rejects invalid NEXT_PUBLIC_APPSYNC_URL", () => {
+    expect(() =>
+      loadRuntimeConfig({
+        NODE_ENV: "production",
+        NEXT_PUBLIC_API_ORIGIN: "https://api.nook.example.com",
+        NEXT_PUBLIC_APPSYNC_URL: "not-a-url",
+      })
+    ).toThrow(ConfigError);
+  });
 });

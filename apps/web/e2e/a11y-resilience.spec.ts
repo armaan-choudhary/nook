@@ -96,3 +96,19 @@ test("Back after an account change does not restore the first owner's drawer", a
   await expect(page.getByText(/Sketchbook and fountain pen ink/)).toHaveCount(0);
   await expect(page.locator(".nook-scene-gift")).toHaveCount(0);
 });
+
+test("guest keyboard skip link is visible on focus and names each ornament", async ({ page }) => {
+  await page.goto("/visit#token=tok_tree_aarav");
+  await page.getByRole("button", { name: "Hang a wish" }).waitFor();
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: /Jump to accessible list/ });
+  await expect(skip).toBeFocused();
+  await expect(skip).toHaveCSS("clip", "auto");
+  await expect(skip).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Enter");
+  const list = page.locator("#accessible-tree-list");
+  await expect(list.getByRole("button", { name: /Cranberry felt heart ornament/ })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(skip).toBeFocused();
+});

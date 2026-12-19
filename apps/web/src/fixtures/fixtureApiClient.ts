@@ -51,6 +51,7 @@ export const FIXTURE_ACCOUNTS: readonly FixtureAccount[] = [
 
 const SEASON_ID = "winter_2026";
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_ORNAMENTS_PER_TREE = 40;
 const HOUR_MS = 60 * 60 * 1000;
 const FIXTURE_UPLOAD_SCHEME = "nook-fixture-upload://";
 
@@ -750,6 +751,10 @@ export function createFixtureApiClient(getUserId: () => string | null): NookApiC
   };
 
   return {
+    async getThread() { throw new ApiError(404, "RESOURCE_UNAVAILABLE", nextReqId(), false); },
+    async updateThread() { throw new ApiError(404, "RESOURCE_UNAVAILABLE", nextReqId(), false); },
+    async getMailbox() { throw new ApiError(404, "RESOURCE_UNAVAILABLE", nextReqId(), false); },
+    async waitForChanges() { throw new ApiError(404, "RESOURCE_UNAVAILABLE", nextReqId(), false); },
     async getBootstrap(): Promise<BootstrapResponse> {
       return {
         policyVersion: "2026.1",
@@ -779,7 +784,7 @@ export function createFixtureApiClient(getUserId: () => string | null): NookApiC
           "bell",
         ],
         limits: {
-          maxOrnamentsPerTree: 40,
+          maxOrnamentsPerTree: MAX_ORNAMENTS_PER_TREE,
           maxWishLength: 400,
           maxGuestNameLength: 40,
           minExchangeMembers: 3,
@@ -792,7 +797,7 @@ export function createFixtureApiClient(getUserId: () => string | null): NookApiC
           voiceNoteWishes: true,
           doodleWishes: true,
           anonymousThreads: false,
-          liveSync: true,
+          liveSync: false,
         },
         artRevision: "nook-winter-dusk-2026.2",
         manifestUrl: "/art/manifest.json",
@@ -955,12 +960,12 @@ export function createFixtureApiClient(getUserId: () => string | null): NookApiC
       }
       if (
         !matched ||
-        (matched.shareExpiresAt !== null && currentMs() > Date.parse(matched.shareExpiresAt))
+        (matched.shareExpiresAt !== null && currentMs() >= Date.parse(matched.shareExpiresAt))
       ) {
         throw new ApiError(404, "RESOURCE_UNAVAILABLE", nextReqId(), false);
       }
 
-      const canContribute = currentMs() <= Date.parse(store.seasonAcceptingUntil);
+      const canContribute = currentMs() < Date.parse(store.seasonAcceptingUntil) && matched.wishes.length < MAX_ORNAMENTS_PER_TREE;
       return {
         treeId: matched.id,
         appearance: savedAppearance(matched),
@@ -988,12 +993,12 @@ export function createFixtureApiClient(getUserId: () => string | null): NookApiC
         }
         if (
           !matched ||
-          (matched.shareExpiresAt !== null && currentMs() > Date.parse(matched.shareExpiresAt))
+          (matched.shareExpiresAt !== null && currentMs() >= Date.parse(matched.shareExpiresAt))
         ) {
           throw new ApiError(404, "RESOURCE_UNAVAILABLE", nextReqId(), false);
         }
-        if (currentMs() > Date.parse(store.seasonAcceptingUntil)) {
-          throw new ApiError(403, "NOT_ALLOWED", nextReqId(), false);
+        if (currentMs() >= Date.parse(store.seasonAcceptingUntil)) {
+          throw new ApiError(404, "RESOURCE_UNAVAILABLE", nextReqId(), false);
         }
         const kindPolicy = FIXTURE_WISH_MEDIA_LIMITS[payload.kind];
         if (!kindPolicy) {
@@ -1116,34 +1121,34 @@ export function createFixtureApiClient(getUserId: () => string | null): NookApiC
         }
         if (
           !matched ||
-          (matched.shareExpiresAt !== null && currentMs() > Date.parse(matched.shareExpiresAt))
+          (matched.shareExpiresAt !== null && currentMs() >= Date.parse(matched.shareExpiresAt))
         ) {
           throw new ApiError(404, "RESOURCE_UNAVAILABLE", nextReqId(), false);
         }
-        if (currentMs() > Date.parse(store.seasonAcceptingUntil)) {
-          throw new ApiError(403, "NOT_ALLOWED", nextReqId(), false);
+        if (currentMs() >= Date.parse(store.seasonAcceptingUntil)) {
+          throw new ApiError(404, "RESOURCE_UNAVAILABLE", nextReqId(), false);
         }
         const trimmedText = payload.text.trim();
         if (trimmedText.length === 0 || trimmedText.length > 400) {
-          throw new ApiError(400, "INVALID_INPUT", nextReqId(), false);
+          throw new ApiError(422, "INVALID_INPUT", nextReqId(), false);
         }
-        if (matched.wishes.length >= 40) {
-          throw new ApiError(409, "LIMIT_REACHED", nextReqId(), false);
+        if (matched.wishes.length >= MAX_ORNAMENTS_PER_TREE) {
+          throw new ApiError(422, "LIMIT_REACHED", nextReqId(), false);
         }
 
         const isAnonymous = payload.senderMode === "anonymous";
         const senderLabel = isAnonymous ? null : payload.senderLabel?.trim() || null;
         if (!isAnonymous && !senderLabel) {
-          throw new ApiError(400, "INVALID_INPUT", nextReqId(), false);
+          throw new ApiError(422, "INVALID_INPUT", nextReqId(), false);
         }
 
         const requestedMediaIds = payload.attachments ?? [];
         if (requestedMediaIds.length > FIXTURE_WISH_MEDIA_LIMITS.maxAttachmentsPerWish) {
-          throw new ApiError(400, "INVALID_INPUT", nextReqId(), false);
+          throw new ApiError(422, "INVALID_INPUT", nextReqId(), false);
         }
         const uniqueMediaIds = new Set(requestedMediaIds);
         if (uniqueMediaIds.size !== requestedMediaIds.length) {
-          throw new ApiError(400, "INVALID_INPUT", nextReqId(), false);
+          throw new ApiError(422, "INVALID_INPUT", nextReqId(), false);
         }
         const kindCounts: Record<WishMediaKind, number> = { image: 0, voiceNote: 0, doodle: 0 };
         const approvedMedia: StoredMedia[] = [];
@@ -1156,12 +1161,12 @@ export function createFixtureApiClient(getUserId: () => string | null): NookApiC
             media.state !== "approved" ||
             media.claimedByWishId !== null
           ) {
-            throw new ApiError(400, "INVALID_INPUT", nextReqId(), false);
+            throw new ApiError(422, "INVALID_INPUT", nextReqId(), false);
           }
           kindCounts[media.kind] += 1;
           const maxForKind = FIXTURE_WISH_MEDIA_LIMITS[media.kind]?.maxCount ?? 0;
           if (kindCounts[media.kind] > maxForKind) {
-            throw new ApiError(400, "INVALID_INPUT", nextReqId(), false);
+            throw new ApiError(422, "INVALID_INPUT", nextReqId(), false);
           }
           approvedMedia.push(media);
         }

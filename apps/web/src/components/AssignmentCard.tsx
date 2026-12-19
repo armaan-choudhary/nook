@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useApi } from "@/api/ApiProvider";
 import { ApiError, createIdempotencyKey } from "@/api/client";
 import type { AssignmentResponse, ExchangeDetail } from "@/contracts/api";
@@ -26,16 +26,27 @@ export function AssignmentCard({ exchange, onUpdated }: AssignmentCardProps) {
     exchange.phase === "revealed";
   const isPaused = exchange.phase === "paused";
 
+  const requestRef = useRef(0);
+
+  useEffect(() => () => {
+    requestRef.current += 1;
+  }, []);
+
   const loadAssignment = useCallback(async () => {
     if (!isVisiblePhase || isPaused) {
+      requestRef.current += 1;
       setAssignment(null);
       return;
     }
+    const request = ++requestRef.current;
     setLoading(true);
     try {
       const res = await client.getAssignment(exchange.id);
+      if (request !== requestRef.current) return;
       setAssignment(res);
+      setError(null);
     } catch (err) {
+      if (request !== requestRef.current) return;
       setAssignment(null);
       if (err instanceof ApiError) {
         if (err.code === "GROUP_PAUSED") {
@@ -48,7 +59,7 @@ export function AssignmentCard({ exchange, onUpdated }: AssignmentCardProps) {
         setError(messages.errors.TEMPORARILY_UNAVAILABLE);
       }
     } finally {
-      setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
   }, [client, exchange.id, isPaused, isVisiblePhase, messages, onUpdated]);
 

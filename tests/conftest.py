@@ -79,7 +79,7 @@ def api(store, instant=NOW, *, extra_accounts=None, servers=None):
         source="192.0.2.1",
     ):
         headers = {
-            "authorization": "Bearer " + user,
+            **({"authorization": "Bearer " + user} if user else {}),
             "content-type": "application/json",
         }
         if match is not None:
@@ -124,7 +124,9 @@ def api(store, instant=NOW, *, extra_accounts=None, servers=None):
             status if isinstance(status, tuple) else (status,)
         ), r["statusCode"]
         if r["statusCode"] == 429:
-            assert int(r["headers"]["retry-after"]) > 0
+            error = json.loads(r["body"])["error"]
+            assert error["code"] == "RATE_LIMITED" and error["retryable"]
+            assert int(r["headers"]["retry-after"]) == error["retryAfterSeconds"] > 0
         if status == 204:
             assert not r["body"]
             return None

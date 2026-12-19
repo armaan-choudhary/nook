@@ -40,7 +40,6 @@ export default function VisitPage() {
   const { isAuthenticated } = useAuth();
   const [hung, setHung] = useState<string | null>(null);
   const request = useRef(0);
-  const captured = useRef<string | null>(null);
   const confirmation = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (hung) confirmation.current?.focus({ preventScroll: true });
@@ -50,11 +49,13 @@ export default function VisitPage() {
 
   // A second navigation with an identical token must recheck revocation.
   const [invitation, setInvitation] = useState<{ token: string | null } | null>(null);
+  const captured = useRef<typeof invitation>(null);
   const token = invitation?.token;
   const tokenChecked = invitation !== null;
   const [visit, setVisit] = useState<GuestVisitResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [invalidLink, setInvalidLink] = useState(false);
+  const [networkFailure, setNetworkFailure] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [accessibleListOpen, setAccessibleListOpen] = useState(false);
@@ -66,13 +67,15 @@ export default function VisitPage() {
       const next = extractTokenFromHash();
       // Strict Mode can mount the effect again after the fragment was cleared.
       if (next) window.history.replaceState(window.history.state, "", window.location.pathname);
-      if (!next && captured.current) return;
-      captured.current = next;
+      if (!next && captured.current?.token) return;
+      captured.current = { token: next };
       request.current++;
       setComposerOpen(false);
       setHung(null);
       setVisit(null);
-      setInvitation({ token: next });
+      setInvitation(captured.current);
+      setNetworkFailure(false);
+      setInvalidLink(false);
       setAccessibleListOpen(false);
       setSelectedOrnamentId(null);
 
@@ -96,10 +99,12 @@ export default function VisitPage() {
     try {
       const res = await client.visitTree({ token });
       if (current !== request.current) return;
+      setNetworkFailure(false);
       setVisit(res);
       setInvalidLink(false);
     } catch (err) {
       if (current !== request.current) return;
+      setNetworkFailure(err instanceof TypeError);
       if (err instanceof ApiError && (err.status === 404 || err.code === "RESOURCE_UNAVAILABLE")) {
         setVisit(null);
         setInvalidLink(true);
@@ -121,8 +126,9 @@ export default function VisitPage() {
   }, [loadVisit, tokenChecked, invitation]);
 
   usePollingRefresh(loadVisit, {
+    live: false,
     intervalSeconds: bootstrap?.limits.refreshSeconds ?? 20,
-    enabled: Boolean(token && visit && !invalidLink && !composerOpen),
+    enabled: Boolean(token && (visit || networkFailure) && !invalidLink && !composerOpen),
   });
 
   const sceneOrnaments: SceneOrnamentItem[] = (visit?.ornaments ?? []).map((o, idx) => ({
@@ -300,6 +306,20 @@ export default function VisitPage() {
                     setHung(null);
                     requestAnimationFrame(() => document.getElementById("hang-wish")?.focus());
                   }}>Back to tree</PixelButton>
+                  {visit.canContribute && (
+                    <PixelButton
+                      variant="cranberry"
+                      icon="wish-sealed"
+                      onClick={() => {
+                        request.current++;
+                        setErrorMessage(null);
+                        setHung(null);
+                        setComposerOpen(true);
+                      }}
+                    >
+                      {messages.wish.hangAnotherWish}
+                    </PixelButton>
+                  )}
                   {!isAuthenticated && <Link href="/" className="pixel-button is-honey">
                     {messages.wish.createOwnTree}
                   </Link>}
@@ -330,6 +350,7 @@ export default function VisitPage() {
               ornaments={sceneOrnaments}
               gifts={[]}
               isGuestView={true}
+              selectedOrnamentId={selectedOrnamentId ?? undefined}
               onSelectOrnament={(id) => {
                 setSelectedOrnamentId(id);
                 setAccessibleListOpen(false);
@@ -349,10 +370,17 @@ export default function VisitPage() {
             maxWishLength={bootstrap?.limits.maxWishLength ?? 400}
             maxGuestNameLength={bootstrap?.limits.maxGuestNameLength ?? 40}
             onSuccess={({ ornament }, chime) => {
-              if (captured.current !== token) return;
-              setVisit(current => current && {
-                ...current,
-                ornaments: [...current.ornaments.filter(item => item.id !== ornament.id), ornament],
+              // Reopening the same link starts a new draft session.
+              if (captured.current !== invitation) return;
+              setVisit(current => {
+                if (!current) return current;
+                const ornaments = [...current.ornaments.filter(item => item.id !== ornament.id), ornament];
+                const max = bootstrap?.limits.maxOrnamentsPerTree;
+                return {
+                  ...current,
+                  ornaments,
+                  canContribute: max !== undefined && ornaments.length >= max ? false : current.canContribute,
+                };
               });
               setComposerOpen(false);
               setHung(ornament.id);

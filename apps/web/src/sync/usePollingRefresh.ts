@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 export interface PollingRefreshOptions {
   intervalSeconds: number;
   enabled: boolean;
+  live?: boolean;
+  initial?: boolean;
 }
 
 /**
@@ -14,7 +16,7 @@ export function usePollingRefresh(
   onRefresh: () => void | Promise<void | number>,
   options: PollingRefreshOptions
 ): void {
-  const { intervalSeconds, enabled } = options;
+  const { intervalSeconds, enabled, live = true, initial = false } = options;
   const onRefreshRef = useRef(onRefresh);
   onRefreshRef.current = onRefresh;
 
@@ -34,6 +36,8 @@ export function usePollingRefresh(
     };
 
     let generation = 0;
+    let running = false;
+    let queued = false;
     let failures = 0;
     let retryAt = 0;
 
@@ -45,14 +49,19 @@ export function usePollingRefresh(
       timeoutId = setTimeout(triggerRefresh, Math.max(delay, retryAt - performance.now()));
     }
 
-    async function triggerRefresh() {
+    async function triggerRefresh(event?: Event) {
       clearTimer();
       if (disposed || document.visibilityState !== "visible" || !navigator.onLine) return;
       if (retryAt > performance.now()) {
         timeoutId = setTimeout(triggerRefresh, retryAt - performance.now());
         return;
       }
+      if (running && event?.type === "nook:change") {
+        queued = true;
+        return;
+      }
       const current = ++generation;
+      running = true;
       let retry: number | void;
       try {
         retry = await onRefreshRef.current();
@@ -60,24 +69,31 @@ export function usePollingRefresh(
         retry = 0;
       }
       if (disposed || current !== generation) return;
+      running = false;
       failures = typeof retry === "number" ? Math.min(failures + 1, 4) : 0;
       retryAt = performance.now() + (retry || 0) * 1000;
-      scheduleNext();
+      if (queued && failures === 0) {
+        timeoutId = setTimeout(triggerRefresh, 250 + Math.random() * 500);
+      } else scheduleNext();
+      queued = false;
     }
 
+    if (live) window.addEventListener("nook:change", triggerRefresh);
     window.addEventListener("focus", triggerRefresh);
     window.addEventListener("online", triggerRefresh);
     window.addEventListener("offline", clearTimer);
     document.addEventListener("visibilitychange", triggerRefresh);
-    scheduleNext();
+    if (initial) void triggerRefresh();
+    else scheduleNext();
 
     return () => {
       disposed = true;
       clearTimer();
+      window.removeEventListener("nook:change", triggerRefresh);
       window.removeEventListener("focus", triggerRefresh);
       window.removeEventListener("online", triggerRefresh);
       window.removeEventListener("offline", clearTimer);
       document.removeEventListener("visibilitychange", triggerRefresh);
     };
-  }, [enabled, intervalSeconds]);
+  }, [enabled, intervalSeconds, live, initial]);
 }

@@ -1,5 +1,6 @@
 """Shared public API for HTTP API v2 events and local development."""
 
+import hashlib
 import json
 import re
 from collections.abc import Callable, Mapping
@@ -9,7 +10,9 @@ from typing import Any
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from .storage import Store
+from .live import LocalFeed
+from .media import LIMITS, Media
+from .storage import Conflict, SQLite, Store
 from .trees import Trees
 from .validation import Problem, require
 
@@ -19,6 +22,8 @@ POLICY = Path(__file__).with_name("policy.json")
 
 
 def body_limit(method: str, path: str) -> int:
+    if method == "PUT" and re.fullmatch(r"/v1/staging/[0-9a-f]{64}", path):
+        return 3 << 20
     # At 20 members the rules editor can send 190 pairs of 32-character IDs.
     if method == "PUT" and re.fullmatch(r"/v1/exchanges/[0-9a-f]{32}/rules", path):
         return 32 * 1024
@@ -143,6 +148,21 @@ def configure(
         raise ValueError("Missing hosted settings")
     trees = Trees(store, secret, policy, origin) if store else None
 
+    media = (
+        Media(store, trees.digest)
+        if local and trees and isinstance(store, SQLite)
+        else None
+    )
+    threads_enabled = trees is not None and (local or env.get("THREADS") == "true")
+    feed = None
+    if local and isinstance(store, SQLite):
+        if store.feed is None:
+            store.feed = LocalFeed()
+        feed = store.feed
+    if trees and media:
+        trees.wishes.media = media
+        policy["limits"]["wishMedia"] = LIMITS
+
     def principal(event: Json) -> str | None:
         if local:
             auth = event.get("headers", {}).get("authorization", "")
@@ -198,18 +218,52 @@ def configure(
                 .isoformat(timespec="milliseconds")
                 .replace("+00:00", "Z"),
                 "capabilities": {
-                    "photoWishes": False,
-                    "voiceNoteWishes": False,
-                    "doodleWishes": False,
-                    "anonymousThreads": False,
-                    "liveSync": False,
+                    "photoWishes": media is not None,
+                    "voiceNoteWishes": media is not None,
+                    "doodleWishes": media is not None,
+                    "anonymousThreads": threads_enabled,
+                    "liveSync": feed is not None
+                    or (not local and env.get("LIVE_SYNC") == "true"),
                 },
             }
         else:
             try:
+                if not threads_enabled and (
+                    route[1] == "/v1/me/mailbox" or "/threads/" in route[1]
+                ):
+                    raise Problem()
                 if not trees:
                     raise Problem()
+                if feed and route == ("GET", "/v1/me/changes"):
+                    subject = principal(event)
+                    if not subject:
+                        raise Problem(401, "SIGN_IN_REQUIRED")
+                    cursor = (event.get("queryStringParameters") or {}).get(
+                        "cursor", ""
+                    )
+                    hint = feed.wait(
+                        hashlib.sha256(subject.encode()).hexdigest(), cursor
+                    )
+                    return {
+                        "statusCode": 200,
+                        "headers": headers,
+                        "body": json.dumps(hint),
+                    }
                 request_headers = event.get("headers", {})
+                stage_upload = re.fullmatch(r"/v1/staging/([0-9a-f]{64})", route[1])
+                if media and stage_upload and route[0] == "PUT":
+                    require(isinstance(event.get("body"), bytes))
+                    try:
+                        media.put(
+                            stage_upload[1],
+                            event["body"],
+                            request_headers.get("content-type", ""),
+                            request_headers.get("idempotency-key", ""),
+                            now,
+                        )
+                    except Conflict as exc:
+                        raise Problem(409, "VERSION_CONFLICT") from exc
+                    return {"statusCode": 204, "body": "", "headers": headers}
                 payload: Json = {}
                 if http["method"] in ("POST", "PATCH", "PUT"):
                     raw = event.get("body") or ""
@@ -231,6 +285,15 @@ def configure(
                     http.get("sourceIp", "unknown"),
                     request_headers.get("if-match", ""),
                 )
+                if "_binary" in body:
+                    headers["content-type"] = body["_mime"]
+                    headers["x-content-type-options"] = "nosniff"
+                    return {
+                        "statusCode": 200,
+                        "isBase64Encoded": True,
+                        "headers": headers,
+                        "body": body["_binary"],
+                    }
                 if route in (
                     ("POST", "/v1/exchanges"),
                     ("POST", "/v1/trees"),

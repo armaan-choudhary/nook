@@ -23,6 +23,8 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isFixtureMode: boolean;
   hasAuthIssuer: boolean;
+  authError: string | null;
+  clearAuthError: () => void;
   devAccounts: ReadonlyArray<DevAccount>;
   signIn: (tokenOrAccountId?: string) => Promise<void>;
   signOut: () => void;
@@ -38,7 +40,11 @@ const PKCE_STATE_KEY = "nook.pkce.state";
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function decodeJwtSubject(token: string): string | null {
+function normalizePath(path: string): string {
+  return path.length > 1 ? path.replace(/\/+$/, "") : path;
+}
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
   const parts = token.split(".");
   if (parts.length !== 3 || !parts[1]) {
     return null;
@@ -46,11 +52,24 @@ function decodeJwtSubject(token: string): string | null {
   try {
     const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
     const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
-    const payload = JSON.parse(atob(padded)) as { sub?: unknown };
-    return typeof payload.sub === "string" && payload.sub.length > 0 ? payload.sub : null;
+    const payload = JSON.parse(atob(padded)) as unknown;
+    return payload && typeof payload === "object" ? (payload as Record<string, unknown>) : null;
   } catch {
     return null;
   }
+}
+
+function decodeJwtSubject(token: string): string | null {
+  const payload = decodeJwtPayload(token);
+  return typeof payload?.sub === "string" && payload.sub.length > 0 ? payload.sub : null;
+}
+
+function isJwtExpired(token: string): boolean {
+  const payload = decodeJwtPayload(token);
+  if (!payload || typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
+    return false;
+  }
+  return payload.exp * 1000 <= Date.now();
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -73,17 +92,17 @@ async function computePkceChallenge(verifier: string): Promise<string> {
   return toBase64Url(new Uint8Array(digest));
 }
 
-function getSafeRuntimeAuthConfig(): { fixtureMode: boolean; authIssuer: string } {
+function getSafeRuntimeAuthConfig(): { fixtureMode: boolean; authIssuer: string; authClientId: string } {
   try {
     const cfg = loadRuntimeConfig();
-    return { fixtureMode: cfg.fixtureMode, authIssuer: cfg.authIssuer };
+    return { fixtureMode: cfg.fixtureMode, authIssuer: cfg.authIssuer, authClientId: cfg.authClientId };
   } catch {
-    return { fixtureMode: false, authIssuer: "" };
+    return { fixtureMode: false, authIssuer: "", authClientId: "" };
   }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { fixtureMode, authIssuer } = useMemo(() => getSafeRuntimeAuthConfig(), []);
+  const { fixtureMode, authIssuer, authClientId } = useMemo(() => getSafeRuntimeAuthConfig(), []);
   const devAccounts: ReadonlyArray<DevAccount> = useMemo(
     () => (process.env.NODE_ENV !== "production" && fixtureMode ? FIXTURE_ACCOUNTS : []),
     [fixtureMode]
@@ -91,6 +110,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [userId, setUserId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const clearAuthError = useCallback(() => setAuthError(null), []);
   // Even two opaque local tokens can share the same fallback user ID.
   const [sessionVersion, setSessionVersion] = useState(0);
   const resetSession = useCallback(() => setSessionVersion(version => version + 1), []);
@@ -131,13 +152,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.sessionStorage.removeItem(PKCE_VERIFIER_KEY);
 
       if (expectedState && verifier && state === expectedState) {
-        const clientId = process.env.NEXT_PUBLIC_AUTH_CLIENT_ID ?? "nook-web";
-        const path = window.location.pathname;
+        const path = normalizePath(window.location.pathname);
         if (!["/", "/auth", "/exchange/join"].includes(path)) return;
+        if (!authClientId) {
+          setAuthError("Sign-in is not configured properly. Please try again later.");
+          return;
+        }
         const redirectUri = `${window.location.origin}${path}`;
         const body = new URLSearchParams({
           grant_type: "authorization_code",
-          client_id: clientId,
+          client_id: authClientId,
           code,
           redirect_uri: redirectUri,
           code_verifier: verifier,
@@ -149,32 +173,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           body: body.toString(),
         })
           .then(async (res) => {
-            if (!res.ok) return;
+            if (!res.ok) {
+              setAuthError("Sign-in could not be completed. Please try again.");
+              return;
+            }
             const data = (await res.json()) as {
               access_token?: string;
             };
             const nextToken = data.access_token ?? null;
-            if (nextToken) {
-              window.sessionStorage.setItem(LIVE_TOKEN_KEY, nextToken);
-              if (path === "/auth" && hub && /^\/exchanges\/[0-9a-f]{32}$/.test(hub)) {
-                window.location.replace(hub);
-                return;
-              }
-              setToken(nextToken);
-              setUserId(decodeJwtSubject(nextToken) ?? "user");
+            if (!nextToken) {
+              setAuthError("Sign-in could not be completed. Please try again.");
+              return;
             }
+            setAuthError(null);
+            window.sessionStorage.setItem(LIVE_TOKEN_KEY, nextToken);
+            const normalizedHub = hub ? normalizePath(hub) : "";
+            if (path === "/auth" && normalizedHub && /^\/exchanges\/[0-9a-f]{32}$/.test(normalizedHub)) {
+              window.location.replace(normalizedHub);
+              return;
+            }
+            setToken(nextToken);
+            setUserId(decodeJwtSubject(nextToken) ?? "user");
           })
-          .catch(() => setToken(null));
+          .catch(() => {
+            setToken(null);
+            setAuthError("Sign-in could not be completed. Please try again.");
+          });
         return;
       }
+      setAuthError("Your sign-in session expired or did not match. Please try again.");
+      return;
     }
 
     const savedToken = window.sessionStorage.getItem(LIVE_TOKEN_KEY);
     if (savedToken) {
+      if (isJwtExpired(savedToken)) {
+        window.sessionStorage.removeItem(LIVE_TOKEN_KEY);
+        return;
+      }
       setToken(savedToken);
       setUserId(decodeJwtSubject(savedToken) ?? "user");
     }
-  }, [authIssuer, devAccounts, fixtureMode]);
+  }, [authClientId, authIssuer, devAccounts, fixtureMode]);
 
   const signIn = useCallback(
     async (tokenOrAccountId?: string) => {
@@ -206,14 +246,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (authIssuer && typeof window !== "undefined") {
+        if (!authClientId) {
+          setAuthError("Sign-in is not configured properly. Please try again later.");
+          return;
+        }
+        setAuthError(null);
         const verifier = generateRandomUrlSafe(48);
         const state = generateRandomUrlSafe(24);
         const challenge = await computePkceChallenge(verifier);
         window.sessionStorage.setItem(PKCE_VERIFIER_KEY, verifier);
         window.sessionStorage.setItem(PKCE_STATE_KEY, state);
 
-        const clientId = process.env.NEXT_PUBLIC_AUTH_CLIENT_ID ?? "nook-web";
-        const current = window.location.pathname;
+        const current = normalizePath(window.location.pathname);
         const isHub = /^\/exchanges\/[0-9a-f]{32}$/.test(current);
         const path = isHub ? "/auth" : current;
         if (!["/", "/auth", "/exchange/join"].includes(path)) return;
@@ -222,7 +266,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const redirectUri = `${window.location.origin}${path}`;
         const authUrl = new URL(`${authIssuer}/oauth2/authorize`);
         authUrl.searchParams.set("response_type", "code");
-        authUrl.searchParams.set("client_id", clientId);
+        authUrl.searchParams.set("client_id", authClientId);
         authUrl.searchParams.set("redirect_uri", redirectUri);
         authUrl.searchParams.set("scope", "openid profile email");
         authUrl.searchParams.set("code_challenge_method", "S256");
@@ -231,7 +275,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         window.location.assign(authUrl.toString());
       }
     },
-    [authIssuer, devAccounts, fixtureMode, resetSession]
+    [authClientId, authIssuer, devAccounts, fixtureMode, resetSession]
   );
 
   const signOut = useCallback(() => {
@@ -269,6 +313,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: fixtureMode ? Boolean(userId) : Boolean(token),
       isFixtureMode: fixtureMode,
       hasAuthIssuer: Boolean(authIssuer),
+      authError,
+      clearAuthError,
       devAccounts,
       signIn,
       signOut,
@@ -276,7 +322,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionVersion,
     }),
     [
+      authError,
       authIssuer,
+      clearAuthError,
       devAccounts,
       fixtureMode,
       sessionVersion,

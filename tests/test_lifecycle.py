@@ -89,7 +89,7 @@ def test_concurrent_draw(store, exchange_api):
 @pytest.fixture
 def scenario(store, exchange_api):
     # Inject only the documented fictional pairings into the isolated test store.
-    call, url, _ = setup(exchange_api)
+    call, url, token = setup(exchange_api)
     ids = {r["displayName"]: r["rosterId"] for r in call("GET", url)["roster"]}
     call(
         "PUT",
@@ -105,11 +105,11 @@ def scenario(store, exchange_api):
     for giver, target in zip(NAMES, NAMES[1:] + NAMES[:1], strict=True):
         state["edges"][ids[giver]]["target"] = ids[target]
     store.commit({key: (state["revision"], state)})
-    return call, url
+    return call, url, token
 
 
 def test_repair_and_stale_assignment(scenario):
-    call, url = scenario
+    call, url, token = scenario
     for name in ("Meher", "Riya", "Ishaan"):
         shop(call, url, name, "lock", "lock")
     shop(call, url, "Meher", "purchase", "paid")
@@ -122,6 +122,17 @@ def test_repair_and_stale_assignment(scenario):
         user="Kabir",
     )
     call("GET", url + "/assignment", user="Kabir", status=404)
+    call("GET", url + "/wishlist", user="Kabir", status=404)
+    call("POST", "/exchange-previews", {"token": token}, user="", status=404)
+    for key in ("join", "retry-after-repair"):
+        call(
+            "POST",
+            "/exchanges/join",
+            {"displayName": "Kabir", "token": token},
+            key,
+            user="Kabir",
+            status=404,
+        )
     for name in ("Meher", "Riya", "Ishaan"):
         current = card(call, url, name)
         assert (
@@ -171,7 +182,7 @@ def test_impossible_draw_stays_open(store, exchange_api):
 
 @pytest.mark.parametrize("giver", ["Aanya", "Kabir"])
 def test_incident_lock_pauses_and_closes(store, exchange_api, scenario, giver):
-    call, url = scenario
+    call, url, _ = scenario
     locked = shop(call, url, giver, "lock", "lock")
     call(
         "POST",
@@ -215,7 +226,7 @@ def test_incident_lock_pauses_and_closes(store, exchange_api, scenario, giver):
 
 
 def test_reveal_and_shopping(store, exchange_api, scenario):
-    call, url = scenario
+    call, url, _ = scenario
     before = card(call, url, "Aanya")
     shop(call, url, "Aanya", "purchase", "early", 422, before)
     locked = shop(call, url, "Aanya", "lock", "lock")
@@ -278,7 +289,7 @@ def test_draw_races_join(store, exchange_api):
 
 
 def test_lock_races_departure(scenario):
-    call, url = scenario
+    call, url, _ = scenario
     old = card(call, url, "Aanya")
     version = old["groupVersion"]
     lock, leave = race(
@@ -309,7 +320,7 @@ def test_lock_races_departure(scenario):
 
 
 def test_serial_departures_and_minimum(scenario):
-    call, url = scenario
+    call, url, _ = scenario
     version = call("GET", url)["version"]
 
     def leave(name, v):
@@ -333,7 +344,7 @@ def test_serial_departures_and_minimum(scenario):
 
 
 def test_snapshot_revalidates_target(store, scenario, monkeypatch):
-    call, url = scenario
+    call, url, _ = scenario
     snapshot = store.snapshot
 
     def change_during_read(keys):
@@ -365,3 +376,75 @@ def test_independent_exchange_reveals(exchange_api):
     midway("GET", second + "/reveal", status=423)
     later = exchange_api(REVEAL + timedelta(hours=5))
     assert later("GET", second + "/reveal")["revealAt"] == "2026-12-25T05:00:00Z"
+
+
+def test_private_threads_retire_on_repair(scenario):
+    call, url, _ = scenario
+    giving = url + "/threads/giving"
+    receiving = url + "/threads/receiving"
+    thread = call("GET", giving)
+    payload = {
+        "revision": thread["revision"],
+        "action": "send",
+        "text": "Which colour?",
+    }
+    sent = call("POST", giving, payload, "message")
+    assert sent == call("POST", giving, payload, "message")
+    assert sent["messages"][0]["mine"]
+    other = call("GET", receiving, user="Kabir")
+    assert other["messages"] == [{**sent["messages"][0], "mine": False}]
+    assert call("GET", receiving)["messages"] == []
+    assert call("GET", "/me/mailbox", user="Kabir")["events"][0]["count"] == 1
+    assert call("GET", "/me/mailbox", user="Dev")["events"] == []
+    call("POST", giving, payload, "wrong", user="Dev", status=409)
+    call("GET", giving, user="bob", status=404)
+    call("POST", receiving, {**payload, "text": "Blue"}, "reply", user="Kabir")
+    assert call("GET", giving)["messages"][-1]["text"] == "Blue"
+    call(
+        "POST",
+        url + "/leave",
+        {"expectedVersion": call("GET", url)["version"]},
+        "leave",
+        user="Kabir",
+    )
+    call("GET", receiving, user="Kabir", status=404)
+    call("POST", giving, payload, "message", status=409)
+    assert call("GET", giving)["messages"] == []
+    assert call("GET", "/me/mailbox", user="Kabir")["events"] == []
+
+
+def test_thread_controls_and_quota(scenario, exchange_api):
+    call, url, _ = scenario
+    giving = url + "/threads/giving"
+    receiving = url + "/threads/receiving"
+    revision = call("GET", giving)["revision"]
+    payload = {"revision": revision, "action": "send", "text": "Any preferences?"}
+    first = call("POST", giving, payload, "first")
+    call("POST", giving, {**payload, "text": "changed"}, "first", status=409)
+    for i in range(5):
+        call("POST", giving, payload, str(i))
+    call("POST", giving, payload, "overflow", status=429)
+    muted = call(
+        "POST",
+        receiving,
+        {"revision": revision, "action": "mute"},
+        "mute",
+        user="Kabir",
+    )
+    assert muted["muted"] and muted["messages"] == []
+    assert not call("GET", "/me/mailbox", user="Kabir")["events"]
+    call(
+        "POST",
+        receiving,
+        {"revision": revision, "action": "unmute"},
+        "unmute",
+        user="Kabir",
+    )
+    report = {
+        "action": "report",
+        "revision": revision,
+        "messageId": first["messages"][0]["id"],
+    }
+    call("POST", giving, report, "self", status=422)
+    assert len(call("POST", receiving, report, "flag", user="Kabir")["messages"]) == 5
+    exchange_api(REVEAL)("GET", giving, status=404)

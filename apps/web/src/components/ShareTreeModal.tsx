@@ -19,6 +19,7 @@ export interface ShareTreeModalProps {
     version: number;
     shareUrl?: string | null;
   }) => void;
+  onRefreshTree?: () => void | Promise<void>;
   onCopied?: () => void;
 }
 
@@ -36,6 +37,7 @@ export function ShareTreeModal({
   initialShareUrl = null,
   onClose,
   onTreeUpdated,
+  onRefreshTree,
   onCopied,
 }: ShareTreeModalProps) {
   const { client } = useApi();
@@ -77,6 +79,9 @@ export function ShareTreeModal({
       });
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.code === "VERSION_CONFLICT") {
+          void onRefreshTree?.();
+        }
         setError(messages.errors[err.code]);
       } else {
         setError(messages.errors.TEMPORARILY_UNAVAILABLE);
@@ -104,6 +109,9 @@ export function ShareTreeModal({
       });
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.code === "VERSION_CONFLICT") {
+          void onRefreshTree?.();
+        }
         setError(messages.errors[err.code]);
       } else {
         setError(messages.errors.TEMPORARILY_UNAVAILABLE);

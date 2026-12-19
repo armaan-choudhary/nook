@@ -217,7 +217,7 @@
   padding: 4px 8px 8px;
 }
 .wish-success h2 { font-size: 14px; margin: 0 0 12px; }
-.wish-success > div { justify-content: center; }
+.wish-success > div { justify-content: center; flex-wrap: wrap; }
 .wish-sparks { position: absolute; inset: 0; pointer-events: none; }
 .wish-sparks .pixel-icon { position: absolute; left: 0; top: 0; opacity: 0; }
 .wish-sparks img:nth-child(2) { left: 80%; top: 32%; animation-delay: .18s; }

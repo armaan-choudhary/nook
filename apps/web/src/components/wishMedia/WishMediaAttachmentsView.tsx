@@ -75,6 +75,10 @@ export function WishMediaAttachmentsView({
 
   useEffect(() => {
     let cancelled = false;
+    const objectUrls: string[] = [];
+    const release = (url: string) => {
+      if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+    };
     const initial: Record<string, AttachmentLoadState> = {};
     for (const att of attachments) {
       initial[att.id] = { status: "loading" };
@@ -86,7 +90,8 @@ export function WishMediaAttachmentsView({
       void client
         .getWishAttachmentReadUrl(treeId, wishId, att.id)
         .then((res) => {
-          if (cancelled) return;
+          if (cancelled) return release(res.readUrl);
+          objectUrls.push(res.readUrl);
           setStates((prev) => ({
             ...prev,
             [att.id]: { status: "ready", readUrl: res.readUrl },
@@ -103,6 +108,7 @@ export function WishMediaAttachmentsView({
 
     return () => {
       cancelled = true;
+      objectUrls.forEach(release);
     };
   }, [attachments, client, treeId, wishId]);
 

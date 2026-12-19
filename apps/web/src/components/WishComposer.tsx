@@ -6,7 +6,7 @@ import { ApiError, createIdempotencyKey } from "@/api/client";
 import { ArtAssetImage } from "@/art/fallbacks";
 import type { SceneManifest } from "@/art/manifest";
 import type { SubmitWishReceipt, SubmitWishRequest } from "@/contracts/api";
-import { getMessages } from "@/i18n/messages";
+import { formatMessage, getMessages } from "@/i18n/messages";
 import { PixelButton, PixelIcon, PixelIconButton } from "./PixelUI";
 import {
   resolveWishMediaPolicy,
@@ -46,6 +46,14 @@ function openingDate(iso: string) {
     : iso;
 }
 
+function isCachedUploadFresh(cached: { mediaId: string; expiresAtMs: number } | undefined): cached is { mediaId: string; expiresAtMs: number } {
+  return Boolean(
+    cached &&
+    Number.isFinite(cached.expiresAtMs) &&
+    Date.now() + 5_000 < cached.expiresAtMs
+  );
+}
+
 export function WishComposer({
   treeToken, treeOwnerName, revealAt, manifest, supportedOrnamentIds,
   maxWishLength, maxGuestNameLength, onSuccess, onCancel,
@@ -65,11 +73,13 @@ export function WishComposer({
   const [sending, setSending] = useState(false);
   const [sendingStatus, setSendingStatus] = useState("");
   const [error, setError] = useState("");
+  const [retrySeconds, setRetrySeconds] = useState(0);
+  const rateLimitedRef = useRef(false);
   const [attachments, setAttachments] = useState<DraftWishAttachment[]>([]);
   const attachmentsRef = useRef<DraftWishAttachment[]>([]);
   attachmentsRef.current = attachments;
   const uploadKeys = useRef(new Map<string, { grantKey: string; completeKey: string }>());
-  const approvedIdsRef = useRef(new Map<string, string>());
+  const approvedIdsRef = useRef(new Map<string, { mediaId: string; expiresAtMs: number }>());
   const pending = useRef(false);
   const attempt = useRef<{ signature: string; key: string } | null>(null);
 
@@ -84,6 +94,23 @@ export function WishComposer({
       approved.clear();
     };
   }, []);
+
+  useEffect(() => {
+    if (retrySeconds <= 0) return;
+    const id = window.setTimeout(() => {
+      const next = retrySeconds - 1;
+      setRetrySeconds(next);
+      if (next === 0 && rateLimitedRef.current) {
+        rateLimitedRef.current = false;
+        setError(
+          attachmentsRef.current.length > 0
+            ? `${errors.RATE_LIMITED} ${wishMedia.textStillWorksHint}`
+            : errors.RATE_LIMITED
+        );
+      }
+    }, 1000);
+    return () => window.clearTimeout(id);
+  }, [errors.RATE_LIMITED, retrySeconds, wishMedia.textStillWorksHint]);
 
   const options = manifest.assets.flatMap(asset => {
     if (asset.kind !== "ornament") return [];
@@ -149,6 +176,7 @@ export function WishComposer({
 
   function go(next: Step) {
     setError("");
+    rateLimitedRef.current = false;
     setStep(next);
   }
 
@@ -177,8 +205,19 @@ export function WishComposer({
   }
 
   async function ensureUploaded(item: DraftWishAttachment): Promise<string> {
-    const cached = approvedIdsRef.current.get(item.localId) ?? item.approvedMediaId;
-    if (cached) return cached;
+    const cached = approvedIdsRef.current.get(item.localId);
+    if (isCachedUploadFresh(cached)) {
+      return cached.mediaId;
+    }
+    if (cached) {
+      approvedIdsRef.current.delete(item.localId);
+      uploadKeys.current.delete(item.localId);
+      setAttachments((prev) =>
+        prev.map((entry) =>
+          entry.localId === item.localId ? { ...entry, approvedMediaId: undefined } : entry
+        )
+      );
+    }
 
     let keys = uploadKeys.current.get(item.localId);
     if (!keys) {
@@ -212,7 +251,8 @@ export function WishComposer({
       throw new ApiError(422, "INVALID_INPUT", "client_media_rejected", false);
     }
 
-    approvedIdsRef.current.set(item.localId, status.mediaId);
+    const expiresAtMs = Date.parse(grant.expiresAt);
+    approvedIdsRef.current.set(item.localId, { mediaId: status.mediaId, expiresAtMs });
     setAttachments((prev) =>
       prev.map((entry) =>
         entry.localId === item.localId ? { ...entry, approvedMediaId: status.mediaId } : entry
@@ -222,10 +262,11 @@ export function WishComposer({
   }
 
   async function send() {
-    if (!choice || pending.current) return;
+    if (!choice || pending.current || retrySeconds > 0) return;
     pending.current = true;
     setSending(true);
     setError("");
+    rateLimitedRef.current = false;
     try {
       const approvedIds: string[] = [];
       if (attachments.length > 0) {
@@ -252,7 +293,31 @@ export function WishComposer({
       onSuccess(receipt, sound);
     } catch (err) {
       if (err instanceof ApiError && err.code === "KEY_REUSED") attempt.current = null;
-      const baseError = err instanceof ApiError ? errors[err.code] : errors.TEMPORARILY_UNAVAILABLE;
+      if (err instanceof ApiError && err.code === "INVALID_INPUT" && attachments.length > 0) {
+        approvedIdsRef.current.clear();
+        uploadKeys.current.clear();
+        attempt.current = null;
+        setAttachments((prev) =>
+          prev.map((entry) => ({ ...entry, approvedMediaId: undefined }))
+        );
+      }
+      const isRateLimited =
+        err instanceof ApiError &&
+        err.code === "RATE_LIMITED" &&
+        err.retryAfterSeconds !== undefined &&
+        Number.isFinite(err.retryAfterSeconds) &&
+        err.retryAfterSeconds > 0;
+      let baseError: string;
+      if (isRateLimited) {
+        const seconds = Math.max(1, Math.ceil(err.retryAfterSeconds!));
+        rateLimitedRef.current = true;
+        setRetrySeconds(seconds);
+        baseError = formatMessage(wish.rateLimitCountdown, { seconds });
+      } else {
+        rateLimitedRef.current = false;
+        setRetrySeconds(0);
+        baseError = err instanceof ApiError ? errors[err.code] : errors.TEMPORARILY_UNAVAILABLE;
+      }
       setError(
         attachments.length > 0 ? `${baseError} ${wishMedia.textStillWorksHint}` : baseError
       );
@@ -367,8 +432,14 @@ export function WishComposer({
           </PixelButton>
         </> : <>
           <PixelButton icon="back" onClick={() => go(1)} disabled={sending}>{wish.backToEdit}</PixelButton>
-          <PixelButton variant="honey" onClick={send} disabled={sending}>
-            {sending ? sendingStatus || wish.hanging : error ? "Retry" : wish.confirmHang}
+          <PixelButton variant="honey" onClick={send} disabled={sending || retrySeconds > 0}>
+            {sending
+              ? sendingStatus || wish.hanging
+              : retrySeconds > 0
+                ? formatMessage(wish.retryInSeconds, { seconds: retrySeconds })
+                : error
+                  ? "Retry"
+                  : wish.confirmHang}
           </PixelButton>
         </>}
       </footer>

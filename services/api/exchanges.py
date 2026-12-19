@@ -361,6 +361,14 @@ class Exchanges:
                 row[field] = "\n".join(
                     label(line, 1000, True) for line in value.splitlines()
                 )
+            row["notify"] = [uid]
+            if group["phase"] == "drawn":
+                row["notify"].extend(
+                    member
+                    for member, entry in group["members"].items()
+                    if group["edges"][entry["id"]]["target"]
+                    == group["members"][uid]["id"]
+                )
             self.db.commit(
                 {row_key: (row["revision"], row)},
                 check=(state_key(eid), group["revision"]),

@@ -4,6 +4,8 @@ The product direction includes optional **images, voice notes and doodles** alon
 
 ## Current state
 
+SQLite now supports all three kinds. See the [local limits and hosted gates](../../../services/README.md#optional-features). The original frontend notes follow.
+
 - **Frontend slice implemented (capability-gated, fixture-verified):** `apps/web/` now implements optional photo, voice-note, and raster-doodle attachments behind bootstrap capability flags and per-kind limits. Against any backend that leaves those flags `false` or omits `limits.wishMedia`, all media controls remain hidden and wish submission stays identical to text-only.
 - **Typed contract & HTTP client** ([api.ts](../../../apps/web/src/contracts/api.ts), [client.ts](../../../apps/web/src/api/client.ts)):
   - Added optional `voiceNoteWishes` / `doodleWishes` flags and `limits.wishMedia` (`maxAttachmentsPerWish`, per-kind `maxCount`, `maxBytes`, `allowedMediaTypes`, `maxDurationMs`) on `BootstrapResponse`.
@@ -22,8 +24,7 @@ The product direction includes optional **images, voice notes and doodles** alon
 
 ## Still open before enabling in live environments
 
-- Align final bootstrap capability field names, exact per-kind limits, and allowed MIME/codecs between `contracts/openapi.yaml`, `apps/web/src/contracts/generated.d.ts`, and `apps/web/src/contracts/api.ts`.
-- Complete the live backend media staging/sanitisation/read-gate pipeline (**T09a**) and pass **TST22** and **TST27** before turning capabilities on in any non-fixture stage.
+- Verify private hosted storage and worker isolation, then repeat TST22 and TST27 before enabling hosted media.
 - Real microphone recording on physical mobile devices has not been verified in headless Chromium.
 
 See [API](../docs/07-api.md), [trust](../docs/09-trust.md), [tickets](../docs/12-tickets.md), and [verification](../docs/13-tests.md).

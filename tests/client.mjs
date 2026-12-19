@@ -9,6 +9,8 @@ const shopping = {...version, assignmentRevision: "r"};
 const upload = {treeToken: "tree", mediaId: "m"};
 const requests = {};
 const calls = {
+  getThread:["e","giving"], updateThread:["e","receiving",{action:"send",revision:"r",text:"Hi"},key],
+  getMailbox:[],waitForChanges:["cursor"],
   getMe: [], patchMe: [{expectedVersion: 1, displayName: "Test"}],
   createTree: [{seasonId:"s", styleId:"spruce", idempotencyKey:key}],
   getMeTree: ["s","cursor"], patchTree: ["t",{styleId:"spruce", expectedVersion:1}],

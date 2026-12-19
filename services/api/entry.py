@@ -13,7 +13,11 @@ try:
     )["SecretString"]
     handle = configure(
         os.environ,
-        store=Dynamo(boto3.client("dynamodb"), os.environ["TABLE_NAME"]),
+        store=Dynamo(
+            boto3.client("dynamodb"),
+            os.environ["TABLE_NAME"],
+            live=os.environ.get("LIVE_SYNC") == "true",
+        ),
         secret=secret.encode(),
     )
 except Exception:  # noqa: BLE001 — Lambda log redaction boundary

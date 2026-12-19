@@ -109,3 +109,6 @@ typing-inspection==0.4.5
     #   pydantic-settings
 urllib3==2.8.1
     # via botocore
+
+av==19.1.0
+pillow==13.0.0

@@ -71,6 +71,9 @@ export interface MessageCatalogue {
     hanging: string;
     hungSuccessTitle: string;
     hungSuccessBody: string;
+    hangAnotherWish: string;
+    rateLimitCountdown: string;
+    retryInSeconds: string;
     createOwnTree: string;
     sealedBadge: string;
     revealableBadge: string;
@@ -282,6 +285,9 @@ const EN_MESSAGES: MessageCatalogue = {
     hanging: "Hanging ornament…",
     hungSuccessTitle: "Your wish is hanging on {name}’s tree!",
     hungSuccessBody: "Your wish is safely sealed until Christmas.",
+    hangAnotherWish: "Hang another wish",
+    rateLimitCountdown: "Too many wishes right now. You can retry in {seconds}s.",
+    retryInSeconds: "Retry in {seconds}s",
     createOwnTree: "Create my own Nook",
     sealedBadge: "Sealed",
     revealableBadge: "Ready to open",

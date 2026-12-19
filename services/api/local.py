@@ -1,8 +1,10 @@
 """Loopback only. Never log paths, query strings or request bodies."""
 
+import base64
 import json
 import os
 import secrets
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
@@ -11,7 +13,17 @@ from .app import Handler, body_limit, configure
 from .storage import SQLite
 
 
-def server(handle: Handler, port: int = 0) -> ThreadingHTTPServer:
+def server(
+    handle: Handler, port: int = 0, *, cleanup: SQLite | None = None
+) -> ThreadingHTTPServer:
+    class Loopback(ThreadingHTTPServer):
+        next_cleanup = 0.0
+
+        def service_actions(self) -> None:
+            if cleanup and time.monotonic() >= self.next_cleanup:
+                self.next_cleanup = time.monotonic() + 60
+                cleanup.expire_media(int(time.time()))
+
     class Request(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:
             pass
@@ -21,7 +33,8 @@ def server(handle: Handler, port: int = 0) -> ThreadingHTTPServer:
                 size = int(self.headers.get("Content-Length", "0"))
                 if not 0 <= size <= body_limit(self.command, urlsplit(self.path).path):
                     raise ValueError
-                raw = self.rfile.read(size).decode()
+                data = self.rfile.read(size)
+                raw = data if self.path.startswith("/v1/staging/") else data.decode()
             except ValueError:
                 self.send_error(400)
                 return
@@ -39,17 +52,25 @@ def server(handle: Handler, port: int = 0) -> ThreadingHTTPServer:
                     "queryStringParameters": dict(parse_qsl(urlsplit(self.path).query)),
                 }
             )
-            payload = result["body"].encode()
+            payload = (
+                base64.b64decode(result["body"])
+                if result.get("isBase64Encoded")
+                else result["body"].encode()
+            )
             self.send_response(result["statusCode"])
             for name, value in result["headers"].items():
                 self.send_header(name, value)
             self.send_header("Content-Length", str(len(payload)))
-            self.end_headers()
-            self.wfile.write(payload)
+            try:
+                self.end_headers()
+                self.wfile.write(payload)
+            except (BrokenPipeError, ConnectionResetError):
+                # The tab can abort an outstanding change request on navigation.
+                return
 
         do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = do_GET
 
-    return ThreadingHTTPServer(("127.0.0.1", port), Request)
+    return Loopback(("127.0.0.1", port), Request)
 
 
 if __name__ == "__main__":
@@ -75,12 +96,13 @@ if __name__ == "__main__":
         updated.write_text(json.dumps(credentials))
         updated.replace(config)
     secret = bytes.fromhex(credentials.pop("secret"))
+    database = SQLite(root / "data.sqlite")
     handle = configure(
         os.environ,
-        store=SQLite(root / "data.sqlite"),
+        store=database,
         secret=secret,
         identities={v: k for k, v in credentials.items()},
     )
-    with server(handle, 8000) as api:
+    with server(handle, 8000, cleanup=database) as api:
         print("Nook API at http://127.0.0.1:8000/v1", flush=True)
         api.serve_forever()

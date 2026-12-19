@@ -1,19 +1,14 @@
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { FlatCompat } from "@eslint/eslintrc";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypeScript from "eslint-config-next/typescript";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-});
-
-const eslintConfig = [
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
-  {
-    ignores: [".next/**", "node_modules/**", "playwright-report/**", "test-results/**"],
-  },
+export default [
+  ...nextVitals,
+  ...nextTypeScript,
+  // Surface new compiler diagnostics while migrating pre-existing hooks.
+  { rules: {
+    "react-hooks/refs": "warn",
+    "react-hooks/purity": "warn",
+    "react-hooks/set-state-in-effect": "warn",
+  } },
+  { ignores: [".next/**", ".next-dev/**", "out/**", "test-results/**"] },
 ];
-
-export default eslintConfig;

@@ -1,0 +1,20 @@
+.nook-mail, .nook-mail-thread, .nook-mail form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.nook-mail {
+  margin-block: 14px;
+  padding: 14px;
+  background: var(--color-sky-deep);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.nook-mail p { margin: 0; line-height: 1.5; }
+.nook-mail-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nook-mail button { white-space: normal; min-height: 44px; }
+.nook-mail button[aria-pressed="true"] { border-color: var(--accent-gold); color: var(--accent-gold); }
+.nook-mail ol { margin: 0; padding: 0; list-style: none; max-height: 35dvh; overflow: auto; }
+.nook-mail li { padding: 10px; background: var(--surface-card); margin-bottom: 8px; }
+.nook-mail textarea { width: 100%; display: block; margin-top: 8px; }

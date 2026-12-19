@@ -5,11 +5,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useLiveChanges } from "@/sync/useLiveChanges";
 import { useAuth } from "@/auth/AuthContext";
 import { ApiError, HttpNookApiClient, type NookApiClient } from "@/api/client";
 import { ConfigError, loadRuntimeConfig, type RuntimeConfig } from "@/config/env";
@@ -30,13 +32,17 @@ export interface ApiContextValue {
 const ApiContext = createContext<ApiContextValue | null>(null);
 
 export function ApiProvider({ children }: { children: ReactNode }) {
-  const { userId, token } = useAuth();
+  const { userId, token, signOut } = useAuth();
   const messages = getMessages();
 
   const userIdRef = useRef<string | null>(userId);
   const tokenRef = useRef<string | null>(token);
-  userIdRef.current = userId;
-  tokenRef.current = token;
+  const signOutRef = useRef(signOut);
+  useLayoutEffect(() => {
+    userIdRef.current = userId;
+    tokenRef.current = token;
+    signOutRef.current = signOut;
+  });
 
   const { config, configError } = useMemo<{
     config: RuntimeConfig | null;
@@ -59,7 +65,11 @@ export function ApiProvider({ children }: { children: ReactNode }) {
     if (process.env.NODE_ENV !== "production" && config.fixtureMode) {
       return createFixtureApiClient(() => userIdRef.current);
     }
-    return new HttpNookApiClient(config.apiOrigin, () => tokenRef.current);
+    return new HttpNookApiClient(
+      config.apiOrigin,
+      () => tokenRef.current,
+      () => signOutRef.current()
+    );
   }, [config]);
 
   const [bootstrap, setBootstrap] = useState<BootstrapResponse | null>(null);
@@ -88,6 +98,14 @@ export function ApiProvider({ children }: { children: ReactNode }) {
     if (!client) return;
     void refreshBootstrap();
   }, [client, refreshBootstrap]);
+
+  useLiveChanges(
+    client,
+    token,
+    !!bootstrap?.capabilities?.liveSync,
+    !!config?.apiOrigin.startsWith("http://"),
+    config?.appSyncUrl ?? ""
+  );
 
   if (configError || !config || !client) {
     return (

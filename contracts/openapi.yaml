@@ -7,6 +7,76 @@ servers:
 security:
 - bearer: []
 paths:
+  /me/mailbox:
+    get:
+      operationId: getMailbox
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Mailbox'}
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorPayload'}
+  /me/changes:
+    get:
+      operationId: waitForChanges
+      description: Local authenticated change feed. Supply an empty cursor on first connection.
+      parameters:
+      - {name: cursor, in: query, required: true, schema: {type: string, maxLength: 64}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ChangeHint'}
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorPayload'}
+  /exchanges/{e}/threads/{role}:
+    get:
+      operationId: getThread
+      parameters:
+      - {name: e, in: path, required: true, schema: {type: string}}
+      - {name: role, in: path, required: true, schema: {type: string, enum: [giving, receiving]}}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Thread'}
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorPayload'}
+    post:
+      operationId: updateThread
+      parameters:
+      - {name: e, in: path, required: true, schema: {type: string}}
+      - {name: role, in: path, required: true, schema: {type: string, enum: [giving, receiving]}}
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ThreadCommand'}
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Thread'}
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiErrorPayload'}
   /health:
     get:
       operationId: health
@@ -1044,6 +1114,53 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    ThreadCommand:
+      type: object
+      additionalProperties: false
+      required: [action, revision]
+      properties:
+        action: {type: string, enum: [send, mute, unmute, report]}
+        revision: {type: string}
+        text: {type: string, minLength: 1, maxLength: 300}
+        messageId: {type: string}
+    Thread:
+      type: object
+      additionalProperties: false
+      required: [revision, messages, muted]
+      properties:
+        revision: {type: string}
+        muted: {type: boolean}
+        messages:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, mine, text]
+            properties:
+              id: {type: string}
+              mine: {type: boolean}
+              text: {type: string}
+    Mailbox:
+      type: object
+      additionalProperties: false
+      required: [events]
+      properties:
+        events:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [exchangeId, role, count]
+            properties:
+              exchangeId: {type: string}
+              role: {type: string, enum: [giving, receiving]}
+              count: {type: integer}
+    ChangeHint:
+      type: object
+      additionalProperties: false
+      required: [cursor]
+      properties:
+        cursor: {type: string}
     ApiErrorPayload:
       type: object
       additionalProperties: false

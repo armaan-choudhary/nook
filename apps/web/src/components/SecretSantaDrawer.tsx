@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { ExchangeMailbox } from "@/components/ExchangeMailbox";
 import { useApi } from "@/api/ApiProvider";
 import { ApiError, createIdempotencyKey } from "@/api/client";
 import { formatBudget, getExchangePhaseLabel, pairKey, toJoinInviteUrl } from "@/components/exchangeHelpers";
@@ -198,6 +199,18 @@ export function SecretSantaDrawer({
   }, [selectedExchangeId]);
 
   const detailRequest = useRef(0);
+  const wishlistVersionRef = useRef<number | null>(null);
+  const wishlistDirtyRef = useRef(false);
+  const rulesVersionRef = useRef<number | null>(null);
+  const rulesDirtyRef = useRef(false);
+
+  useEffect(() => {
+    wishlistVersionRef.current = null;
+    wishlistDirtyRef.current = false;
+    rulesVersionRef.current = null;
+    rulesDirtyRef.current = false;
+  }, [selectedExchangeId]);
+
   const loadDetail = useCallback(
     async (exchangeId: string) => {
       const request = ++detailRequest.current;
@@ -213,21 +226,29 @@ export function SecretSantaDrawer({
         setReveal(null);
         setDetail(ex);
         setWishlist(wl);
-        setIdeas(wl.ideas);
-        setDislikes(wl.dislikes);
-        setCity(wl.city);
+        if (!wishlistDirtyRef.current && wishlistVersionRef.current !== wl.version) {
+          wishlistVersionRef.current = wl.version;
+          setIdeas(wl.ideas);
+          setDislikes(wl.dislikes);
+          setCity(wl.city);
+        }
 
         if (ex.role === "host" && ex.phase === "open") {
           const fetchedRules = await client.getExchangeRules(exchangeId);
           if (request !== detailRequest.current) return;
           setRules(fetchedRules);
-          setDraftExclusions(fetchedRules.exclusions);
+          if (!rulesDirtyRef.current && rulesVersionRef.current !== fetchedRules.version) {
+            rulesVersionRef.current = fetchedRules.version;
+            setDraftExclusions(fetchedRules.exclusions);
+          }
           const first = ex.roster[0]?.rosterId ?? "";
           const second = ex.roster[1]?.rosterId ?? first;
           setPairA((prev) => prev || first);
           setPairB((prev) => prev || second);
         } else {
           setRules(null);
+          rulesVersionRef.current = null;
+          rulesDirtyRef.current = false;
           setDraftExclusions([]);
         }
 
@@ -352,6 +373,8 @@ export function SecretSantaDrawer({
         expectedVersion: wishlist.version,
       });
       setWishlist(updated);
+      wishlistVersionRef.current = updated.version;
+      wishlistDirtyRef.current = false;
       setIdeas(updated.ideas);
       setDislikes(updated.dislikes);
       setCity(updated.city);
@@ -360,6 +383,7 @@ export function SecretSantaDrawer({
       if (err instanceof ApiError) {
         setWishlistError(messages.errors[err.code]);
         if (err.code === "VERSION_CONFLICT") {
+          wishlistDirtyRef.current = false;
           void loadDetail(detail.id);
         }
       } else {
@@ -407,6 +431,7 @@ export function SecretSantaDrawer({
         idempotencyKey: createIdempotencyKey(),
       });
       setInviteUrl(toJoinInviteUrl(res.shareUrl));
+      if (rulesVersionRef.current === detail.version) rulesVersionRef.current = res.version;
       setRules(prev => prev?.version === detail.version ? { ...prev, version: res.version } : prev);
       setDetail((prev) =>
         prev ? { ...prev, shareActive: true, version: res.version } : prev
@@ -433,6 +458,7 @@ export function SecretSantaDrawer({
         idempotencyKey: createIdempotencyKey(),
       });
       setInviteUrl(null);
+      if (rulesVersionRef.current === detail.version) rulesVersionRef.current = res.version;
       setRules(prev => prev?.version === detail.version ? { ...prev, version: res.version } : prev);
       setDetail((prev) =>
         prev
@@ -472,6 +498,7 @@ export function SecretSantaDrawer({
       ...prev,
       { aRosterId: pairA, bRosterId: pairB },
     ]);
+    rulesDirtyRef.current = true;
     setRulesSaved(false);
   };
 
@@ -480,6 +507,7 @@ export function SecretSantaDrawer({
     setDraftExclusions((prev) =>
       prev.filter((p) => pairKey(p.aRosterId, p.bRosterId) !== key)
     );
+    rulesDirtyRef.current = true;
     setRulesSaved(false);
   };
 
@@ -494,10 +522,16 @@ export function SecretSantaDrawer({
         expectedVersion: rules.version,
       });
       setRules(updated);
+      rulesVersionRef.current = updated.version;
+      rulesDirtyRef.current = false;
       setDetail(prev => prev?.version === rules.version ? { ...prev, version: updated.version } : prev);
       setDraftExclusions(updated.exclusions);
       setRulesSaved(true);
     } catch (err) {
+      if (err instanceof ApiError && err.code === "VERSION_CONFLICT") {
+        rulesDirtyRef.current = false;
+        void loadDetail(detail.id);
+      }
       setRulesError(
         err instanceof ApiError
           ? messages.errors[err.code]
@@ -527,8 +561,9 @@ export function SecretSantaDrawer({
           idempotencyKey: createIdempotencyKey(),
         });
         setConfirmAction(null);
+        setDetail(null);
         onExchangesChanged();
-        void loadDetail(detail.id);
+        onSelectExchange(null);
       }
     } catch (err) {
       setLifecycleError(
@@ -560,6 +595,7 @@ export function SecretSantaDrawer({
       parsedBudget < 0 ||
       !Number.isFinite(joinMs) ||
       !Number.isFinite(revealMs) ||
+      joinMs <= Date.now() ||
       joinMs > revealMs
     ) {
       setCreateError(messages.errors.INVALID_INPUT);
@@ -790,7 +826,7 @@ export function SecretSantaDrawer({
         </form>
       ) : isDetailView ? (
         <>
-          {!detailError && (detailLoading || (detail && selectedSummary && detail.version < selectedSummary.version)) ? (
+          {!detailError && (!detail && detailLoading) ? (
             <p style={{ margin: 0, color: "var(--text-secondary)" }}>
               {messages.app.loading}
             </p>
@@ -919,6 +955,7 @@ export function SecretSantaDrawer({
                     </div>
                   )}
 
+                  {detail.phase === "drawn" && <ExchangeMailbox key={detail.id} id={detail.id} />}
                   {(detail.phase === "drawn" || detail.phase === "revealed") && (
                     <div className="nook-ss-recipient-card">
                       <div
@@ -1124,6 +1161,7 @@ export function SecretSantaDrawer({
                       value={ideas}
                       onChange={(e) => {
                         setIdeas(e.target.value);
+                        wishlistDirtyRef.current = true;
                         setWishlistSaved(false);
                       }}
                       disabled={!canEditWishlist || savingWishlist}
@@ -1139,6 +1177,7 @@ export function SecretSantaDrawer({
                       value={dislikes}
                       onChange={(e) => {
                         setDislikes(e.target.value);
+                        wishlistDirtyRef.current = true;
                         setWishlistSaved(false);
                       }}
                       disabled={!canEditWishlist || savingWishlist}
@@ -1154,6 +1193,7 @@ export function SecretSantaDrawer({
                       value={city}
                       onChange={(e) => {
                         setCity(e.target.value);
+                        wishlistDirtyRef.current = true;
                         setWishlistSaved(false);
                       }}
                       disabled={!canEditWishlist || savingWishlist}

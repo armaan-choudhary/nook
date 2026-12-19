@@ -21,7 +21,139 @@ Parameters:
     Type: Number
     Default: 14
     AllowedValues: [7, 14, 30]
+  EnableThreads:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+  EnableLive:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+Conditions:
+  PushEnabled: !Equals [!Ref EnableLive, 'true']
 Resources:
+  Updates:
+    Type: AWS::AppSync::GraphQLApi
+    Condition: PushEnabled
+    Properties:
+      Name: !Sub nook-${Stage}-updates
+      AuthenticationType: AMAZON_COGNITO_USER_POOLS
+      UserPoolConfig:
+        AwsRegion: !Ref AWS::Region
+        UserPoolId: !Ref Users
+        DefaultAction: ALLOW
+        AppIdClientRegex: !Sub '^${Browser}$'
+      AdditionalAuthenticationProviders: [{AuthenticationType: AWS_IAM}]
+  UpdatesSchema:
+    Type: AWS::AppSync::GraphQLSchema
+    Condition: PushEnabled
+    Properties:
+      ApiId: !GetAtt Updates.ApiId
+      Definition: |
+        type Hint @aws_iam @aws_cognito_user_pools { account: ID!, nonce: ID! }
+        type Query { health: String }
+        type Mutation { dispatch(account: ID!, nonce: ID!): Hint @aws_iam }
+        type Subscription { changed(account: ID!): Hint @aws_subscribe(mutations: ["dispatch"]) @aws_cognito_user_pools }
+        schema { query: Query, mutation: Mutation, subscription: Subscription }
+  HintSource:
+    Type: AWS::AppSync::DataSource
+    Condition: PushEnabled
+    Properties:
+      ApiId: !GetAtt Updates.ApiId
+      Name: Changes
+      Type: NONE
+  Dispatch:
+    Type: AWS::AppSync::Resolver
+    Condition: PushEnabled
+    DependsOn: UpdatesSchema
+    Properties:
+      ApiId: !GetAtt Updates.ApiId
+      TypeName: Mutation
+      FieldName: dispatch
+      DataSourceName: !GetAtt HintSource.Name
+      RequestMappingTemplate: '{"version":"2018-05-29","payload":$util.toJson($ctx.args)}'
+      ResponseMappingTemplate: '$util.toJson($ctx.result)'
+  VerifySubscription:
+    Type: AWS::Serverless::Function
+    Condition: PushEnabled
+    Properties:
+      CodeUri: ../services/
+      Handler: api.push.subscribe
+      Runtime: python3.12
+      Timeout: 4
+      Environment:
+        Variables:
+          AUTH_ISSUER: !GetAtt Users.ProviderURL
+          CLIENT_ID: !Ref Browser
+  ResolverRole:
+    Type: AWS::IAM::Role
+    Condition: PushEnabled
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: appsync.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: VerifyOnly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt VerifySubscription.Arn
+  VerifySource:
+    Type: AWS::AppSync::DataSource
+    Condition: PushEnabled
+    Properties:
+      ApiId: !GetAtt Updates.ApiId
+      Name: Verify
+      Type: AWS_LAMBDA
+      ServiceRoleArn: !GetAtt ResolverRole.Arn
+      LambdaConfig:
+        LambdaFunctionArn: !GetAtt VerifySubscription.Arn
+  Subscribe:
+    Type: AWS::AppSync::Resolver
+    Condition: PushEnabled
+    DependsOn: UpdatesSchema
+    Properties:
+      ApiId: !GetAtt Updates.ApiId
+      TypeName: Subscription
+      FieldName: changed
+      DataSourceName: !GetAtt VerifySource.Name
+  PublishChanges:
+    Type: AWS::Serverless::Function
+    Condition: PushEnabled
+    DependsOn: Dispatch
+    Properties:
+      CodeUri: ../services/
+      Handler: api.push.publish
+      Runtime: python3.12
+      Timeout: 30
+      ReservedConcurrentExecutions: 3
+      Environment:
+        Variables:
+          GRAPHQL_URL: !GetAtt Updates.GraphQLUrl
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: appsync:GraphQL
+              Resource: !Sub '${Updates.Arn}/types/Mutation/fields/dispatch'
+      Events:
+        Changes:
+          Type: DynamoDB
+          Properties:
+            Stream: !GetAtt State.StreamArn
+            StartingPosition: LATEST
+            BatchSize: 10
+            MaximumBatchingWindowInSeconds: 1
+            MaximumRetryAttempts: 3
+            MaximumRecordAgeInSeconds: 300
+            FilterCriteria:
+              Filters:
+                - Pattern: '{"eventName":["INSERT"],"dynamodb":{"Keys":{"SK":{"S":["OUTBOX"]}}}}'
   LinkKey:
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
@@ -57,6 +189,7 @@ Resources:
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Properties:
+      StreamSpecification: !If [PushEnabled, {StreamViewType: NEW_IMAGE}, !Ref AWS::NoValue]
       BillingMode: PAY_PER_REQUEST
       OnDemandThroughput: {MaxReadRequestUnits: 200, MaxWriteRequestUnits: 100}
       PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true, RecoveryPeriodInDays: 7}
@@ -121,6 +254,8 @@ Resources:
         Variables:
           ART_ORIGIN: !Sub 'https://${Delivery.DomainName}'
           TABLE_NAME: !Ref State
+          THREADS: !Ref EnableThreads
+          LIVE_SYNC: !Ref EnableLive
           LINK_KEY_REF: !Ref LinkKey
           AUTH_ISSUER: !GetAtt Users.ProviderURL
           CLIENT_ID: !Ref Browser
@@ -340,6 +475,27 @@ Resources:
             Path: /v1/exchanges/{e}/reveal
             Method: GET
             Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        Mailbox:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/me/mailbox
+            Method: GET
+            Auth: {Authorizer: Cognito, AuthorizationScopes: ["openid"]}
+        ReadThread:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/threads/{role}
+            Method: GET
+            Auth: {Authorizer: Cognito, AuthorizationScopes: ["openid"]}
+        WriteThread:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/threads/{role}
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: ["openid"]}
   ApiLogs:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -582,6 +738,9 @@ Resources:
             ThresholdType: PERCENTAGE
           Subscribers: [{SubscriptionType: EMAIL, Address: !Ref BudgetEmail}]
 Outputs:
+  GraphQLUrl:
+    Condition: PushEnabled
+    Value: !GetAtt Updates.GraphQLUrl
   WebOrigin:
     Value: !Sub 'https://${Delivery.DomainName}'
   WebBucketName:

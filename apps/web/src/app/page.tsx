@@ -758,6 +758,7 @@ function HomeScene() {
                 initialShareUrl={latestShareUrl}
                 onClose={() => setShareOpen(false)}
                 onCopied={handleShareCopied}
+                onRefreshTree={() => void loadTree()}
                 onTreeUpdated={(update) => {
                   setTree((prev) =>
                     prev

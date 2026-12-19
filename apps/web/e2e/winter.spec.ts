@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("local winter controls, audio and exchange header", async ({page}, info) => {
   await page.goto("/");
+  await page.locator("main").getByLabel("Development account").selectOption("u_aarav");
   await page.locator("main").getByRole("button", {name:"Sign in"}).click();
   await page.getByRole("button", { name: "Customize", exact: true }).click();
   const weatherBtn = page.getByRole("button", {name:"Weather settings"});

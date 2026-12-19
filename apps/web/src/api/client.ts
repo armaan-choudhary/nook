@@ -51,7 +51,17 @@ export class ApiError extends Error {
   }
 }
 
+import type { components } from "@/contracts/generated";
+export type Thread = components["schemas"]["Thread"];
+export type ThreadRole = "giving" | "receiving";
+export type ThreadCommand = components["schemas"]["ThreadCommand"];
+export type Mailbox = components["schemas"]["Mailbox"];
+
 export interface NookApiClient {
+  getThread(id: string, role: ThreadRole): Promise<Thread>;
+  updateThread(id: string, role: ThreadRole, command: ThreadCommand, key: string): Promise<Thread>;
+  getMailbox(): Promise<Mailbox>;
+  waitForChanges(cursor: string, signal?: AbortSignal): Promise<{cursor: string}>;
   getBootstrap(): Promise<BootstrapResponse>;
   getMe(): Promise<MeProfile>;
   patchMe(input: {
@@ -170,10 +180,12 @@ export type TokenProvider = () => string | null;
 export class HttpNookApiClient implements NookApiClient {
   private readonly baseUrl: string;
   private readonly getToken: TokenProvider;
+  private readonly onUnauthorized?: () => void;
 
-  constructor(apiOrigin: string, getToken: TokenProvider) {
+  constructor(apiOrigin: string, getToken: TokenProvider, onUnauthorized?: () => void) {
     this.baseUrl = `${apiOrigin.replace(/\/+$/, "")}/v1`;
     this.getToken = getToken;
+    this.onUnauthorized = onUnauthorized;
   }
 
   private async request<T>(
@@ -195,12 +207,13 @@ export class HttpNookApiClient implements NookApiClient {
     if (init.ifMatch) {
       headers.set("If-Match", init.ifMatch);
     }
+    let authToken: string | null = null;
     if (init.auth) {
-      const token = this.getToken();
-      if (!token) {
+      authToken = this.getToken();
+      if (!authToken) {
         throw new ApiError(401, "SIGN_IN_REQUIRED", "client_no_token", false);
       }
-      headers.set("Authorization", `Bearer ${token}`);
+      headers.set("Authorization", `Bearer ${authToken}`);
     }
 
     const res = await fetch(`${this.baseUrl}${path}`, {
@@ -214,15 +227,32 @@ export class HttpNookApiClient implements NookApiClient {
     }
 
     const text = await res.text();
-    const parsed = text ? (JSON.parse(text) as unknown) : null;
+    const retryAfterHeader = res.headers.get("Retry-After");
+    const retryAfter = retryAfterHeader ? Number(retryAfterHeader) : undefined;
+    let parsed: unknown = null;
+    if (text) {
+      try {
+        parsed = JSON.parse(text) as unknown;
+      } catch {
+        throw new ApiError(
+          res.status,
+          "TEMPORARILY_UNAVAILABLE",
+          "invalid_json",
+          res.status >= 500,
+          Number.isFinite(retryAfter) ? retryAfter : undefined
+        );
+      }
+    }
 
     if (!res.ok) {
       const errBody = parsed as Partial<ApiErrorPayload> | null;
-      const retryAfterHeader = res.headers.get("Retry-After");
-      const retryAfter = retryAfterHeader ? Number(retryAfterHeader) : undefined;
+      const code = errBody?.error?.code ?? "TEMPORARILY_UNAVAILABLE";
+      if (init.auth && res.status === 401 && code === "SIGN_IN_REQUIRED" && authToken === this.getToken()) {
+        this.onUnauthorized?.();
+      }
       throw new ApiError(
         res.status,
-        errBody?.error?.code ?? "TEMPORARILY_UNAVAILABLE",
+        code,
         errBody?.error?.requestId ?? "unknown",
         errBody?.error?.retryable ?? res.status >= 500,
         Number.isFinite(retryAfter) ? retryAfter : errBody?.error?.retryAfterSeconds
@@ -230,6 +260,24 @@ export class HttpNookApiClient implements NookApiClient {
     }
 
     return parsed as T;
+  }
+
+  getThread(id: string, role: ThreadRole) {
+    return this.request<Thread>(`/exchanges/${encodeURIComponent(id)}/threads/${role}`, { auth: true });
+  }
+
+  updateThread(id: string, role: ThreadRole, command: ThreadCommand, key: string) {
+    return this.request<Thread>(`/exchanges/${encodeURIComponent(id)}/threads/${role}`, {
+      auth: true, method: "POST", body: JSON.stringify(command), idempotencyKey: key,
+    });
+  }
+
+  getMailbox() {
+    return this.request<Mailbox>("/me/mailbox", { auth: true });
+  }
+
+  waitForChanges(cursor: string, signal?: AbortSignal) {
+    return this.request<{cursor: string}>(`/me/changes?cursor=${encodeURIComponent(cursor)}`, { auth: true, signal });
   }
 
   getBootstrap() {
@@ -323,14 +371,15 @@ export class HttpNookApiClient implements NookApiClient {
   }
 
   async uploadWishMediaBlob(grant: WishUploadGrantResponse, blob: Blob) {
-    if (Date.now() > Date.parse(grant.expiresAt)) {
+    // Expiration is enforced by the service even if the device clock is wrong.
+    if (!Number.isFinite(Date.parse(grant.expiresAt))) {
       throw new ApiError(403, "RESOURCE_UNAVAILABLE", "client_grant_expired", false);
     }
     if (blob.size <= 0 || blob.size > grant.maxBytes) {
       throw new ApiError(400, "INVALID_INPUT", "client_size_limit", false);
     }
     const headers = new Headers(grant.requiredHeaders);
-    const res = await fetch(grant.uploadUrl, {
+    const res = await fetch(new URL(grant.uploadUrl, this.baseUrl), {
       method: "PUT",
       headers,
       body: blob,
@@ -338,11 +387,23 @@ export class HttpNookApiClient implements NookApiClient {
       credentials: "omit",
     });
     if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      let errBody: Partial<ApiErrorPayload> | null = null;
+      if (text) {
+        try {
+          errBody = JSON.parse(text) as Partial<ApiErrorPayload>;
+        } catch {
+          errBody = null;
+        }
+      }
+      const retryAfterHeader = res.headers.get("Retry-After");
+      const retryAfter = retryAfterHeader ? Number(retryAfterHeader) : undefined;
       throw new ApiError(
         res.status,
-        res.status === 429 ? "RATE_LIMITED" : "TEMPORARILY_UNAVAILABLE",
-        "client_upload_failed",
-        res.status >= 500 || res.status === 429
+        errBody?.error?.code ?? (res.status === 429 ? "RATE_LIMITED" : "TEMPORARILY_UNAVAILABLE"),
+        errBody?.error?.requestId ?? "client_upload_failed",
+        errBody?.error?.retryable ?? (res.status >= 500 || res.status === 429),
+        Number.isFinite(retryAfter) ? retryAfter : errBody?.error?.retryAfterSeconds
       );
     }
   }
@@ -379,11 +440,24 @@ export class HttpNookApiClient implements NookApiClient {
     );
   }
 
-  getWishAttachmentReadUrl(treeId: string, wishId: string, mediaId: string) {
-    return this.request<WishAttachmentReadResponse>(
+  async getWishAttachmentReadUrl(treeId: string, wishId: string, mediaId: string) {
+    const token = this.getToken();
+    const result = await this.request<WishAttachmentReadResponse>(
       `/trees/${encodeURIComponent(treeId)}/wishes/${encodeURIComponent(wishId)}/attachments/${encodeURIComponent(mediaId)}`,
       { auth: true }
     );
+    if (!result) return result;
+    const url = new URL(result.readUrl, this.baseUrl);
+    if (url.origin !== new URL(this.baseUrl).origin || !token || token !== this.getToken()) {
+      throw new ApiError(404, "RESOURCE_UNAVAILABLE", "media_unavailable", false);
+    }
+    const response = await fetch(url, {
+      headers: {Authorization: "Bearer " + token}, credentials: "omit", cache: "no-store", redirect: "error",
+    });
+    if (!response.ok || token !== this.getToken()) {
+      throw new ApiError(404, "RESOURCE_UNAVAILABLE", "media_unavailable", false);
+    }
+    return { ...result, readUrl: URL.createObjectURL(await response.blob()) };
   }
 
   markWishRead(treeId: string, wishId: string, idempotencyKey: string) {

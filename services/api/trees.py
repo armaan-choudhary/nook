@@ -14,8 +14,9 @@ from zoneinfo import available_timezones
 
 from .exchanges import Exchanges
 from .storage import Conflict, Record, Store, Writes
+from .threads import conversation, mailbox
 from .validation import Problem, fields, label, require, version
-from .wishes import Wishes
+from .wishes import Wishes, command_key
 
 CATALOGUE = json.loads(Path(__file__).with_name("catalogue.json").read_text())
 ZONES = available_timezones()
@@ -268,6 +269,25 @@ class Trees:
         for attempt in range(6):
             try:
                 now = clock()
+                media = self.wishes.media
+                if (
+                    media
+                    and method == "POST"
+                    and path
+                    in (
+                        "/v1/visits/uploads",
+                        "/v1/visits/uploads/complete",
+                        "/v1/visits/uploads/status",
+                    )
+                ):
+                    tree = self.invited(body.get("treeToken"), now)
+                    if not path.endswith("/status"):
+                        command_key(key)
+                    if path.endswith("/uploads"):
+                        if not self.wishes.accepting(tree, now):
+                            raise Problem(422, "LIMIT_REACHED")
+                        return media.grant(tree, body, key, now)
+                    return media.status(tree, body, now)
                 if (method, path) == ("POST", "/v1/visits/wishes"):
                     return self.wishes.submit(
                         self.invited(body.get("treeToken"), now),
@@ -284,6 +304,21 @@ class Trees:
                 if not subject:
                     raise Problem(401, "SIGN_IN_REQUIRED")
                 uid = hashlib.sha256(subject.encode()).hexdigest()
+                if path == "/v1/me/mailbox" and method == "GET":
+                    return mailbox(self.db, uid, now)
+                thread = re.fullmatch(
+                    r"/v1/exchanges/([a-f0-9]{32})/threads/(giving|receiving)", path
+                )
+                if thread and method in ("GET", "POST"):
+                    return conversation(
+                        self.db,
+                        self.exchanges.state(thread[1], uid),
+                        uid,
+                        thread[2],
+                        now,
+                        body if method == "POST" else None,
+                        key,
+                    )
                 if path == "/v1/exchanges" and method == "POST":
                     return self.exchanges.create(
                         uid, self.profile(uid)["displayName"], body, key, now
@@ -311,6 +346,47 @@ class Trees:
                     }
                 if (method, path) == ("POST", "/v1/trees"):
                     return self.command(uid, None, False, body, key, now)
+                attachment = re.fullmatch(
+                    r"/v1/trees/([a-f0-9]{32})/wishes/([a-f0-9]{32})/attachments/([a-f0-9]{64})(/content)?",
+                    path,
+                )
+                if media and method == "GET" and attachment:
+                    tree = self.owned(uid, attachment[1])
+                    detail = self.wishes.read(tree, attachment[2], now, None)
+                    descriptor = next(
+                        (
+                            a
+                            for a in detail.get("attachments", [])
+                            if a["id"] == attachment[3]
+                        ),
+                        None,
+                    )
+                    if not descriptor:
+                        raise Problem()
+                    if not attachment[4]:
+                        expiry = int(now.timestamp()) + 60
+                        signature = self.digest("read", uid, path, str(expiry))
+                        return {
+                            "readUrl": f"{path}/content?until={expiry}&sig={signature}",
+                            "expiresAt": datetime.fromtimestamp(
+                                expiry, now.tzinfo
+                            ).isoformat(),
+                        }
+                    until = query.get("until", "")
+                    if (
+                        not re.fullmatch(r"[0-9]{1,12}", until)
+                        or int(until) <= now.timestamp()
+                        or query.get("sig")
+                        != self.digest(
+                            "read", uid, path.removesuffix("/content"), until
+                        )
+                    ):
+                        raise Problem()
+                    pk = "MEDIA#" + attachment[3]
+                    meta, blob = self.db.snapshot(((pk, "META"), (pk, "CLEAN")))
+                    if not meta or not blob or meta["wishId"] != attachment[2]:
+                        raise Problem()
+                    return {"_binary": blob["bytes"], "_mime": descriptor["mediaType"]}
                 wish = re.fullmatch(
                     r"/v1/trees/([a-f0-9]{32})/wishes/([a-f0-9]{32})(/read)?", path
                 )

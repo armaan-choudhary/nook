@@ -84,7 +84,9 @@ def test_profile_and_appearance(store):
         {"tree": "https://example.org"},
         {"version": True},
         {"bad": 1},
-        {"decor": {"wrong": "invalid"}},
+        {"decor": {"wrong": "decor/bench"}},
+        {"decor": {"leftInner": "invalid"}},
+        {"decor": {"leftInner": "decor/bench", "rightInner": "decor/bench"}},
         {"petName": "x" * 21},
     ]:
         call(

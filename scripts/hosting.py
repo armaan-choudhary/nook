@@ -32,7 +32,13 @@ def settings(env):
     client = env.get("NOOK_CLIENT_ID", "")
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", client):
         raise ValueError("Invalid NOOK_CLIENT_ID")
+    live = env.get("NOOK_APPSYNC_URL", "")
+    if live and not re.fullmatch(
+        r"https://[a-z0-9-]+\.appsync-api\.[a-z0-9-]+\.amazonaws\.com/graphql", live
+    ):
+        raise ValueError("Invalid AppSync endpoint")
     config.update(
+        NEXT_PUBLIC_APPSYNC_URL=live,
         NEXT_PUBLIC_AUTH_CLIENT_ID=client,
         NEXT_PUBLIC_FIXTURE_MODE="",
         NOOK_STATIC_EXPORT="1",
@@ -51,10 +57,17 @@ def secure_html(html, config):
     }
     if not hashes or "<head>" not in html:
         raise ValueError("Unexpected Next HTML")
+    socket = (
+        config.get("NEXT_PUBLIC_APPSYNC_URL", "")
+        .replace("https://", "wss://")
+        .replace(".appsync-api.", ".appsync-realtime-api.")
+        .removesuffix("/graphql")
+    )
+    socket = " " + socket if socket else ""
     csp = (
         "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; "
         "img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; "
-        f"connect-src 'self' {config['NEXT_PUBLIC_API_ORIGIN']} {config['NEXT_PUBLIC_AUTH_ISSUER']}; "
+        f"connect-src 'self' {config['NEXT_PUBLIC_API_ORIGIN']} {config['NEXT_PUBLIC_AUTH_ISSUER']}{socket}; "
         "script-src 'self' " + " ".join(sorted(hashes))
     )
     return html.replace(

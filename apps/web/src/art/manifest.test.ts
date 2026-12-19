@@ -25,7 +25,12 @@ describe("validateSceneManifest", () => {
     expect(validated.schemaVersion).toBe(1);
     expect(validated.assets).toHaveLength(31);
     expect(validated.layouts).toHaveLength(1);
-    expect(validated.layouts[0]?.anchors).toHaveLength(20);
+    const anchors = validated.layouts[0]!.anchors;
+    expect(anchors).toHaveLength(40);
+    expect(new Set(anchors.map((a) => a.id)).size).toBe(40);
+    expect(anchors.map((a) => a.id)).toEqual(
+      Array.from({ length: 40 }, (_, i) => `slot_${String(i + 1).padStart(2, "0")}`)
+    );
     expect(validated.layouts[0]?.giftAnchors).toHaveLength(4);
   });
 

@@ -140,6 +140,9 @@ def test_last_slot(store, shared):
         )
     call = api(store, REVEAL - timedelta(seconds=1))
 
+    visit = {"token": data["treeToken"]}
+    assert call("POST", "/visits", visit, user="")["canContribute"]
+
     def send(key):
         return call("POST", SEND, data, key, status=(201, 422))
 
@@ -152,7 +155,9 @@ def test_last_slot(store, shared):
         == owner["tree"]["ornamentCount"]
         == 40
     )
-    assert not call("POST", "/visits", {"token": data["treeToken"]})["canContribute"]
+    assert not call("POST", "/visits", visit, user="")["canContribute"]
+    full = call("POST", SEND, data, "extra", user="", status=422)
+    assert full["error"]["code"] == "LIMIT_REACHED"
 
 
 def test_cutoff_during_submit(store, shared):
@@ -174,3 +179,86 @@ def test_invite_and_tree_quotas(store, shared):
         call("POST", SEND, data, str(i), status=201, source=f"192.0.{i}.2")
     call("POST", SEND, data, "over", status=429, source="203.0.113.1")
     assert call("GET", "/me/tree")["tree"]["ornamentCount"] == 24
+
+
+def test_consecutive_anonymous_wishes(store, shared, monkeypatch):
+    path, data = shared
+    call = api(store)
+    receipts = []
+    commit = store.commit
+
+    def capture(writes):
+        commit(writes)
+        receipts.extend(row for (_, sk), (_, row) in writes.items() if sk == "SUBMIT")
+
+    monkeypatch.setattr(store, "commit", capture)
+    sent = [call("POST", SEND, data, key, user="", status=201) for key in ("a", "b")]
+    assert sent[0] == call("POST", SEND, data, "a", user="", status=201)
+    owner = call("GET", "/me/tree")["ornaments"]
+    assert len(owner) == 2
+    for field in ("id", "wishId", "placementKey"):
+        assert len({item[field] for item in owner}) == 2
+    guest = call("POST", "/visits", {"token": data["treeToken"]}, user="")
+    assert guest["ornaments"] == [item["ornament"] for item in sent]
+    assert all(
+        set(row) == {"id", "placementKey", "styleId"} for row in guest["ornaments"]
+    )
+    pk = "TREE#" + path.split("/")[-1]
+    for row in store.query(pk, "ORN#"):
+        assert set(row) == {
+            "id",
+            "wishId",
+            "placementKey",
+            "slot",
+            "styleId",
+            "createdAt",
+            "revision",
+        }
+    for row in store.query(pk, "WISH#"):
+        assert set(row) == {"ornamentId", "text", "revision"}
+    # Identical private text must not generate a shared marker across keys.
+    assert len({row["fingerprint"] for row in receipts}) == 2
+
+
+@pytest.mark.parametrize("prefix", ["192.0.2.", "2001:db8:1:2::"])
+def test_subnet_quota_and_recovery(store, shared, prefix):
+    _, data = shared
+    start = REVEAL - timedelta(seconds=80)
+    call = api(store, start)
+    for n in range(1, 9):
+        call("POST", SEND, data, str(n), user="", status=201, source=prefix + str(n))
+    retry = call("POST", SEND, data, "9", user="", status=429, source=prefix + "9")
+    assert retry["error"]["code"] == "RATE_LIMITED"
+    assert retry["error"]["retryAfterSeconds"] == 20
+    api(store, start + timedelta(seconds=20))(
+        "POST", SEND, data, "9", user="", status=201, source=prefix + "9"
+    )
+
+
+def test_existing_receipt_retries_after_upgrade(store, shared, monkeypatch):
+    from services.api.trees import Trees
+
+    _, data = shared
+    call = api(store)
+    digest = Trees.digest
+
+    def legacy(self, *parts):
+        if parts[0] == "wish-body":
+            return digest(self, parts[0], parts[-1])
+        return digest(self, *parts)
+
+    # Recreate a receipt written by the previous release.
+    commit = store.commit
+
+    def old_commit(writes):
+        for (_, sk), (_, row) in writes.items():
+            if sk == "SUBMIT":
+                row["fingerprint"] = row["fingerprint"].removeprefix("v2:")
+        commit(writes)
+
+    with monkeypatch.context() as previous:
+        previous.setattr(Trees, "digest", legacy)
+        previous.setattr(store, "commit", old_commit)
+        receipt = api(store)("POST", SEND, data, "old", user="", status=201)
+    assert call("POST", SEND, data, "old", user="", status=201) == receipt
+    call("POST", SEND, {**data, "text": "changed"}, "old", user="", status=409)

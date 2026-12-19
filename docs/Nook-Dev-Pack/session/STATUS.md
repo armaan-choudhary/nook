@@ -4,12 +4,12 @@
 
 | Topic | Evidence or current state |
 | --- | --- |
-| Last session and operator | 2026-12-19 · Codex T07 |
-| Working directory, branch and HEAD | Nook workspace · main · T07 hosting implementation 19664c4 |
+| Last session and operator | 2026-12-20 · Codex T09a–c |
+| Working directory, branch and HEAD | Nook workspace · main · local changes on 8923b7b |
 | Remote, push, PR and CI | [Nook checks 50465512984](https://github.com/armaan-choudhary/nook/actions/runs/50465512984) passed on `65aefbc` in 2m33s, including setup, checks, build, Chromium installation, smoke and the static hosting rehearsal. |
 | Completed ticket IDs | Local backend T00–T05. Frontend slices for T00, T01, T02, T03, T05, T06, T08 (opt-in fixture adapter) |
-| Active ticket | T07 hosted identity and artwork proof |
-| Earliest next proof | Await explicit authorization and scoped credentials for a stage. See [T07](T07.md). |
+| Active ticket | T09a–c local verification, T08 release checks and T07 hosting pending authorization |
+| Earliest next proof | Continue physical accessibility and cache/log checks from [T08](T08.md). Hosted checks need explicit authorization and scoped credentials. See [T07](T07.md). |
 | Current build and preview command | `make dev` for the local API and web app |
 | Local services and fixtures | make dev with SQLite and local bearer accounts. Opt-in in-memory frontend fixture adapter (`apps/web/src/fixtures/fixtureApiClient.ts`) |
 | Cloud stage and region | Unverified |
@@ -233,3 +233,34 @@ Avoid secrets, invite tokens, signed URLs, private messages and personal account
 - Compared the built SAM role, Lambda entry code, origins and all 32 routes to the intended wiring. Verified both dev packages' 31 asset hashes across 30 unique PNGs, CSP and public preview origin. No AWS requests.
 
 - [Nook checks 50465512984](https://github.com/armaan-choudhary/nook/actions/runs/50465512984) passed on `65aefbc` in 2m33s, including setup, checks, build, Chromium installation, smoke and the static hosting rehearsal. Hosted work requires authorization.
+
+### 2026-12-20 · T08 guest navigation and privacy (TST19, TST24)
+
+- On main at 8923b7b, the new test in `apps/web/src/app/visit/page.test.tsx` reproduced a late wish receipt closing a second draft after reopening the same link. `page.tsx` now checks the specific visit before applying a receipt. A second case checks recovery when a valid link encounters a network failure after an expired link.
+- Extended `apps/web/scripts/api-smoke.mjs` to compare the same two-ornament guest projection across signed-in owner and signed-out Chromium sessions. Checked fragment removal, absence of authorization headers, no-store responses, and private markers in HTML, API data and rendered text. Updated HANDOFF.md.
+- Python 3.12.11, Node 26.13.1, npm 11.20.0, Next 15.5.31 and Playwright 1.66.1. Sandbox denied the baseline loopback socket. With loopback access the baseline passed 85 Python and 36 web tests. Final `make check` passed 85 Python and 38 web tests. All 36 fixture Playwright cases passed across mobile emulation and desktop with three workers. Production web build, fixture marker scan and SQLite `make smoke` passed. Existing lint and local metadata warnings remain.
+- Existing checkout and dependencies. SAM CLI absent from PATH. No fresh install, DynamoDB Local, static hosting rehearsal, AWS, remote CI, physical device or screen reader run this session. Next measure guest load and recovery under network throttling, then continue the remaining T08 matrix. Hosted proof stays pending.
+
+### 2026-12-20 · T08 recovery, accessibility and clean build
+
+- Reproduced a failed initial visit that never retried on reconnect. The visit page now enables recovery after fetch failures. Updated visit tests, global skip-link focus styles, AccessibleTreeList artwork lookup and guest labels, and a11y-resilience.spec.ts. Both browser projects confirmed visible keyboard focus, labeled ornaments and focus restoration.
+- Added guest-resilience.mjs to api-smoke.mjs. The first measurement ran before the picker images completed and the retry selector also matched Next’s route announcer. Waited for picker images and scoped the alert to main. The corrected smoke passed. See [T08](T08.md) for timing, transfer size, environment and the case matrix.
+- Expanded test_lifecycle and test_exchanges for post-repair invitation replay and challenge isolation. The first custom example contained forbidden markup and returned 422. Kept that rejection test and used permitted plain text for the round trip.
+- Fresh archive plus local changes on main at 8923b7b, Python 3.12.11, Node 26.13.1, npm 11.20.0, Next 15.5.31. Fresh setup, 86 Python and 39 Vitest cases, types, lint with existing warnings, web production build, fixture scan and SQLite smoke passed. All 38 fixture Playwright cases passed in the working checkout. No SAM, DynamoDB Local, remote CI, physical device, screen reader or hosted checks. Review npm advisories before release.
+
+### 2026-12-20 · T02/T08 consecutive wishes and dependency upgrade
+
+- On main at 8923b7b, integrated the concurrent frontend confirmation-card changes into the local SQLite smoke. Two sends via Hang another wish had empty new drafts, distinct keys, no Authorization header and updated guest counts. The owner and separate guest saw the same saved pet. A future browser clock still received sealed metadata and a direct API read returned 423. Markup displayed as literal text after release.
+- The first consecutive-wish test found equal receipt digests for identical anonymous bodies. Updated services/api/wishes.py to scope the digest by idempotent submission. Existing unexpired receipts still detect altered retries. No policy, endpoint or OpenAPI changes. Updated tests/conftest.py, test_wishes.py and test_trees.py. Anonymous requests now omit Authorization in the test harness. Validated separate IDs and slots, public projection, storage fields, IPv4 and IPv6 quotas, invite and tree throttling, matching retry values and the 40th ornament. Aligned text fixture capacity and cutoff responses and added guestWishes.test.ts.
+- The old npm graph reported five advisories. Direct updates conflicted with the old Vite peer graph. Resolved a fresh lockfile with peer checks enabled, then verified npm ci --ignore-scripts and both full and production-only npm audits with zero advisories. Updated package files, Next, TypeScript, Vitest and ESLint configuration. Explicit Webpack retains the fixture replacement. Removed unsupported preview image stacking styles. Next.js 16.5.3, Vite 8.4.4, Vitest 5.1.2, Node 26.13.1 and Python 3.12.11. Three new React compiler rules run as warnings. Lint currently reports 53 warnings and fails above 53.
+- make check passed 90 Python and 45 web tests, generated contract checks, types and lint. Web build, production fixture scan and expanded SQLite smoke passed. A separate local static package passed the synthetic identity rehearsal during the upgrade. The fixture browser runs encountered loopback origin blocking, server reuse, development reloads and a focus race. Updated next.config.ts, playwright.config.ts, e2e/prepare-routes.ts and the keyboard test to use a dedicated loopback server, compile routes first and wait for focus.
+- No cloud access, remote CI, SAM, DynamoDB Local, physical device or screen reader run. Keep the [remaining T08 checks](T08.md) open. The artwork layout now has 40 anchors in the working tree. Confirm the release revision and immutable asset package before staging.
+- Final Playwright run passed 38/38 in 50.8 seconds from an isolated copy on port 3200. The standalone customized guest smoke passed again at 2,420 ms and 411,489 image bytes, compared with 4,725 ms under concurrent load.
+
+## 20 December 2026 · T09a–c local checkpoint
+
+- Updated API routing, storage, wishes, trees, exchanges and local server under `services/api`. Added media and decoder worker, revision-scoped threads, local feed and AppSync publisher. Updated OpenAPI, generated types, web client/provider, media viewer, mailbox on both exchange surfaces, polling and subscription hooks, SAM template, hosting script, dependencies, tests, smoke and handoff. Hosted flags and rollback are in the [runbook](../../../services/README.md#optional-features).
+- Python 3.12.11, Pillow 13.0.0, PyAV 19.1.0, Node 26.13.1, Next 16.5.3, Vitest 5.1.2. `make check` passed 99 Python and 47 web tests, types, generation checks, Ruff, mypy and ESLint with 53 existing warnings. Isolated Playwright passed 38/38. Fixture-disabled production build and SQLite smoke passed with photo and drawing reveal and a private message. Chromium 161.0.8219.4 cold picker sample was 2,042 ms. cfn-lint passed. Static dev export with synthetic AppSync endpoint passed simulated sign-in, join and direct exchange callbacks.
+- Fixed early authorization and assignment test failures, aborted long-poll logging, a stale membership regression from serializing reconnects, and a winter test sign-in race. The initial static identity rehearsal exposed missing capability flags in the synthetic bootstrap. Added optional guards and repeated the export and identity rehearsal successfully.
+- `tests/test_live.py` exercised 5,000 publications to 20 members and account isolation. Browser tests coalesced 10,000 hints into one refresh. One synthetic loopback HTTP run held 64 requests across 16 accounts, saw 429 with Retry-After 10 on overflow, drained all 64 within 15 ms of publication and recovered with 200. This measures local notification delivery only.
+- Next verify physical microphone and accessibility, moderation and retention. Hosted media remains disabled. No AWS deployment, live AppSync or DynamoDB workload, SAM packaging or hosted throughput test. With stage approval verify subscription isolation, replay, reconnect bursts, read capacity, costs and rollback. T09d remains optional.

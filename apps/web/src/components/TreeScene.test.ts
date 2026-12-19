@@ -29,5 +29,8 @@ describe("groupOrnamentsIntoTrees", () => {
 
     const twentyFive = groupOrnamentsIntoTrees(makeOrnaments(25));
     expect(twentyFive.map((g) => g.length)).toEqual([10, 10, 5]);
+
+    const forty = groupOrnamentsIntoTrees(makeOrnaments(40));
+    expect(forty.map((g) => g.length)).toEqual([10, 10, 10, 10]);
   });
 });

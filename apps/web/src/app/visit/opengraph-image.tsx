@@ -99,7 +99,6 @@ export default function OpenGraphImage() {
               fontWeight: 700,
               letterSpacing: 7,
               color: "#ffe29a",
-              zIndex: 2,
             }}
           >
             <span>NOOK</span>
@@ -114,7 +113,6 @@ export default function OpenGraphImage() {
               flexDirection: "column",
               gap: 20,
               maxWidth: 660,
-              zIndex: 2,
               marginBottom: 82,
             }}
           >

@@ -118,7 +118,7 @@ def test_identity_and_operational_boundaries():
         "code"
     ]
     events = [event["Properties"] for event in api["Events"].values()]
-    assert len(events) == 32
+    assert len(events) == 35
     assert {e["Path"] for e in events if "Auth" not in e} == {
         "/v1/health",
         "/v1/bootstrap",

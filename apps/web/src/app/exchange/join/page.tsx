@@ -47,6 +47,7 @@ export default function JoinExchangePage() {
     isAuthenticated,
     isFixtureMode,
     hasAuthIssuer,
+    authError,
     devAccounts,
     signIn,
   } = useAuth();
@@ -64,7 +65,7 @@ export default function JoinExchangePage() {
     devAccounts[0]?.userId ?? ""
   );
   const [displayName, setDisplayName] = useState("");
-  const [displayNameDirty, setDisplayNameDirty] = useState(false);
+  const displayNameDirtyRef = useRef(false);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
 
@@ -136,7 +137,7 @@ export default function JoinExchangePage() {
     void (async () => {
       try {
         const me = await client.getMe();
-        if (!cancelled && !displayNameDirty) {
+        if (!cancelled && !displayNameDirtyRef.current) {
           setDisplayName(me.displayName);
         }
       } catch {
@@ -146,7 +147,7 @@ export default function JoinExchangePage() {
     return () => {
       cancelled = true;
     };
-  }, [client, displayNameDirty, isAuthenticated]);
+  }, [client, isAuthenticated]);
 
   const handleJoin = async (e: FormEvent) => {
     e.preventDefault();
@@ -282,6 +283,11 @@ export default function JoinExchangePage() {
                 className="nook-alert"
                 style={{ display: "flex", flexDirection: "column", gap: "12px" }}
               >
+                {authError && (
+                  <p className="nook-alert nook-alert-error" role="alert" style={{ margin: 0 }}>
+                    {authError}
+                  </p>
+                )}
                 <p style={{ margin: 0 }}>{messages.exchange.signInToJoin}</p>
 
                 {isFixtureMode && devAccounts.length > 0 ? (
@@ -352,7 +358,7 @@ export default function JoinExchangePage() {
                     value={displayName}
                     onChange={(e) => {
                       setDisplayName(e.target.value);
-                      setDisplayNameDirty(true);
+                      displayNameDirtyRef.current = true;
                     }}
                     required
                     disabled={joining}

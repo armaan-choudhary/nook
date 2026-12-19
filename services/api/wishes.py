@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from ipaddress import ip_network
 from uuid import uuid4
 
+from .media import Media
 from .storage import Conflict, Record, Store, Writes
 from .validation import Problem, fields, label, require
 
@@ -26,6 +27,7 @@ def command_key(key: str) -> None:
 
 class Wishes:
     def __init__(self, db: Store, policy: Record, digest: Callable[..., str]):
+        self.media: Media | None = None
         self.db = db
         self.limits = policy["limits"]
         self.styles = policy["supportedOrnamentIds"]
@@ -52,6 +54,11 @@ class Wishes:
             {
                 **decoration(row),
                 "createdAt": row["createdAt"],
+                **(
+                    {"attachmentKinds": [a["kind"] for a in row["attachments"]]}
+                    if "attachments" in row
+                    else {}
+                ),
                 "wishId": row["wishId"],
                 "senderLabel": row.get("senderLabel"),
                 "isAnonymous": "senderLabel" not in row,
@@ -99,14 +106,26 @@ class Wishes:
         clock: Callable[[], datetime],
     ) -> Record:
         command_key(key)
-        fields(body, "treeToken styleId text senderMode", "senderLabel")
+        fields(
+            body,
+            "treeToken styleId text senderMode",
+            "senderLabel attachments" if self.media else "senderLabel",
+        )
         pk = "TREE#" + tree["id"]
         scope = self.digest("wish", tree["id"], str(tree["epoch"]), key)
         receipt_key = ("REQUEST#" + scope, "SUBMIT")
-        fingerprint = self.digest("wish-body", json.dumps(body, sort_keys=True))
+        # Equal messages under different keys must not share a stored digest.
+        payload = json.dumps(body, sort_keys=True)
+        fingerprint = "v2:" + self.digest("wish-body", scope, payload)
         prior = self.db.get(receipt_key)
         if prior and prior["expiresAtEpoch"] > now.timestamp():
-            if prior["fingerprint"] != fingerprint:
+            # Honor pre-upgrade receipts during their 24-hour retry window.
+            expected = (
+                fingerprint
+                if prior["fingerprint"].startswith("v2:")
+                else self.digest("wish-body", payload)
+            )
+            if prior["fingerprint"] != expected:
                 raise Problem(409, "KEY_REUSED")
             receipt: Record = prior["receipt"]
             if not self.db.get((pk, "ORN#" + receipt["ornament"]["id"])):
@@ -161,6 +180,10 @@ class Wishes:
                 },
             ),
         }
+        if "attachments" in body and self.media:
+            ornament["attachments"] = self.media.claim(
+                tree, body["attachments"], wid, now, writes
+            )
         self.quotas(writes, tree, source, now)
         # The storage lookups can straddle a cutoff or a quota window.
         commit_time = clock()
@@ -168,6 +191,9 @@ class Wishes:
             raise Problem()
         if int(commit_time.timestamp()) // 60 != int(now.timestamp()) // 60:
             raise Conflict
+        for attachment in ornament.get("attachments", []):
+            if self.media:
+                self.media.get(attachment["id"], commit_time)
         self.db.commit(writes)
         return receipt
 
@@ -193,6 +219,7 @@ class Wishes:
             "wishId": wid,
             "ornamentId": row["id"],
             "text": wish["text"],
+            **({"attachments": row["attachments"]} if "attachments" in row else {}),
             "revealAt": tree["reveal"],
             "senderLabel": row.get("senderLabel"),
             "isAnonymous": "senderLabel" not in row,
@@ -209,11 +236,17 @@ class Wishes:
             raise Problem()
         tree["count"] -= 1
         # WISH rows are immutable. Delete at revision one without loading the text.
-        self.db.commit(
-            {
-                (pk, "META"): (tree["revision"], tree),
-                (pk, "ORN#" + oid): (row["revision"], None),
-                (pk, "WISH#" + row["wishId"]): (1, None),
-            }
-        )
+        writes: Writes = {
+            (pk, "META"): (tree["revision"], tree),
+            (pk, "ORN#" + oid): (row["revision"], None),
+            (pk, "WISH#" + row["wishId"]): (1, None),
+        }
+        for attachment in row.get("attachments", []):
+            media_pk = "MEDIA#" + attachment["id"]
+            meta = self.db.get((media_pk, "META"))
+            if not meta or meta.get("wishId") != row["wishId"]:
+                raise Problem()
+            writes[media_pk, "META"] = (meta["revision"], None)
+            writes[media_pk, "CLEAN"] = (1, None)
+        self.db.commit(writes)
         return {}

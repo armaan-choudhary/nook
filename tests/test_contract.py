@@ -89,7 +89,11 @@ def test_web_client():
                 continue
             request = wire["requests"].pop(name)
             url = urlsplit(request["url"])
-            assert url.path == "/v1" + re.sub(r"{(\w+)}", r"\1", path), name
+            assert url.path == "/v1" + re.sub(
+                r"{(\w+)}",
+                r"\1",
+                path.replace("{role}", "giving" if method == "get" else "receiving"),
+            ), name
             assert method == request["method"].lower()
             headers = request["headers"]
             assert ("authorization" in headers) == bool(

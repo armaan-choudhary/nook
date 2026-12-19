@@ -11,6 +11,7 @@ export interface ExchangeLifecycleActionsProps {
   exchange: ExchangeDetail;
   serverNowIso: string | null;
   onLeft: () => void;
+  onEnded?: () => void;
   onUpdated: () => void;
 }
 
@@ -30,6 +31,7 @@ export function ExchangeLifecycleActions({
   exchange,
   serverNowIso,
   onLeft,
+  onEnded,
   onUpdated,
 }: ExchangeLifecycleActionsProps) {
   const { client } = useApi();
@@ -140,7 +142,7 @@ export function ExchangeLifecycleActions({
         idempotencyKey: createIdempotencyKey(),
       });
       setConfirmAction(null);
-      onUpdated();
+      (onEnded ?? onLeft)();
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "VERSION_CONFLICT") {

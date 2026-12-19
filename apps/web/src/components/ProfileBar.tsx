@@ -77,6 +77,15 @@ export function ProfileBar({
       setModalOpen(false);
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.code === "VERSION_CONFLICT") {
+          try {
+            const latest = await client.getMe();
+            setProfile(latest);
+            onProfileChange?.(latest);
+          } catch {
+            // Keep conflict error visible if refresh fails.
+          }
+        }
         setError(messages.errors[err.code]);
       } else {
         setError(messages.errors.TEMPORARILY_UNAVAILABLE);

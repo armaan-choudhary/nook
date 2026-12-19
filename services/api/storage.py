@@ -2,9 +2,14 @@
 
 import json
 import sqlite3
+import time
 from contextlib import closing
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
+from uuid import uuid4
+
+if TYPE_CHECKING:
+    from .live import LocalFeed
 
 Key = tuple[str, str]
 Record = dict[str, Any]
@@ -27,10 +32,20 @@ class Store(Protocol):
 
 class SQLite:
     def __init__(self, path: Path):
+        self.feed: LocalFeed | None = None
         self.path = path
         with closing(sqlite3.connect(path)) as db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS records(pk TEXT,sk TEXT,revision INTEGER,data TEXT,PRIMARY KEY(pk,sk))"
+            )
+
+    def expire_media(self, epoch: int) -> None:
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute(
+                """DELETE FROM records WHERE pk IN
+                (SELECT pk FROM records WHERE pk GLOB 'MEDIA#*' AND sk='META'
+                 AND json_extract(data,'$.expiresAtEpoch')<=?)""",
+                (epoch,),
             )
 
     def get(self, key: Key) -> Record | None:
@@ -81,10 +96,13 @@ class SQLite:
                     "INSERT OR REPLACE INTO records VALUES(?,?,?,?)",
                     (*key, before + 1, json.dumps({**data, "revision": before + 1})),
                 )
+        if self.feed:
+            self.feed.publish(writes)
 
 
 class Dynamo:
-    def __init__(self, client: Any, table: str):
+    def __init__(self, client: Any, table: str, live: bool = False):
+        self.live = live
         self.client = client
         self.table = table
 
@@ -133,10 +151,30 @@ class Dynamo:
             ExpressionAttributeValues={":tree": {"S": pk}, ":prefix": {"S": prefix}},
         )
         return [
-            json.loads(item["data"]["S"]) for page in pages for item in page["Items"]
+            {
+                **json.loads(item["data"]["S"]),
+                "revision": int(item["revision"]["N"]),
+            }
+            for page in pages
+            for item in page["Items"]
         ]
 
     def commit(self, writes: Writes, *, check: tuple[Key, int] | None = None) -> None:
+        if self.live:
+            from .live import recipients
+
+            targets = recipients(writes)
+            if targets:
+                writes = {
+                    **writes,
+                    ("HINT#" + uuid4().hex, "OUTBOX"): (
+                        0,
+                        {
+                            "targets": sorted(targets),
+                            "expiresAtEpoch": int(time.time()) + 300,
+                        },
+                    ),
+                }
         actions: list[Record] = []
         if check:
             key, expected = check

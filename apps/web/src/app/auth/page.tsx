@@ -39,6 +39,8 @@ function AuthPageInner() {
     isAuthenticated,
     isFixtureMode,
     hasAuthIssuer,
+    authError,
+    clearAuthError,
     devAccounts,
     signIn,
   } = useAuth();
@@ -99,6 +101,7 @@ function AuthPageInner() {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    clearAuthError();
 
     if (hasAuthIssuer && !isFixtureMode) {
       setSubmitting(true);
@@ -225,9 +228,9 @@ function AuthPageInner() {
 
         <PixelDivider />
 
-        {error && (
+        {(error || authError) && (
           <p className="nook-alert nook-alert-error" role="alert" style={{ margin: 0 }}>
-            {error}
+            {error ?? authError}
           </p>
         )}
 
