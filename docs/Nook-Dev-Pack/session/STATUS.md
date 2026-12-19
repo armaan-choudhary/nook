@@ -5,7 +5,7 @@
 | Topic | Evidence or current state |
 | --- | --- |
 | Last session and operator | 2026-12-19 · Codex handoff |
-| Working directory, branch and HEAD | Nook workspace · main at b612b31 · implementation largely untracked |
+| Working directory, branch and HEAD | Nook workspace · main at 5134b31 · app and backend committed |
 | Remote, push, PR and CI | origin configured. Remote state, PR and CI unverified. No handoff push. |
 | Completed ticket IDs | Local backend T00–T05. Frontend slices for T00, T01, T02, T03, T05, T06, T08 (opt-in fixture adapter) |
 | Active ticket | T06 scene integration and resilience, with T07 hosted proof pending |
@@ -14,7 +14,7 @@
 | Local services and fixtures | make dev with SQLite and local bearer accounts. Opt-in in-memory frontend fixture adapter (`apps/web/src/fixtures/fixtureApiClient.ts`) |
 | Cloud stage and region | Unverified |
 | Asset batch / catalogue revision | Local pixel art and manifest present. Hosted release revision unverified. |
-| Latest user direction | Prepare a project handoff for another agent. |
+| Latest user direction | Restore the project handoff for another agent. |
 | Open risk | Protect wish bodies, assignment data and private groups at every boundary |
 
 ## Append after each checkpoint
@@ -163,3 +163,8 @@ Avoid secrets, invite tokens, signed URLs, private messages and personal account
 
 - Added the [takeover guide](../../../HANDOFF.md) covering T00–T10, local reproduction, known gaps and the first T06 regression case. Linked it from the development pack and resume instructions.
 - Inspected local branch, source, tests and existing evidence. The app is largely untracked. Preserve this workspace. Documentation only, with test results inherited from T05. No deployment, commit or push.
+
+### 2026-12-19 · Handoff restored
+
+- Restored the [project handoff](../../../HANDOFF.md) from the previous session. Commit `5134b31` now contains the implementation. The earlier warning about untracked application code is historical.
+- Checked local documentation links. T05 results are inherited. Resume at T06.
