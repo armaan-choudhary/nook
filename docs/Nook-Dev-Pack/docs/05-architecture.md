@@ -46,7 +46,7 @@ Winter sky, snowfall, radio station, volume, light toggling and chime preference
 
 Use Next.js with TypeScript, plain CSS and a small typed data adapter. Prefer thin query state with explicit invalidation. Use Zustand only if independent views need shared transient state. Do not duplicate the database in a global store. Choose a client-only renderer boundary if using PixiJS; keep meaningful server or early HTML available.
 
-Use a static-capable app shell and stable client routes for invite flows. Resolve the share token client-side from a URL fragment and exchange it through a POST body. Never interpolate a real token into telemetry, path examples or Open Graph metadata. A dynamic Next.js origin is optional. Document the chosen Amplify deployment mode and direct-navigation handling.
+Use a static-capable app shell and stable client routes for invite flows. Resolve the share token client-side from a URL fragment and exchange it through a POST body. Never interpolate a real token into telemetry, path examples or Open Graph metadata. A dynamic Next.js origin is optional. T07 uses Next static export, a CloudFront function for direct routes and separate private S3 origins for the web and artwork. See [hosting and rollback](../session/T07.md).
 
 One HTTP API authorises all mutations. Begin with refresh on focus and modest polling while visible. Add AppSync only after correctness across tabs is proven. A Lambda write to DynamoDB alone does not emit a GraphQL subscription. Provide an explicit authorised publish path and retry or reconciliation. See [sync](10-sync.md).
 

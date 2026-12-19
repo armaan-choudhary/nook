@@ -5,16 +5,16 @@
 | Topic | Evidence or current state |
 | --- | --- |
 | Last session and operator | 2026-12-19 · Codex T07 |
-| Working directory, branch and HEAD | Nook workspace · main · T06 committed at d561479 · runner fix da98a7a |
-| Remote, push, PR and CI | Pushed runner pin to origin/main. [Nook checks 50462978076](https://github.com/armaan-choudhary/nook/actions/runs/50462978076) passed. |
+| Working directory, branch and HEAD | Nook workspace · main · T07 hosting implementation 19664c4 |
+| Remote, push, PR and CI | [Nook checks 50465512984](https://github.com/armaan-choudhary/nook/actions/runs/50465512984) passed on `65aefbc` in 2m33s, including setup, checks, build, Chromium installation, smoke and the static hosting rehearsal. |
 | Completed ticket IDs | Local backend T00–T05. Frontend slices for T00, T01, T02, T03, T05, T06, T08 (opt-in fixture adapter) |
 | Active ticket | T07 hosted identity and artwork proof |
-| Earliest next proof | Verify staged artwork and identity, then repeat the local privacy checks in staging |
+| Earliest next proof | Await explicit authorization and scoped credentials for a stage. See [T07](T07.md). |
 | Current build and preview command | `make dev` for the local API and web app |
 | Local services and fixtures | make dev with SQLite and local bearer accounts. Opt-in in-memory frontend fixture adapter (`apps/web/src/fixtures/fixtureApiClient.ts`) |
 | Cloud stage and region | Unverified |
-| Asset batch / catalogue revision | Local pixel art and manifest present. Hosted release revision unverified. |
-| Latest user direction | Fix CI, watch to completion and prepare T07 evidence. No deployment or paid provisioning without authorization. |
+| Asset batch / catalogue revision | Local package nook-winter-dusk-2026.2 verified. Hosted delivery unverified. |
+| Latest user direction | Close local T07 gaps and keep CI green. No AWS calls, provisioning or deployment without explicit authorization. |
 | Open risk | Protect wish bodies, assignment data and private groups at every boundary |
 
 ## Append after each checkpoint
@@ -210,3 +210,26 @@ Avoid secrets, invite tokens, signed URLs, private messages and personal account
 
 - Ran `make infra SAM=/tmp/nook-sam-t07/bin/sam` with SAM CLI 1.175.0. Lint and packaging passed. Checked the built template, policy and all 31 scene digests. The Gateway claim test passed. The isolated production web build required network access for fonts. Ran apps/web/scripts/identity-smoke.mjs successfully in Chrome for two simulated authorization-code callbacks and authenticated reads.
 - See [T07 evidence](T07.md) for reproduction, scope and open checks. No cloud deployment or paid provisioning. Next verify an authorized stage with a synthetic user, collect redacted request and conditional-write results, and compare deployed artwork and cache behavior.
+
+### 2026-12-19 · T07 hosting infrastructure checkpoint
+
+- Started at clean main 3d3ead9. The new offline private-origin test failed on the absent WebBucket. Added stage-scoped S3 origins, CloudFront routing, API limits, an explicit execution role, log retention and budget configuration in infra/template.yaml. SAM 1.175.0 lint and local packaging passed.
+- The opt-in Next static export initially failed on the visit preview. Marking opengraph-image.tsx static produced the expected HTML, route data and exchange shell. Added hosted manifest selection and a local package builder. Next test the static routes, identity return and versioned assets before repeating the full gates. No AWS calls or deployment.
+
+### 2026-12-19 · T07 static browser checkpoint
+
+- The synthetic dev package and Chrome rehearsal passed PKCE from /auth, /exchange/join and the exchange shell, including a return to the validated member path. Updated AuthContext and scripts/identity-smoke.mjs. Verified the missing-invite recovery view, CSP and versioned scene URLs locally.
+- Fixed a Ruff formatting failure in services/api/app.py. The repeat make check passed 84 Python and 36 web tests. make build passed SAM lint, packaging, production web and fixture scan. make smoke passed against disposable SQLite. Next verify join navigation and CI. No hosted evidence yet.
+
+### 2026-12-19 · T07 local release verification
+
+- Pushed 19664c4 to main. The SAM template, scripts/hosting.py, make hosted, web export, OAuth return handling, API bootstrap and Lambda redaction are covered by tests/test_hosting.py, the browser rehearsal and the Nook checks workflow. The synthetic join reached the member page and the browser decoded versioned artwork. Updated T07.md, HANDOFF.md and architecture, operations and service guidance.
+- A mocked cold-start failure initially exposed its underlying message. The Lambda boundary now raises generic errors without exception chains. The first full run inherited a local fixture variable in the mocked Lambda environment. Isolated that environment and retained the hosted startup guard. Final make check passed 85 Python and 36 web cases. SAM 1.175.0 lint and build, production fixture scan, SQLite smoke, and 14 focused development-mode Playwright cases passed across both viewports.
+- No AWS API calls, stack deployment, paid provisioning or cloud upload. The next action needs authorization for a named stage and scoped credentials. [T07](T07.md) enumerates pending Cognito, IAM, Gateway, storage, artwork, monitoring, cost and rollback proofs.
+
+### 2026-12-19 · T07 CI browser checkpoint
+
+- [Run 50465202189](https://github.com/armaan-choudhary/nook/actions/runs/50465202189) passed through make smoke. The new final static rehearsal timed out waiting for the owner view after sign-in. The same order succeeded locally. Pushed 65aefbc to wait for the first bootstrap response, use a simulated account confirmation and check token exchange separately. The revised Chromium rehearsal passed locally.
+- Compared the built SAM role, Lambda entry code, origins and all 32 routes to the intended wiring. Verified both dev packages' 31 asset hashes across 30 unique PNGs, CSP and public preview origin. No AWS requests.
+
+- [Nook checks 50465512984](https://github.com/armaan-choudhary/nook/actions/runs/50465512984) passed on `65aefbc` in 2m33s, including setup, checks, build, Chromium installation, smoke and the static hosting rehearsal. Hosted work requires authorization.

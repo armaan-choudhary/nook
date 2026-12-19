@@ -1,6 +1,6 @@
 # 11 · Local development, AWS and release
 
-The commands and settings below are an implementation contract. This pack contains no runnable app. Establish the actual commands in T00, record them in the repo's runbook and verify from a clean checkout. Respect an existing toolchain if one is present.
+See the [API runbook](../../../services/README.md) and [T07 hosting record](../session/T07.md) for current commands and approval boundaries. Respect an existing toolchain if one is present.
 
 ## Local baseline
 
@@ -67,7 +67,7 @@ Before enabling a CDN, verify that its cache key includes those parameters. Use 
 1. Verify stage, authority, AWS account identity, region, credentials expiry, budget guardrails and data retention requirements. Inspect the SAM change set before executing. A docs request grants no deployment permission.
 2. Set up distinct development and demonstration stages. Define DynamoDB, scoped Lambda roles, HTTP API routes, Cognito client and allowed callbacks. Restrict public routes to the intended bootstrap, preview, contribution and conditional upload actions. Configure exact CORS, route throttling and safe logging. If temporarily enabling local preview origins, scope them to that stage.
 3. If using S3 and CloudFront, block public bucket access and restrict public distribution origin access to artwork. Set lifecycle cleanup for staging. Use scoped private access for approved media. Keep data and art paths disjoint.
-4. Under authorisation run the repo's validated SAM deployment flow. Record sanitised outputs. Apply the web origin and identity redirect URLs, then configure Amplify Hosting for the chosen Next.js build. Verify direct invite navigation, HTTPS and fresh bootstrap resolution. Roll optional AppSync out only when tested.
+4. Only with authorization, review the SAM change set and record sanitized outputs. Use the [static hosting release procedure](../session/T07.md) to package the stage-specific web and art prefixes. CloudFront supplies the callback origin. Verify direct invite navigation, HTTPS and fresh bootstrap resolution. Roll optional AppSync out only when tested.
 5. Smoke-test in two sessions using fictional accounts. Verify Cognito access, a public contribution, owner denial before release, exclusion enforcement, a working repair and a stale lock rejection. Inspect payloads and capped aggregate logs. Confirm anonymous visitors cannot access private AWS resources.
 6. Record an actual AWS operation for the demo. Show a redacted invocation or a version transition with aggregate counters. Never film credentials, full table items or signed links. A diagram alone is insufficient evidence.
 

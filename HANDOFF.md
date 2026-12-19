@@ -1,10 +1,8 @@
 # Nook project handoff · 19 December 2026
 
-**Resume at T07 hosted verification.** The local app can deliver sealed text wishes and run private Secret Santa exchanges through withdrawal and reveal. Local scene, privacy and recovery regressions are in place. Next verify public artwork delivery and hosted identity. Hosted sign-in, AWS evidence and release acceptance are still outstanding.
+**Resume at the T07 authorization boundary.** Stage-specific infrastructure and the local export are implemented. No AWS API calls, deployment, uploads or paid provisioning were performed. Obtain explicit approval for the target account, region, stage and costs before hosted work. Follow [T07 verification and rollback](docs/Nook-Dev-Pack/session/T07.md).
 
-**Repository and CI.** T06 is committed at `d561479`. The [failed run on 88a5552](https://github.com/armaan-choudhary/nook/actions/runs/50462652424) was followed by the one-line Ubuntu 24.04 runner pin pushed to `main` at `da98a7a`. [Nook checks 50462978076](https://github.com/armaan-choudhary/nook/actions/runs/50462978076) passed in 1m49s with Python 3.12.11. All five gates passed, including `make setup`, `make check`, `make build`, Chromium installation with dependencies and `make smoke`. The full fixture Playwright suite is a separate local gate.
-
-**T07 local evidence.** SAM CLI 1.175.0 validated and packaged the Python 3.12 function. The production browser rehearsal passed simulated PKCE callbacks on `/auth` and `/exchange/join`. All 31 built artwork entries matched local file hashes. Use the [T07 evidence checklist](docs/Nook-Dev-Pack/session/T07.md) for reproduction and pending hosted checks. No deployment or cloud provisioning was performed. Obtain explicit authorization before deploying or provisioning paid resources.
+**Local result, 19664c4.** SAM CLI 1.175.0 lint and local packaging, 85 Python tests, 36 web tests, production build, fixture scan and SQLite browser smoke passed. A separate static dev export passed simulated PKCE, invitation return, explicit join, direct exchange navigation, invalid visit recovery and versioned PNG delivery. The synthetic origins and local files do not establish hosted behavior.
 
 ## First session
 
@@ -31,7 +29,7 @@ The web app under `apps/web/src/` includes tree customization, guest composition
 | Ticket | Already available | Remaining acceptance work |
 | --- | --- | --- |
 | T06 · Scene and refresh | Runtime manifest with per-file digests, missing-image controls, season isolation, session-scoped state, polling with jitter and backoff, configured reveal countdown, private no-store API responses. | Check hosted S3/CloudFront delivery, asset rollback and real user feedback. Season changes and retired IDs were simulated. Test them against a staged policy. Repeat assistive technology and mobile checks in T08. |
-| T07 · AWS | Local SAM lint and build, simulated browser callbacks, Gateway claim tests and DynamoDB adapter. | Verify real sign-in and callback flow, hosted invitation navigation, stage isolation, permissions, CORS, throttles, redacted logs, costs, retention and rollback. Validate S3/CloudFront artwork delivery and hosting. With authorization, capture a sanitized authenticated request and conditional write on AWS. |
+| T07 · AWS | Static Next export, two private versioned S3 buckets, stage CloudFront routing, exact Cognito callbacks and CORS, scoped IAM, rate limits, redacted errors, retention, budget and rollback configuration. | Verify real sign-in and callback flow, hosted invitation navigation, stage isolation, permissions, CORS, throttles, redacted logs, costs, retention and rollback. Validate S3/CloudFront artwork delivery and hosting. With authorization, capture a sanitized authenticated request and conditional write on AWS. |
 | T08 · Release checks | Local production build, smoke harness, unit and integration suites and [Playwright specs](apps/web/e2e/). Previous UI audit folders are absent from this checkout. | Reproduce from a complete clean checkout. Run the full applicable test matrix, mobile and assistive technology checks, slow network and privacy audit. Record release-candidate CI and staging results, known limitations, rollback rehearsal and fallback recording. |
 | T09a · Optional wish media | Capability-gated image, voice and doodle UI with fixture tests. See [media handoff](docs/Nook-Dev-Pack/session/FRONTEND_WISH_MEDIA.md). | Live API supports text only. Agree on OpenAPI flags, limits and codecs. Implement private staging, validation, processing, one-time attachment claims, authorized release and cleanup. Keep disabled until TST22 and TST27 pass. |
 
@@ -42,6 +40,12 @@ The web app under `apps/web/src/` includes tree customization, guest composition
 - **Core release** depends on T06–T08. Track each applicable [TST01–27 case](docs/Nook-Dev-Pack/docs/13-tests.md) with environment, result and skipped checks. Review [trust boundaries](docs/Nook-Dev-Pack/docs/09-trust.md) and [operations](docs/Nook-Dev-Pack/docs/11-operations.md). Include abuse reporting before public rollout. Keep monitoring and rollback compatible with existing purchases and memberships.
 - **T09b–d are optional.** Implement role-scoped anonymous threads and mailbox with revocation after repair (remaining TST17 assertion), AppSync invalidations with polling recovery, and aggregate pre-draw resilience estimates independently. Repeat T08 for each enabled feature.
 - **T10 follows an accepted candidate.** Prepare the [demo](docs/Nook-Dev-Pack/docs/14-demo.md), mobile and desktop recordings, architecture and AWS evidence, license inventory, AI disclosure, support owner and runbook. Obtain authorization before provisioning paid resources, publishing, submitting or tearing down infrastructure.
+
+## CI history
+
+[Nook checks 50465512984](https://github.com/armaan-choudhary/nook/actions/runs/50465512984) passed on `65aefbc` in 2m33s, including setup, checks, build, Chromium installation, smoke and the static hosting rehearsal.
+
+T06 was committed at `d561479`. Runner pin `da98a7a` restored Ubuntu 24.04 compatibility with Python 3.12.11. [Nook checks 50462978076](https://github.com/armaan-choudhary/nook/actions/runs/50462978076) and [the follow-up at 3d3ead9](https://github.com/armaan-choudhary/nook/actions/runs/50463280795) passed. The T07 workflow adds the synthetic hosting rehearsal after smoke.
 
 ## Reproduce the local baseline
 
