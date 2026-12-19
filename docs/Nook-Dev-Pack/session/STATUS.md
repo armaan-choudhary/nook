@@ -4,17 +4,17 @@
 
 | Topic | Evidence or current state |
 | --- | --- |
-| Last session and operator | 2026-12-19 · Codex T06 |
-| Working directory, branch and HEAD | Nook workspace · main at 5726fb3 · preserve T06 working changes |
-| Remote, push, PR and CI | origin configured. Remote state, PR and CI unverified. No handoff push. |
+| Last session and operator | 2026-12-19 · Codex T07 |
+| Working directory, branch and HEAD | Nook workspace · main · T06 committed at d561479 · runner fix da98a7a |
+| Remote, push, PR and CI | Pushed runner pin to origin/main. [Nook checks 50462978076](https://github.com/armaan-choudhary/nook/actions/runs/50462978076) passed. |
 | Completed ticket IDs | Local backend T00–T05. Frontend slices for T00, T01, T02, T03, T05, T06, T08 (opt-in fixture adapter) |
-| Active ticket | T06 scene integration and resilience, with T07 hosted proof pending |
+| Active ticket | T07 hosted identity and artwork proof |
 | Earliest next proof | Verify staged artwork and identity, then repeat the local privacy checks in staging |
 | Current build and preview command | `make dev` for the local API and web app |
 | Local services and fixtures | make dev with SQLite and local bearer accounts. Opt-in in-memory frontend fixture adapter (`apps/web/src/fixtures/fixtureApiClient.ts`) |
 | Cloud stage and region | Unverified |
 | Asset batch / catalogue revision | Local pixel art and manifest present. Hosted release revision unverified. |
-| Latest user direction | Verify the checkout, continue from T06 and update the handoff after each milestone. |
+| Latest user direction | Fix CI, watch to completion and prepare T07 evidence. No deployment or paid provisioning without authorization. |
 | Open risk | Protect wish bodies, assignment data and private groups at every boundary |
 
 ## Append after each checkpoint
@@ -200,3 +200,13 @@ Avoid secrets, invite tokens, signed URLs, private messages and personal account
 - With Python 3.12.16, Node 22.23.1, npm 10.9.8 and Chrome 158 the final check passed 79 Python and 36 Vitest cases. The corrected Playwright suite passed 36/36 with three workers across mobile and desktop. Ran the fixture-disabled production web build after Playwright stopped. Existing image and unused-variable warnings remain. The fixture marker scan, independent comparison of all 31 built manifest digests against public PNGs and the expanded SQLite browser smoke passed. git diff --check passed.
 - TST19–21 have local coverage for membership and response ordering, reconnect, hidden tabs, Back after account change, clock jumps and scene replacement. The browser used synthetic accounts. The season switch used mocked bootstrap, and the missing bell used a browser route override. Locale/provider changes, real devices, assistive technology and user feedback remain open.
 - Next T07 owner should validate SAM and hosted identity, verify S3/CloudFront cache keys and rollback, and collect authorized AWS evidence. No current DynamoDB Local, SAM, hosted CI or staging run. No commit, push or deployment.
+
+### 2026-12-19 · CI runner recovery
+
+- Verified the clean checkout and remote main at 88a5552. Changed only `runs-on` in .github/workflows/check.yml to ubuntu-24.04, keeping Python 3.12.11. GitHub rejected HTTPS workflow updates with the CLI token. The existing SSH identity pushed da98a7a successfully.
+- Watched [Nook checks 50462978076](https://github.com/armaan-choudhary/nook/actions/runs/50462978076) through completion. Job 155706556842 passed in 1m49s. Python, Node, SAM setup, make setup, make check, make build, Playwright Chromium installation with dependencies and make smoke all succeeded. GitHub annotated the actions' Node 20 runtime deprecation and forced Node 24. No further failures. Updated HANDOFF.md.
+
+### 2026-12-19 · T07 local evidence
+
+- Ran `make infra SAM=/tmp/nook-sam-t07/bin/sam` with SAM CLI 1.175.0. Lint and packaging passed. Checked the built template, policy and all 31 scene digests. The Gateway claim test passed. The isolated production web build required network access for fonts. Ran apps/web/scripts/identity-smoke.mjs successfully in Chrome for two simulated authorization-code callbacks and authenticated reads.
+- See [T07 evidence](T07.md) for reproduction, scope and open checks. No cloud deployment or paid provisioning. Next verify an authorized stage with a synthetic user, collect redacted request and conditional-write results, and compare deployed artwork and cache behavior.
