@@ -1,0 +1,1143 @@
+"use client";
+
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { ArtAssetImage } from "@/art/fallbacks";
+import {
+  DEFAULT_SCENE_PROPS,
+  findAsset,
+  findLayoutForTree,
+  resolveArtLabel,
+  type AnchorPoint,
+  type SceneAsset,
+  type SceneManifest,
+  type ScenePropPlacement,
+} from "@/art/manifest";
+import { layers, slots, sprite, thumbnail, type Appearance, type Sprite } from "@/art/appearance";
+import { useSceneLook } from "./useSceneLook";
+import { Snowfall } from "@/components/Snowfall";
+import { PixelIcon } from "@/components/PixelUI";
+import { getMessages } from "@/i18n/messages";
+import "./TreeScene.css";
+
+export const ORNAMENTS_PER_TREE = 10;
+
+export interface ForestPlacement {
+  centerRatio: number;
+  scale: number;
+  yOffsetRatio: number;
+  zIndex: number;
+  depthTint?: boolean;
+}
+
+/**
+ * Depth-layered clearing layout: the active tree stays full-size dead-center
+ * while sibling trees step back smaller into the winter horizon.
+ */
+function getGroveSlotPlacement(
+  treeIndex: number,
+  activeIndex: number,
+  total: number,
+  portrait: boolean
+): ForestPlacement {
+  if (total <= 1 || treeIndex === activeIndex) {
+    return { centerRatio: 0.5, scale: 1, yOffsetRatio: 0, zIndex: 22 };
+  }
+  // Cyclic offset among the non-active trees so swapping feels symmetric and continuous.
+  const rel = (treeIndex - activeIndex + total) % total; // 1..total-1
+  const bgCount = total - 1;
+
+  if (bgCount === 1) {
+    // 2 trees: plant the background tree firmly on the snowy clearing floor just behind the hero & mailbox.
+    const onRight = treeIndex > activeIndex;
+    return {
+      centerRatio: portrait ? (onRight ? 0.84 : 0.16) : onRight ? 0.72 : 0.28,
+      scale: portrait ? 0.44 : 0.5,
+      yOffsetRatio: portrait ? -0.035 : -0.06,
+      zIndex: 5,
+      depthTint: true,
+    };
+  }
+
+  const slotIndex = rel - 1; // 0..bgCount-1
+  if (bgCount === 2) {
+    const isRight = slotIndex === 0;
+    return {
+      centerRatio: portrait ? (isRight ? 0.84 : 0.16) : isRight ? 0.72 : 0.28,
+      scale: portrait ? 0.42 : 0.48,
+      yOffsetRatio: portrait ? -0.035 : -0.06,
+      zIndex: 5,
+      depthTint: true,
+    };
+  }
+
+  // 4+ trees: symmetric fanned horizon planted on the snow clearing behind foreground props.
+  const slotsDesktop: ForestPlacement[] = [
+    { centerRatio: 0.72, scale: 0.5, yOffsetRatio: -0.055, zIndex: 5, depthTint: true },
+    { centerRatio: 0.28, scale: 0.5, yOffsetRatio: -0.055, zIndex: 5, depthTint: true },
+    { centerRatio: 0.62, scale: 0.4, yOffsetRatio: -0.085, zIndex: 4, depthTint: true },
+    { centerRatio: 0.38, scale: 0.4, yOffsetRatio: -0.085, zIndex: 4, depthTint: true },
+  ];
+  const slotsMobile: ForestPlacement[] = [
+    { centerRatio: 0.85, scale: 0.4, yOffsetRatio: -0.03, zIndex: 5, depthTint: true },
+    { centerRatio: 0.15, scale: 0.4, yOffsetRatio: -0.03, zIndex: 5, depthTint: true },
+    { centerRatio: 0.72, scale: 0.32, yOffsetRatio: -0.055, zIndex: 4, depthTint: true },
+    { centerRatio: 0.28, scale: 0.32, yOffsetRatio: -0.055, zIndex: 4, depthTint: true },
+  ];
+  const pool = portrait ? slotsMobile : slotsDesktop;
+  const base = pool[slotIndex % pool.length]!;
+  return base;
+}
+
+export function groupOrnamentsIntoTrees(
+  ornaments: SceneOrnamentItem[],
+  perTree: number = ORNAMENTS_PER_TREE
+): SceneOrnamentItem[][] {
+  if (ornaments.length === 0) return [[]];
+  const groups: SceneOrnamentItem[][] = [];
+  for (let i = 0; i < ornaments.length; i += perTree) {
+    groups.push(ornaments.slice(i, i + perTree));
+  }
+  return groups;
+}
+
+export type OrnamentBadge = "sealed" | "revealable" | "opened";
+
+export interface SceneOrnamentItem {
+  id: string;
+  styleId: string;
+  placementKey: string;
+  label: string;
+  badge?: OrnamentBadge;
+}
+
+export interface SceneGiftItem {
+  id: string;
+  styleId: string;
+  name: string;
+  statusLabel?: string;
+  needsReview?: boolean;
+  isOpen?: boolean;
+}
+
+export interface TreeSceneProps {
+  appearance?: Appearance;
+  editing?: boolean;
+  manifest: SceneManifest;
+  treeStyleId: string;
+  ornaments: SceneOrnamentItem[];
+  gifts?: SceneGiftItem[];
+  isGuestView: boolean;
+  drawerOpen?: boolean;
+  snowEnabled?: boolean;
+  sky?: string;
+  flurry?: boolean;
+  lightsEnabled?: boolean;
+  selectedOrnamentId?: string | null;
+  arrivingOrnamentId?: string | null;
+  highlightedOrnamentId?: string | null;
+  emptyPrompt?: string | null;
+  revealLabel?: string;
+  onSelectOrnament: (id: string) => void;
+  onSelectGift?: (id: string) => void;
+  onOpenWishes?: () => void;
+  onPropInteract?: (kind?: "mailbox" | "topper" | "cat" | "gift") => void;
+}
+
+interface PlacedOrnament {
+  item: SceneOrnamentItem;
+  anchor: AnchorPoint;
+  asset: SceneAsset;
+}
+
+interface OverflowOrnament {
+  item: SceneOrnamentItem;
+  asset: SceneAsset;
+}
+
+const GIFT_SLOTS = [
+  { id: "gift-a", x: 228, y: 262, size: 49, mobileX: 82, mobileY: 468, mobileSize: 60 },
+  { id: "gift-b", x: 282, y: 270, size: 46, mobileX: 142, mobileY: 476, mobileSize: 56 },
+  { id: "gift-c", x: 350, y: 270, size: 46, mobileX: 202, mobileY: 476, mobileSize: 56 },
+  { id: "gift-d", x: 402, y: 262, size: 49, mobileX: 262, mobileY: 468, mobileSize: 60 },
+] as const;
+
+const DECOR_PARCELS = [
+  { id: "parcel-kraft", assetId: "gift.kraft", x: 264, y: 275, size: 35, mobileX: 0.23, mobileYOffset: 6, mobileSize: 34, depth: 26 },
+  { id: "parcel-pine", assetId: "gift.pine", x: 340, y: 279, size: 32, mobileX: 0.45, mobileYOffset: 8, mobileSize: 32, depth: 25 },
+] as const;
+
+const TWINKLE_STARS = [
+  { left: "9%", top: "14%", size: 2, delay: "0s", dur: "4.2s" },
+  { left: "17%", top: "24%", size: 3, delay: "-1.1s", dur: "5.4s" },
+  { left: "27%", top: "9%", size: 2, delay: "-2.4s", dur: "3.9s" },
+  { left: "34%", top: "19%", size: 2, delay: "-0.7s", dur: "6.1s" },
+  { left: "43%", top: "6%", size: 3, delay: "-3.1s", dur: "4.8s" },
+  { left: "58%", top: "11%", size: 2, delay: "-1.6s", dur: "5.2s" },
+  { left: "66%", top: "22%", size: 3, delay: "-0.3s", dur: "4.4s" },
+  { left: "73%", top: "8%", size: 2, delay: "-2.8s", dur: "6.4s" },
+  { left: "81%", top: "17%", size: 2, delay: "-1.9s", dur: "3.7s" },
+  { left: "89%", top: "13%", size: 3, delay: "-0.9s", dur: "5.7s" },
+] as const;
+
+interface SceneMetrics {
+  viewportWidth: number;
+  viewportHeight: number;
+  dpr: number;
+  portrait: boolean;
+  frameLeft: number;
+  frameTop: number;
+  frameWidth: number;
+  frameHeight: number;
+  scale: number;
+  treeLeft: number;
+  treeTop: number;
+  treeSize: number;
+  backdropLeft: number;
+  backdropTop: number;
+  backdropWidth: number;
+  backdropHeight: number;
+}
+
+function snapToPhysicalPixel(value: number, dpr: number): number {
+  return Math.round(value * dpr) / dpr;
+}
+
+function anchored(asset: Sprite, x: number, y: number, scale: number, dpr: number): CSSProperties {
+  const width = snapToPhysicalPixel(asset.sceneSize * scale, dpr);
+  return {
+    width, height: width,
+    left: snapToPhysicalPixel(x - width * asset.anchor[0]! / asset.size[0]!, dpr),
+    top: snapToPhysicalPixel(y - width * asset.anchor[1]! / asset.size[1]!, dpr),
+  };
+}
+
+function measureScene(editing: boolean): SceneMetrics {
+  const sheet = editing && window.innerWidth <= 767;
+  const viewportWidth = window.innerWidth;
+  const viewportHeight = window.innerHeight * (sheet ? 0.5 : 1);
+  const dpr = window.devicePixelRatio || 1;
+  const portrait = editing ? sheet && viewportWidth < viewportHeight * 1.4 : viewportWidth / viewportHeight <= 0.9;
+
+  const frameWidth = snapToPhysicalPixel(
+    portrait ? viewportWidth : Math.min(viewportWidth, viewportHeight * (16 / 9)),
+    dpr
+  );
+  const frameHeight = snapToPhysicalPixel(
+    portrait ? viewportHeight : frameWidth * (9 / 16),
+    dpr
+  );
+  const frameLeft = snapToPhysicalPixel((viewportWidth - frameWidth) / 2, dpr);
+  const frameTop = snapToPhysicalPixel((viewportHeight - frameHeight) / 2, dpr);
+  const scale = frameWidth / 640;
+  const treeSize = snapToPhysicalPixel(
+    portrait
+      ? Math.min(
+        viewportWidth * (editing || viewportHeight < 680 ? 0.87 : 0.94),
+        viewportHeight * (editing ? 0.75 : viewportHeight < 680 ? 0.43 : 0.48)
+      )
+      : 256 * scale,
+    dpr
+  );
+  const treeLeft = snapToPhysicalPixel(
+    portrait ? (viewportWidth - treeSize) / 2 : 192 * scale,
+    dpr
+  );
+  const treeTop = snapToPhysicalPixel(
+    portrait ? (editing ? viewportHeight * 0.085 : Math.max(134, viewportHeight * 0.21)) : 61 * scale,
+    dpr
+  );
+
+  const backdropScale = Math.max(window.innerWidth / 640, window.innerHeight / 360);
+  const backdropWidth = snapToPhysicalPixel(640 * backdropScale, dpr);
+  const backdropHeight = snapToPhysicalPixel(360 * backdropScale, dpr);
+
+  return {
+    viewportWidth,
+    viewportHeight,
+    dpr,
+    portrait,
+    frameLeft,
+    frameTop,
+    frameWidth,
+    frameHeight,
+    scale,
+    treeLeft,
+    treeTop,
+    treeSize,
+    backdropLeft: snapToPhysicalPixel((window.innerWidth - backdropWidth) / 2, dpr),
+    backdropTop: snapToPhysicalPixel((window.innerHeight - backdropHeight) / 2, dpr),
+    backdropWidth,
+    backdropHeight,
+  };
+}
+
+function resolveAsset(
+  manifest: SceneManifest,
+  kind: SceneAsset["kind"],
+  styleId: string
+): SceneAsset | undefined {
+  const key = styleId.includes(".") ? styleId : `${kind}.${styleId}`;
+  return findAsset(manifest, key) ?? manifest.assets.find((asset) => asset.kind === kind);
+}
+
+function assignOrnaments(
+  ornaments: SceneOrnamentItem[],
+  anchors: AnchorPoint[],
+  manifest: SceneManifest
+): { placed: PlacedOrnament[]; overflow: OverflowOrnament[] } {
+  const byKey = new Map(anchors.map((anchor) => [anchor.id, anchor]));
+  const occupied = new Set<string>();
+  const placed: PlacedOrnament[] = [];
+  const pending: Array<{ item: SceneOrnamentItem; asset: SceneAsset }> = [];
+
+  for (const item of ornaments) {
+    const asset = resolveAsset(manifest, "ornament", item.styleId);
+    if (!asset) continue;
+    const anchor = byKey.get(item.placementKey);
+    if (anchor && !occupied.has(anchor.id)) {
+      occupied.add(anchor.id);
+      placed.push({ item, anchor, asset });
+    } else {
+      pending.push({ item, asset });
+    }
+  }
+
+  const open = anchors.filter((anchor) => !occupied.has(anchor.id));
+  const overflow: OverflowOrnament[] = [];
+  pending.forEach(({ item, asset }, index) => {
+    const anchor = open[index];
+    if (anchor) {
+      occupied.add(anchor.id);
+      placed.push({ item, anchor, asset });
+    } else {
+      overflow.push({ item, asset });
+    }
+  });
+
+  return { placed, overflow };
+}
+
+function labelForBadge(badge: OrnamentBadge | undefined): string {
+  const messages = getMessages();
+  switch (badge) {
+    case "sealed":
+      return messages.wish.sealedBadge;
+    case "revealable":
+      return messages.wish.revealableBadge;
+    case "opened":
+      return messages.wish.openedBadge;
+    default:
+      return "";
+  }
+}
+
+function propPositionStyle(
+  prop: ScenePropPlacement,
+  metrics: SceneMetrics | null
+): CSSProperties {
+  if (metrics) {
+    const x = metrics.portrait
+      ? (prop.mobileX / 390) * metrics.frameWidth
+      : prop.x * metrics.scale;
+    const y = metrics.portrait
+      ? (prop.mobileY / 844) * metrics.frameHeight
+      : prop.y * metrics.scale;
+    const size = metrics.portrait
+      ? Math.min((prop.mobileSize / 390) * metrics.frameWidth, metrics.frameHeight * 0.08)
+      : prop.size * metrics.scale;
+    return {
+      left: `${snapToPhysicalPixel(x, metrics.dpr)}px`,
+      top: `${snapToPhysicalPixel(y, metrics.dpr)}px`,
+      width: `${snapToPhysicalPixel(size, metrics.dpr)}px`,
+      zIndex: prop.depth,
+    };
+  }
+  return {
+    left: `${(prop.x / 640) * 100}%`,
+    top: `${(prop.y / 360) * 100}%`,
+    width: `${(prop.size / 640) * 100}%`,
+    zIndex: prop.depth,
+    "--mobile-x": `${(prop.mobileX / 390) * 100}%`,
+    "--mobile-y": `${(prop.mobileY / 844) * 100}%`,
+    "--mobile-size": `${(prop.mobileSize / 390) * 100}vw`,
+  } as CSSProperties;
+}
+
+function giftPositionStyle(index: number, metrics: SceneMetrics | null): CSSProperties {
+  const slot = GIFT_SLOTS[index % GIFT_SLOTS.length]!;
+  if (metrics) {
+    const x = metrics.portrait
+      ? (slot.mobileX / 390) * metrics.frameWidth
+      : slot.x * metrics.scale;
+    const y = metrics.portrait
+      ? (slot.mobileY / 844) * metrics.frameHeight
+      : slot.y * metrics.scale;
+    const size = metrics.portrait
+      ? Math.min((slot.mobileSize / 390) * metrics.frameWidth, metrics.frameHeight * 0.08)
+      : slot.size * metrics.scale;
+    return {
+      left: `${snapToPhysicalPixel(x, metrics.dpr)}px`,
+      top: `${snapToPhysicalPixel(y, metrics.dpr)}px`,
+      width: `${snapToPhysicalPixel(size, metrics.dpr)}px`,
+    };
+  }
+  return {
+    left: `${(slot.x / 640) * 100}%`,
+    top: `${(slot.y / 360) * 100}%`,
+    width: `${(slot.size / 640) * 100}%`,
+    "--mobile-x": `${(slot.mobileX / 390) * 100}%`,
+    "--mobile-y": `${(slot.mobileY / 844) * 100}%`,
+    "--mobile-size": `${(slot.mobileSize / 390) * 100}vw`,
+  } as CSSProperties;
+}
+
+export function TreeScene({
+  appearance,
+  editing = false,
+  manifest,
+  treeStyleId,
+  ornaments,
+  gifts = [],
+  isGuestView,
+  drawerOpen = false,
+  snowEnabled = true,
+  sky = "Dusk",
+  flurry = false,
+  lightsEnabled = true,
+  selectedOrnamentId,
+  arrivingOrnamentId,
+  highlightedOrnamentId,
+  emptyPrompt,
+  revealLabel,
+  onSelectOrnament,
+  onSelectGift,
+  onOpenWishes,
+  onPropInteract,
+}: TreeSceneProps): React.ReactElement {
+  const messages = getMessages();
+  const layout = findLayoutForTree(manifest, treeStyleId);
+  const look = useSceneLook(appearance);
+  const customTree = sprite(look.tree);
+  const customTopper = sprite(look.topper);
+  const pet = sprite(look.pet);
+  const [named, setNamed] = useState(false);
+  const [catAwake, setCatAwake] = useState(false);
+  const [topperSpark, setTopperSpark] = useState(0);
+  const [metrics, setMetrics] = useState<SceneMetrics | null>(null);
+
+  useLayoutEffect(() => {
+    const update = () => setMetrics(measureScene(editing));
+    update();
+    window.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("resize", update);
+    };
+  }, [editing]);
+
+  const background = findAsset(manifest, "environment.winterDusk");
+  const lit = lightsEnabled && look.lights !== "off";
+  const legacy = lit && look.lights === "original" && !customTree;
+  const palette = look.lights === "original" ? "candlelight" : look.lights;
+  const treeAsset = findAsset(
+    manifest,
+    legacy ? "tree.spruce-lit" : "tree.spruce"
+  ) ?? resolveAsset(manifest, "tree", treeStyleId);
+  const topper = findAsset(manifest, "topper.star");
+
+  const treeAnchors = useMemo(
+    () => (layout?.anchors ?? []).slice(0, ORNAMENTS_PER_TREE),
+    [layout?.anchors]
+  );
+
+  const treeGroups = useMemo(
+    () => groupOrnamentsIntoTrees(ornaments, ORNAMENTS_PER_TREE),
+    [ornaments]
+  );
+
+  const assignedTrees = useMemo(
+    () => treeGroups.map((group) => assignOrnaments(group, treeAnchors, manifest)),
+    [manifest, treeAnchors, treeGroups]
+  );
+
+  const placed = assignedTrees[0]?.placed ?? [];
+  const overflow = useMemo(
+    () => assignedTrees.flatMap((group) => group.overflow),
+    [assignedTrees]
+  );
+  const treeCount = assignedTrees.length;
+  const hasGrove = treeCount > 1;
+  const isPortraitScene = Boolean(metrics?.portrait);
+  const [activeTreeIndex, setActiveTreeIndex] = useState(0);
+  const [groveTransitionsReady, setGroveTransitionsReady] = useState(false);
+  const swipeStartXRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!metrics) return;
+    const frame = window.requestAnimationFrame(() => setGroveTransitionsReady(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [metrics]);
+
+  const focusTree = useCallback(
+    (index: number) => {
+      const wrapped = ((index % treeCount) + treeCount) % treeCount;
+      setActiveTreeIndex(wrapped);
+    },
+    [treeCount]
+  );
+
+  useEffect(() => {
+    if (activeTreeIndex >= treeCount) {
+      setActiveTreeIndex(Math.max(0, treeCount - 1));
+    }
+  }, [activeTreeIndex, treeCount]);
+
+  const lastAutoPanTargetRef = useRef<string | null>(null);
+
+  // Auto-focus once when a new ornament arrives or is highlighted, without fighting manual switching.
+  useEffect(() => {
+    const targetId = arrivingOrnamentId ?? highlightedOrnamentId ?? null;
+    if (!targetId || !hasGrove) {
+      lastAutoPanTargetRef.current = null;
+      return;
+    }
+    if (lastAutoPanTargetRef.current === targetId) return;
+    const foundIndex = treeGroups.findIndex((group) => group.some((item) => item.id === targetId));
+    if (foundIndex >= 0) {
+      lastAutoPanTargetRef.current = targetId;
+      focusTree(foundIndex);
+    }
+  }, [arrivingOrnamentId, focusTree, hasGrove, highlightedOrnamentId, treeGroups]);
+
+  const handleStagePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!hasGrove) return;
+      if ((event.target as HTMLElement).closest("button")) return;
+      swipeStartXRef.current = event.clientX;
+    },
+    [hasGrove]
+  );
+
+  const handleStagePointerUp = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!hasGrove || swipeStartXRef.current === null) return;
+      const dx = event.clientX - swipeStartXRef.current;
+      swipeStartXRef.current = null;
+      if (Math.abs(dx) >= 48) {
+        focusTree(activeTreeIndex + (dx < 0 ? 1 : -1));
+      }
+    },
+    [activeTreeIndex, focusTree, hasGrove]
+  );
+
+  const giftAssets = useMemo(() => {
+    const used = new Set<string>();
+    return [...gifts]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .flatMap((item) => {
+        let asset = resolveAsset(manifest, "gift", item.styleId);
+        if (item.isOpen && findAsset(manifest, "gift.cranberry-open")) {
+          asset = findAsset(manifest, "gift.cranberry-open");
+        }
+        if (asset && used.has(asset.id)) {
+          const alternates = manifest.assets.filter((candidate) => candidate.kind === "gift" && !candidate.id.endsWith("-open"));
+          asset = alternates.find((candidate) => !used.has(candidate.id)) ?? asset;
+        }
+        if (!asset) return [];
+        used.add(asset.id);
+        return [{ item, asset }];
+      });
+  }, [gifts, manifest]);
+
+  const visibleGifts = isGuestView ? [] : giftAssets;
+  const density = ornaments.length <= 5 ? "sparse" : ornaments.length >= 12 ? "dense" : "normal";
+  const propImage = (prop: ScenePropPlacement, assetId = prop.assetId) => {
+    const asset = findAsset(manifest, assetId);
+    if (!asset) return null;
+    return (
+      <ArtAssetImage
+        asset={asset}
+        basePath={manifest.basePath}
+        alt={resolveArtLabel(asset.labelKey, messages)}
+        decorative
+        className="nook-world-prop__image"
+      />
+    );
+  };
+
+  const snowLine = metrics ? metrics.backdropTop + metrics.backdropHeight * 0.725 : 0;
+  const maxSafeGround = metrics ? metrics.frameHeight - (metrics.frameWidth <= 360 ? 156 : 148) : 0;
+  const portraitGround = metrics && isPortraitScene && !editing
+    ? Math.max(snowLine, Math.min(metrics.backdropTop + metrics.backdropHeight * 0.765, maxSafeGround))
+    : 0;
+  const ground = metrics
+    ? isPortraitScene && !editing
+      ? portraitGround
+      : metrics.treeTop + metrics.treeSize * 0.97
+    : 0;
+  const unit = metrics ? Math.min(metrics.frameWidth / 390, metrics.frameHeight / 400) : 1;
+  const compactBottomClearance = Boolean(metrics && metrics.frameWidth <= 360);
+  function position(prop: ScenePropPlacement) {
+    const base = propPositionStyle(prop, metrics);
+    if (!metrics || !isPortraitScene) return base;
+    const { frameWidth: w, dpr } = metrics;
+    if (prop.id === "moon") {
+      const moonSize = snapToPhysicalPixel(Math.min(54, Math.max(36, 44 * unit)), dpr);
+      const treeTopY = ground - metrics.treeSize * 0.97;
+      const moonTop = editing
+        ? Math.max(10, treeTopY - moonSize * 0.15)
+        : Math.max(122, Math.min(treeTopY - moonSize * 0.35, Math.max(122, treeTopY - moonSize * 0.9)));
+      return {
+        ...base,
+        width: moonSize,
+        left: snapToPhysicalPixel(w * 0.08, dpr),
+        top: snapToPhysicalPixel(moonTop, dpr),
+      };
+    }
+    const hollyBottom = compactBottomClearance ? 20 : 32;
+    const points: Record<string, [number, number, number]> = editing
+      ? {
+        mailbox: [0.1, 0, 64],
+        lantern: [0.9, 0, 54],
+        "fence-left": [0.26, 56, 58],
+        "fence-right": [0.74, 56, 58],
+        cardinal: [0.76, 12, 22],
+        cat: [0.57, 53, 52],
+        "holly-left": [0.08, 56, 48],
+        "holly-right": [0.92, 56, 48],
+      }
+      : {
+        mailbox: [0.1, 4, 52],
+        "fence-left": [0.24, -6, 46],
+        lantern: [0.76, 16, 50],
+        "fence-right": [0.89, -6, 46],
+        cardinal: [0.9, -39, 18],
+        cat: [0.63, 20, 50],
+        "holly-left": [0.09, hollyBottom + 16, 52],
+        "holly-right": [0.91, hollyBottom + 14, 52],
+      };
+    const point = points[prop.id];
+    if (!point) return base;
+    const [x, bottomOffset, size] = point;
+    const pxSize = snapToPhysicalPixel(size * unit, dpr);
+    return {
+      ...base,
+      width: pxSize,
+      left: snapToPhysicalPixel(x * w - pxSize / 2, dpr),
+      top: snapToPhysicalPixel(ground + bottomOffset * unit - pxSize, dpr),
+    };
+  }
+  const worldStyle: CSSProperties = metrics
+    ? {
+      left: `${metrics.frameLeft}px`,
+      top: `${metrics.frameTop}px`,
+      width: `${metrics.frameWidth}px`,
+      height: `${metrics.frameHeight}px`,
+      transform: "none",
+    }
+    : {};
+  const backdropStyle: CSSProperties = metrics
+    ? {
+      left: `${metrics.backdropLeft}px`,
+      top: `${metrics.backdropTop}px`,
+      width: `${metrics.backdropWidth}px`,
+      height: `${metrics.backdropHeight}px`,
+    }
+    : {};
+  const treeStyle: CSSProperties = metrics
+    ? {
+      left: `${metrics.treeLeft}px`,
+      top: `${snapToPhysicalPixel(ground - metrics.treeSize * 0.97, metrics.dpr)}px`,
+      width: `${metrics.treeSize}px`,
+    }
+    : {};
+
+  const moonProp = DEFAULT_SCENE_PROPS.find((prop) => prop.id === "moon");
+  const groundProps = DEFAULT_SCENE_PROPS.filter((prop) => prop.id !== "moon");
+
+  const renderTreeUnit = (
+    treeIndex: number,
+    treeData: { placed: PlacedOrnament[]; overflow: OverflowOrnament[] },
+    groupCount: number
+  ) => {
+    const isActive = !hasGrove || treeIndex === activeTreeIndex;
+    const placement = getGroveSlotPlacement(treeIndex, activeTreeIndex, treeCount, isPortraitScene);
+    const unitSize = metrics
+      ? snapToPhysicalPixel(metrics.treeSize * placement.scale, metrics.dpr)
+      : 256;
+    const unitDensity =
+      groupCount <= 5 ? "sparse" : groupCount >= 12 ? "dense" : "normal";
+    const unitStyle: CSSProperties = metrics
+      ? {
+        left: `${snapToPhysicalPixel(metrics.frameWidth * placement.centerRatio - unitSize / 2, metrics.dpr)}px`,
+        top: `${snapToPhysicalPixel(ground - unitSize * 0.97 + metrics.frameHeight * placement.yOffsetRatio, metrics.dpr)}px`,
+        width: `${unitSize}px`,
+        zIndex: placement.zIndex,
+      }
+      : treeStyle;
+
+    return (
+      <div
+        key={`grove-tree-${treeIndex}`}
+        className={`nook-scene-tree-anchor${!isActive ? " nook-scene-tree-anchor--back" : ""}${hasGrove && isActive ? " is-active-tree" : ""}${groveTransitionsReady ? " is-animatable" : ""}`}
+        style={unitStyle}
+        data-tree-index={treeIndex}
+        data-tree-active={isActive ? "true" : "false"}
+      >
+        {lit && isActive && <span className="nook-tree-aura" aria-hidden="true" />}
+        {lit && isActive && <span className="nook-tree-light-pool" aria-hidden="true" />}
+        <span className="nook-tree-contact-shadow" aria-hidden="true" />
+        {customTree ? <img className="nook-scene-tree-img" src={thumbnail(look.tree)} alt="" /> : treeAsset ? (
+          <ArtAssetImage
+            asset={treeAsset}
+            basePath={manifest.basePath}
+            alt={resolveArtLabel(treeAsset.labelKey, messages)}
+            className="nook-scene-tree-img"
+            decorative
+          />
+        ) : null}
+
+        {lit && !legacy && <img className="nook-scene-tree-img" src={thumbnail(palette)} alt="" />}
+        {topper && look.topper !== "none" ? (
+          <button
+            type="button"
+            className="nook-scene-topper"
+            tabIndex={isActive ? 0 : -1}
+            style={hasGrove && !customTopper
+              ? {
+                left: `${(0.505 - 0.137 / 2) * 100}%`,
+                top: `${(0.025 - 0.137 / 2) * 100}%`,
+                width: `${0.137 * 100}%`,
+              }
+              : metrics && customTopper ? anchored(customTopper,
+                unitSize / 2, unitSize * 10 / 256, unitSize / 256, metrics.dpr)
+                : metrics ? {
+                  left: `${snapToPhysicalPixel(unitSize * 0.505 - unitSize * 0.137 / 2, metrics.dpr)}px`,
+                  top: `${snapToPhysicalPixel(unitSize * 0.025 - unitSize * 0.137 / 2, metrics.dpr)}px`,
+                  width: `${snapToPhysicalPixel(unitSize * 0.137, metrics.dpr)}px`,
+                } : undefined}
+            aria-label={customTopper?.label ?? messages.art.topperStar}
+            aria-hidden={!isActive || undefined}
+            onClick={() => {
+              onPropInteract?.("topper");
+              setTopperSpark((value) => value + 1);
+            }}
+          >
+            {customTopper ? <img src={thumbnail(look.topper)} alt="" /> : propImage({ id: "topper", assetId: "topper.star", x: 0, y: 0, size: 0, mobileX: 0, mobileY: 0, mobileSize: 0, depth: 0 })}
+            <span className="nook-topper-halo" aria-hidden="true" />
+            {topperSpark > 0 && <span key={topperSpark} className="nook-topper-pixel-spark" aria-hidden="true" />}
+          </button>
+        ) : null}
+
+        <div className="nook-scene-layer-items" data-density={unitDensity} aria-hidden={!isActive || undefined}>
+          {isActive && !editing && treeData.placed.length === 0 && (treeAnchors.slice(0, 5)).map((anchor, index) => (
+            <span
+              key={anchor.id}
+              className="nook-empty-hook-dot"
+              aria-hidden="true"
+              style={{
+                left: `${anchor.u * 100}%`,
+                top: `${anchor.v * 100}%`,
+                animationDelay: `${index * -0.65}s`,
+              }}
+            />
+          ))}
+          {treeData.placed.map(({ item, anchor, asset }) => {
+            const isSelected = selectedOrnamentId === item.id;
+            const isHighlighted = highlightedOrnamentId === item.id;
+            const badgeLabel = isGuestView ? "" : labelForBadge(item.badge);
+            const title = item.badge === "sealed" && revealLabel
+              ? `${messages.wish.sealedBadge} ${revealLabel}`
+              : badgeLabel;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`nook-scene-ornament${isHighlighted ? " is-highlighted" : ""}`}
+                data-arriving={item.id === arrivingOrnamentId || undefined}
+                data-state={isGuestView ? "guest" : item.badge ?? "sealed"}
+                tabIndex={isActive ? 0 : -1}
+                style={hasGrove ? (() => {
+                  const sparse = unitDensity === "sparse";
+                  const logicalSpriteSize = sparse ? 36 : unitDensity === "dense" ? 26 : 30;
+                  const targetPct = (46 / 256) * 100;
+                  const spritePct = (logicalSpriteSize / 46) * 100;
+                  return {
+                    left: `${anchor.u * 100 - targetPct / 2}%`,
+                    top: `${anchor.v * 100 - targetPct * asset.pivot[1]}%`,
+                    width: `${targetPct}%`,
+                    height: `${targetPct}%`,
+                    "--sprite-size": `${spritePct}%`,
+                    "--sprite-left": `${(100 - spritePct) / 2}%`,
+                    "--sprite-top": `${asset.pivot[1] * (100 - spritePct)}%`,
+                  } as CSSProperties;
+                })() : metrics ? (() => {
+                  const treeScale = unitSize / 256;
+                  const sparse = unitDensity === "sparse";
+                  const logicalSpriteSize = sparse ? 36 : unitDensity === "dense" ? 26 : 30;
+                  const spriteSize = snapToPhysicalPixel(logicalSpriteSize * treeScale, metrics.dpr);
+                  const targetSize = Math.max(44, snapToPhysicalPixel(46 * treeScale, metrics.dpr));
+                  const anchorX = snapToPhysicalPixel(anchor.u * unitSize, metrics.dpr);
+                  const anchorY = snapToPhysicalPixel(anchor.v * unitSize, metrics.dpr);
+                  return {
+                    left: `${snapToPhysicalPixel(anchorX - targetSize / 2, metrics.dpr)}px`,
+                    top: `${snapToPhysicalPixel(anchorY - targetSize * asset.pivot[1], metrics.dpr)}px`,
+                    width: `${targetSize}px`,
+                    height: `${targetSize}px`,
+                    "--sprite-size": `${spriteSize}px`,
+                    "--sprite-left": `${snapToPhysicalPixel((targetSize - spriteSize) / 2, metrics.dpr)}px`,
+                    "--sprite-top": `${snapToPhysicalPixel(targetSize * asset.pivot[1] - spriteSize * asset.pivot[1], metrics.dpr)}px`,
+                  } as CSSProperties;
+                })() : { left: `${anchor.u * 100}%`, top: `${anchor.v * 100}%` }}
+                aria-label={`${item.label}, ${resolveArtLabel(asset.labelKey, messages)}${title ? `, ${title}` : ""}`}
+                aria-pressed={isSelected}
+                onClick={() => (isActive ? onSelectOrnament(item.id) : focusTree(treeIndex))}
+              >
+                {title && isActive && (
+                  <span className="nook-scene-hint" aria-hidden="true">
+                    <PixelIcon name={item.badge === "sealed" ? "locked" : "sparkle"} />
+                    <span>{item.label}</span>
+                    <span className="nook-scene-hint__sub">{title}</span>
+                  </span>
+                )}
+                {item.id === arrivingOrnamentId && (
+                  <span className="wish-sparks" aria-hidden="true">
+                    <PixelIcon name="sparkle" /><PixelIcon name="sparkle" /><PixelIcon name="sparkle" />
+                  </span>
+                )}
+                {!isGuestView && isActive && item.badge === "revealable" && (
+                  <>
+                    <span className="nook-ornament-ready-halo" aria-hidden="true" />
+                    <span className="nook-ready-sparks" aria-hidden="true">
+                      <span className="nook-ready-spark nook-ready-spark--1" />
+                      <span className="nook-ready-spark nook-ready-spark--2" />
+                      <span className="nook-ready-spark nook-ready-spark--3" />
+                    </span>
+                  </>
+                )}
+                <span className="nook-ornament-sprite">
+                  {asset.id === "ornament.cocoa" && isActive && (
+                    <span className="nook-cocoa-steam" aria-hidden="true">
+                      <span className="nook-cocoa-puff nook-cocoa-puff--1" />
+                      <span className="nook-cocoa-puff nook-cocoa-puff--2" />
+                    </span>
+                  )}
+                  <ArtAssetImage
+                    asset={asset}
+                    basePath={manifest.basePath}
+                    alt={resolveArtLabel(asset.labelKey, messages)}
+                    decorative
+                    className="nook-scene-ornament-img"
+                  />
+                </span>
+                {!isGuestView && isActive && item.badge === "revealable" && (
+                  <span className="nook-ornament-discovery-mark" aria-hidden="true"><PixelIcon name="sparkle" /></span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Click anywhere on a background tree to smoothly swap it to center stage */}
+        {!isActive && (
+          <button
+            type="button"
+            className="nook-grove-focus-hit"
+            aria-label={`View Tree ${treeIndex + 1}, ${groupCount} ${groupCount === 1 ? "wish" : "wishes"}`}
+            onClick={() => focusTree(treeIndex)}
+          />
+        )}
+
+        {hasGrove && (
+          <span className="nook-grove-tree-tag" aria-hidden="true">
+            Tree {treeIndex + 1} · {groupCount}/{ORNAMENTS_PER_TREE}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  const clearingContents = (
+    <>
+      {metrics && slots.map((slot, index) => {
+        const id = look.decor[slot];
+        const asset = id && sprite(id);
+        if (!asset) return null;
+        const [x, y] = layers.decor.anchors[slot];
+        const scale = metrics.portrait ? unit * 0.68 : metrics.scale * Math.min(1, 54 / asset.sceneSize);
+        const style = metrics.portrait
+          ? anchored(asset, [0.09, 0.25, 0.75, 0.91][index]! * metrics.frameWidth,
+            ground + 52 * unit, scale, metrics.dpr)
+          : anchored(asset, (x! + [-19, -10, 5, 19][index]!) * metrics.scale,
+            y! * metrics.scale, scale, metrics.dpr);
+        return <img key={slot} data-slot={slot} className="custom-decor" alt="" src={thumbnail(id)} style={style} />;
+      })}
+      {groundProps.map((prop) => {
+        if (look.decor.leftInner && prop.id === "fence-left") return null;
+        if (look.decor.rightInner && ["fence-right", "cardinal"].includes(prop.id)) return null;
+        if (look.decor.leftOuter && prop.id === "holly-left") return null;
+        if (look.decor.rightOuter && prop.id === "holly-right") return null;
+        if (prop.id === "cat") {
+          if (look.pet === "none") return null;
+          const petStyle = pet && metrics ? anchored(pet,
+            metrics.portrait ? metrics.frameWidth * 0.63 : (visibleGifts.length >= 3 ? 480 : layers.pets.bottomCenter[0]!) * metrics.scale,
+            metrics.portrait ? ground + (editing ? 54 : 14) * unit : layers.pets.bottomCenter[1]! * metrics.scale,
+            metrics.portrait ? unit * 0.84 : metrics.scale, metrics.dpr) : {};
+          const catAssetId = catAwake ? "prop.catSitting" : "prop.catSleeping";
+          const catAsset = findAsset(manifest, catAssetId);
+          if (!catAsset) return null;
+          return (
+            <button
+              key={prop.id}
+              type="button"
+              className="nook-world-prop nook-world-prop--cat"
+              style={{ ...position(prop), ...petStyle }}
+              aria-label={look.petName || (pet && "species" in pet ? pet.species : catAwake ? messages.art.awakeCat : messages.art.sleepingCat)}
+              aria-pressed={pet ? undefined : catAwake}
+              onFocus={() => setNamed(true)}
+              onBlur={() => setNamed(false)}
+              onClick={() => {
+                onPropInteract?.("cat");
+                setNamed(true);
+                setCatAwake(awake => !awake);
+              }}
+            >
+              <span className="nook-world-prop__contact-shadow" aria-hidden="true" />
+              {pet ? <img key={look.pet + catAwake} className="nook-world-prop__image custom-pet" src={thumbnail(look.pet)} alt="" /> : propImage(prop, catAssetId)}
+              {!pet && !catAwake && (
+                <span className="nook-cat-zs" aria-hidden="true">
+                  <span className="nook-cat-z nook-cat-z--1">z</span>
+                  <span className="nook-cat-z nook-cat-z--2">z</span>
+                </span>
+              )}
+              {named && look.petName && <span className="pet-name">{look.petName}</span>}
+            </button>
+          );
+        }
+
+        const asset = findAsset(manifest, prop.assetId);
+        if (!asset) return null;
+        const content = propImage(prop);
+        const propStyle = position(prop);
+        if (prop.action === "wishes" && !isGuestView && onOpenWishes) {
+          return (
+            <button
+              key={prop.id}
+              type="button"
+              className="nook-world-prop nook-world-prop--mailbox"
+              style={propStyle}
+              aria-label={messages.tree.listHeading}
+              onClick={() => {
+                onPropInteract?.("mailbox");
+                onOpenWishes();
+              }}
+            >
+              <span className="nook-world-prop__contact-shadow" aria-hidden="true" />
+              {content}
+              <span className="nook-scene-hint" aria-hidden="true">
+                <PixelIcon name="wish-sealed" />
+                <span>{messages.tree.listHeading}</span>
+              </span>
+            </button>
+          );
+        }
+
+        return (
+          <div
+            key={prop.id}
+            className={`nook-world-prop nook-world-prop--${prop.id}${prop.flipX ? " is-flipped" : ""}`}
+            style={propStyle}
+            aria-hidden="true"
+          >
+            {prop.id === "lantern" && (
+              <>
+                <span className="nook-lantern-snow-pool" />
+                <span className="nook-lantern-pixel-glow" />
+              </>
+            )}
+            {prop.id !== "cardinal" && (
+              <span className="nook-world-prop__contact-shadow" />
+            )}
+            {content}
+          </div>
+        );
+      })}
+
+      {assignedTrees.map((treeData, treeIndex) =>
+        renderTreeUnit(treeIndex, treeData, treeGroups[treeIndex]?.length ?? 0)
+      )}
+
+      {!isGuestView && visibleGifts.length <= 2 && DECOR_PARCELS.map((parcel) => {
+        const asset = findAsset(manifest, parcel.assetId);
+        if (!asset) return null;
+        const style: CSSProperties = isPortraitScene && metrics
+          ? {
+            width: Math.round(parcel.mobileSize * unit),
+            left: Math.round(metrics.frameWidth * parcel.mobileX - (parcel.mobileSize * unit) / 2),
+            top: Math.round(ground + parcel.mobileYOffset * unit - parcel.mobileSize * unit),
+            zIndex: parcel.depth,
+          }
+          : metrics
+            ? {
+              left: `${snapToPhysicalPixel(parcel.x * metrics.scale, metrics.dpr)}px`,
+              top: `${snapToPhysicalPixel(parcel.y * metrics.scale, metrics.dpr)}px`,
+              width: `${snapToPhysicalPixel(parcel.size * metrics.scale, metrics.dpr)}px`,
+              zIndex: parcel.depth,
+            }
+            : {
+              left: `${(parcel.x / 640) * 100}%`,
+              top: `${(parcel.y / 360) * 100}%`,
+              width: `${(parcel.size / 640) * 100}%`,
+              zIndex: parcel.depth,
+            };
+        return (
+          <div key={parcel.id} className="nook-decor-gift" style={style} aria-hidden="true">
+            <span className="nook-world-prop__contact-shadow" />
+            <ArtAssetImage
+              asset={asset}
+              basePath={manifest.basePath}
+              alt={resolveArtLabel(asset.labelKey, messages)}
+              decorative
+              className="nook-scene-gift-img"
+            />
+          </div>
+        );
+      })}
+
+      {visibleGifts.slice(0, GIFT_SLOTS.length).map(({ item, asset }, index) => (
+        <button
+          key={item.id}
+          type="button"
+          className="nook-scene-gift"
+          style={isPortraitScene && metrics ? {
+            width: Math.round(46 * unit),
+            left: Math.round(metrics.frameWidth * (editing ? [0.42, 0.58, 0.28, 0.72][index]! : [0.34, 0.66, 0.24, 0.76][index]!) - 23 * unit),
+            top: Math.round(ground + (editing ? 0 : 12) * unit - 46 * unit),
+          } : giftPositionStyle(index, metrics)}
+          aria-label={`${item.name}, ${resolveArtLabel(asset.labelKey, messages)}${item.statusLabel ? `, ${item.statusLabel}` : ""}`}
+          onClick={() => {
+            onPropInteract?.("gift");
+            onSelectGift?.(item.id);
+          }}
+        >
+          <span className="nook-world-prop__contact-shadow" aria-hidden="true" />
+          <ArtAssetImage
+            asset={asset}
+            basePath={manifest.basePath}
+            alt={resolveArtLabel(asset.labelKey, messages)}
+            decorative
+            className="nook-scene-gift-img"
+          />
+          <span className="nook-scene-hint" aria-hidden="true">
+            <span>{item.name}</span>
+            {item.statusLabel && <span className="nook-scene-hint__sub">{item.statusLabel}</span>}
+          </span>
+          {item.needsReview && <span className="nook-scene-gift-review" aria-hidden="true" />}
+        </button>
+      ))}
+    </>
+  );
+
+  return (
+    <div className="nook-scene-wrapper">
+      <div
+        className={`nook-scene-stage${drawerOpen ? " nook-scene-stage--drawer-open" : ""}`}
+        data-sky={sky}
+        role="region"
+        aria-label={messages.art.environmentTwilight}
+      >
+        {background ? (
+          <ArtAssetImage
+            asset={background}
+            basePath={manifest.basePath}
+            alt={resolveArtLabel(background.labelKey, messages)}
+            className="nook-scene-backdrop"
+            decorative
+            style={backdropStyle}
+          />
+        ) : null}
+        <Snowfall enabled={snowEnabled} flurry={flurry} />
+        <div className="nook-sky-twinkles" aria-hidden="true">
+          {TWINKLE_STARS.map((star, idx) => (
+            <span
+              key={idx}
+              className="nook-sky-twinkle"
+              style={{
+                left: star.left,
+                top: star.top,
+                width: `${star.size}px`,
+                height: `${star.size}px`,
+                animationDelay: star.delay,
+                animationDuration: star.dur,
+              }}
+            />
+          ))}
+          <span className="nook-shooting-star" />
+        </div>
+        <div className="nook-scene-vignette" aria-hidden="true" />
+        <div className="nook-snow-drifts" aria-hidden="true" />
+
+        <div
+          className="nook-scene-world"
+          aria-hidden="false"
+          style={worldStyle}
+          onPointerDown={handleStagePointerDown}
+          onPointerUp={handleStagePointerUp}
+        >
+          {moonProp && findAsset(manifest, moonProp.assetId) && (
+            <div
+              className="nook-world-prop nook-world-prop--moon"
+              style={position(moonProp)}
+              aria-hidden="true"
+            >
+              <span className="nook-moon-halo" />
+              {propImage(moonProp)}
+            </div>
+          )}
+
+          {clearingContents}
+
+          {!editing && !drawerOpen && !isGuestView && placed.length === 0 && emptyPrompt && (
+            <p className="nook-scene-empty-prompt">{emptyPrompt}</p>
+          )}
+        </div>
+      </div>
+
+      {(overflow.length > 0 || visibleGifts.length > GIFT_SLOTS.length) && (
+        <section className="nook-scene-overflow" aria-label={messages.tree.listHeading}>
+          {overflow.length > 0 && (
+            <div>
+              <h2 className="nook-scene-overflow-title">{messages.tree.listHeading} ({overflow.length})</h2>
+              <ul className="nook-scene-overflow-list">
+                {overflow.map(({ item, asset }) => (
+                  <li key={item.id}>
+                    <button type="button" className="nook-scene-overflow-btn" onClick={() => onSelectOrnament(item.id)}>
+                      <ArtAssetImage asset={asset} basePath={manifest.basePath} alt={resolveArtLabel(asset.labelKey, messages)} decorative className="nook-scene-overflow-thumb" />
+                      <span>{item.label}</span><span>{labelForBadge(item.badge)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {visibleGifts.length > GIFT_SLOTS.length && (
+            <div>
+              <h2 className="nook-scene-overflow-title">{messages.tree.giftsHeading}</h2>
+              <ul className="nook-scene-overflow-list">
+                {visibleGifts.slice(GIFT_SLOTS.length).map(({ item, asset }) => (
+                  <li key={item.id}>
+                    <button type="button" className="nook-scene-overflow-btn" onClick={() => onSelectGift?.(item.id)}>
+                      <ArtAssetImage asset={asset} basePath={manifest.basePath} alt={resolveArtLabel(asset.labelKey, messages)} decorative className="nook-scene-overflow-thumb" />
+                      <span>{item.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

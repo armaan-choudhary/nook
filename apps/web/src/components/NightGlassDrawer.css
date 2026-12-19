@@ -1,0 +1,322 @@
+.nook-drawer-scrim,
+.pixel-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-scrim);
+  background: var(--surface-scrim);
+  animation: pixel-fade-in 180ms ease-out both;
+}
+
+.nook-drawer-scrim.is-closing {
+  animation: pixel-fade-out 160ms ease-in both;
+  pointer-events: none;
+}
+
+.nook-drawer {
+  --drawer-frame: url("/art/nook-ui/double/panels/starlight-frame.png");
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  width: min(var(--drawer-width), calc(100vw - 32px));
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  padding: 0;
+  background: var(--surface-drawer);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-pixel);
+  color: var(--text-primary);
+  animation: pixel-drawer-in 200ms ease-out both;
+  isolation: isolate;
+}
+
+.nook-drawer.is-closing {
+  animation: pixel-drawer-out 160ms ease-in both;
+  pointer-events: none;
+}
+
+.nook-drawer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border: 26px solid transparent;
+  border-image: var(--drawer-frame) 26 fill / 26px / 0 stretch;
+}
+
+.nook-drawer:focus {
+  outline: none;
+}
+
+.nook-drawer.is-letter,
+.nook-drawer.is-exchange,
+.nook-drawer.is-frost {
+  --drawer-frame: url("/art/nook-ui/double/panels/starlight-frame.png");
+}
+
+.nook-drawer__header {
+  position: relative;
+  z-index: 1;
+  min-height: 82px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px 24px 12px;
+}
+
+.nook-drawer__title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.nook-drawer__title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.nook-drawer__title-icon .pixel-icon {
+  display: block;
+}
+
+.nook-drawer__title {
+  min-width: 0;
+  margin: 0;
+  color: var(--text-primary);
+  font: 400 17px/1.25 var(--font-display);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.nook-drawer__header-right {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.nook-drawer__body {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scrollbar-color: #7864a0 #211a43;
+}
+
+.nook-drawer__body::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 16px;
+  background: url("/art/nook-ui/runtime/trims/divider.png") center / auto 100% repeat-x;
+  image-rendering: pixelated;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.nook-drawer__body>* {
+  max-width: 100%;
+}
+
+.nook-drawer__body> :first-child {
+  margin-top: 16px;
+}
+
+.pixel-modal-backdrop {
+  z-index: var(--z-letter);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.pixel-modal {
+  position: relative;
+  width: min(420px, 100%);
+  max-height: min(88dvh, 760px);
+  overflow: auto;
+  padding: 30px;
+  border: 26px solid transparent;
+  border-image: url("/art/nook-ui/double/panels/starlight-frame.png") 26 fill / 26px / 0 stretch;
+  border-radius: 6px;
+  background-color: var(--surface-drawer);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-pixel);
+  animation: pixel-modal-in 170ms ease-out both;
+}
+
+@keyframes pixel-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pixel-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pixel-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pixel-drawer-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+
+@keyframes pixel-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 900px) {
+  .nook-drawer:not(.is-customize) {
+    width: min(370px, 48vw);
+  }
+}
+
+@media (max-width: 767px) {
+  .nook-drawer {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: min(100%, 540px);
+    height: min(58dvh, 620px);
+    min-height: min(360px, 44dvh);
+    max-width: none;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px);
+    border-radius: 0;
+    animation-name: pixel-sheet-in;
+  }
+
+  .nook-drawer.is-closing {
+    animation-name: pixel-sheet-out;
+  }
+
+  @keyframes pixel-sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes pixel-sheet-out {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    to {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+  }
+
+  .nook-drawer__header {
+    min-height: 76px;
+    padding: 22px 24px 10px;
+  }
+
+  .nook-drawer__title {
+    font-size: 15px;
+  }
+
+  .nook-drawer__body {
+    padding: 8px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .nook-drawer__body::before {
+    left: 24px;
+    right: 24px;
+  }
+
+  .pixel-modal {
+    padding: 26px 22px;
+  }
+}
+
+@media (max-width: 359px) {
+  .nook-drawer__header {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .nook-drawer__body {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .nook-drawer__body::before {
+    left: 20px;
+    right: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .nook-drawer-scrim,
+  .nook-drawer,
+  .pixel-modal-backdrop,
+  .pixel-modal {
+    animation: none;
+  }
+}

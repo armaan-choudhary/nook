@@ -1,0 +1,105 @@
+/* Nook • UI sprites. Keep this stylesheet beside compact, double and runtime. */
+.nook-icon, .nook-trim, .nook-surface, .nook-panel { image-rendering: pixelated; }
+.nook-icon { display: inline-block; vertical-align: middle; width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
+.nook-icon.is-compact { width: 24px; height: 24px; }
+.nook-panel, .nook-surface {
+  box-sizing: border-box;
+  background: none;
+  border: solid transparent;
+  border-image-repeat: stretch;
+  color: #fff9ee;
+}
+.nook-surface {
+  appearance: none; min-height: 44px; min-width: 44px;
+  padding: 0 6px; display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px; vertical-align: middle; font: inherit; font-weight: 700;
+}
+button.nook-surface:enabled { cursor: pointer; }
+button.nook-surface:enabled:hover { filter: brightness(1.09); }
+button.nook-surface:enabled:active { position: relative; top: 2px; }
+.nook-surface:focus-visible { outline: 3px solid #ffdb76; outline-offset: 3px; }
+.nook-panel { min-width: 128px; min-height: 104px; padding: 4px; overflow-wrap: anywhere; }
+
+.nook-surface.is-cranberry {
+  color: #fff9ee;
+  border-width: 10px 10px 10px 10px;
+  border-image-source: url("./double/surfaces/cranberry.png");
+  border-image-slice: 10 10 10 10 fill;
+}
+
+.nook-surface.is-midnight {
+  color: #fff9ee;
+  border-width: 10px 10px 10px 10px;
+  border-image-source: url("./double/surfaces/midnight.png");
+  border-image-slice: 10 10 10 10 fill;
+}
+
+.nook-surface.is-honey {
+  color: #2a1535;
+  border-width: 10px 10px 10px 10px;
+  border-image-source: url("./double/surfaces/honey.png");
+  border-image-slice: 10 10 10 10 fill;
+}
+
+.nook-surface.is-evergreen {
+  color: #fff9ee;
+  border-width: 10px 10px 10px 10px;
+  border-image-source: url("./double/surfaces/evergreen.png");
+  border-image-slice: 10 10 10 10 fill;
+}
+
+.nook-surface.is-vanilla {
+  color: #2a1535;
+  border-width: 10px 10px 10px 10px;
+  border-image-source: url("./double/surfaces/vanilla.png");
+  border-image-slice: 10 10 10 10 fill;
+}
+
+.nook-surface.is-plum {
+  color: #fff9ee;
+  border-width: 10px 10px 10px 10px;
+  border-image-source: url("./double/surfaces/plum.png");
+  border-image-slice: 10 10 10 10 fill;
+}
+
+.nook-surface.is-slate, button.nook-surface:disabled {
+  color: #110d24;
+  border-width: 10px 10px 10px 10px;
+  border-image-source: url("./double/surfaces/slate.png");
+  border-image-slice: 10 10 10 10 fill;
+}
+
+.nook-surface.is-input {
+  color: #fff9ee;
+  border-width: 10px 10px 10px 10px;
+  border-image-source: url("./double/surfaces/input.png");
+  border-image-slice: 10 10 10 10 fill;
+}
+
+.nook-panel.is-starlight {
+  color: #fff9ee;
+  border-width: 26px 26px 26px 26px;
+  border-image-source: url("./double/panels/starlight.png");
+  border-image-slice: 26 26 26 26 fill;
+}
+
+.nook-panel.is-letter {
+  color: #2a1535;
+  border-width: 42px 46px 42px 46px;
+  border-image-source: url("./double/panels/letter.png");
+  border-image-slice: 42 46 42 46 fill;
+}
+
+.nook-panel.is-exchange {
+  color: #fff9ee;
+  border-width: 42px 46px 42px 46px;
+  border-image-source: url("./double/panels/exchange.png");
+  border-image-slice: 42 46 42 46 fill;
+}
+
+.nook-panel.is-frost {
+  color: #fff9ee;
+  border-width: 30px 40px 30px 40px;
+  border-image-source: url("./double/panels/frost.png");
+  border-image-slice: 30 40 30 40 fill;
+}

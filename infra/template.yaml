@@ -1,0 +1,312 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  Stage:
+    Type: String
+    AllowedValues: [dev, demo, prod]
+  WebOrigin:
+    Type: String
+    AllowedPattern: 'https://[a-zA-Z0-9.-]+'
+Resources:
+  LinkKey:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      GenerateSecretString: {PasswordLength: 64, ExcludePunctuation: true}
+  Users:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+  Login:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub 'nook-${AWS::AccountId}-${AWS::Region}-${Stage}'
+      UserPoolId: !Ref Users
+  Browser:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref Users
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, profile, email]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs: [!Sub '${WebOrigin}/auth', !Sub '${WebOrigin}/exchange/join', !Sub '${WebOrigin}/']
+  State:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: PK, AttributeType: S}
+        - {AttributeName: SK, AttributeType: S}
+      KeySchema:
+        - {AttributeName: PK, KeyType: HASH}
+        - {AttributeName: SK, KeyType: RANGE}
+      TimeToLiveSpecification: {AttributeName: expiresAtEpoch, Enabled: true}
+      Tags:
+        - {Key: Stage, Value: !Ref Stage}
+  Http:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Auth:
+        Authorizers:
+          Cognito:
+            IdentitySource: '$request.header.Authorization'
+            JwtConfiguration:
+              issuer: !GetAtt Users.ProviderURL
+              audience: [!Ref Browser]
+      RouteSettings:
+        'POST /v1/visits/wishes':
+          ThrottlingBurstLimit: 40
+          ThrottlingRateLimit: 20
+      CorsConfiguration:
+        AllowOrigins: [!Ref WebOrigin]
+        AllowMethods: [GET, POST, PATCH, PUT, DELETE]
+        AllowHeaders: [Accept, Content-Type, Authorization, Idempotency-Key, If-Match]
+        ExposeHeaders: [Retry-After]
+  Api:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../services/
+      Handler: api.entry.handler
+      Runtime: python3.12
+      Timeout: 10
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query, dynamodb:ConditionCheckItem]
+              Resource: !GetAtt State.Arn
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Ref LinkKey
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref State
+          LINK_KEY_REF: !Ref LinkKey
+          AUTH_ISSUER: !GetAtt Users.ProviderURL
+          CLIENT_ID: !Ref Browser
+          STAGE: !Ref Stage
+          WEB_ORIGIN: !Ref WebOrigin
+      Events:
+        Health:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Http, Path: /v1/health, Method: GET}
+        Bootstrap:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Http, Path: /v1/bootstrap, Method: GET}
+        Visit:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/visits
+            Method: POST
+        Profile:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/me
+            Method: GET
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        SaveProfile:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/me
+            Method: PATCH
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        MyTree:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/me/tree
+            Method: GET
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        MyExchanges:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/me/exchanges
+            Method: GET
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        CreateTree:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/trees
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        EditTree:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/trees/{t}
+            Method: PATCH
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        Issue:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/trees/{t}/links
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        Revoke:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/trees/{t}/links/revoke
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        SubmitWish:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/visits/wishes
+            Method: POST
+        Wish:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/trees/{t}/wishes/{w}
+            Method: GET
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        ReadWish:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/trees/{t}/wishes/{w}/read
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        RemoveOrnament:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/trees/{t}/ornaments/{o}
+            Method: DELETE
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        CreateExchange:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        PreviewExchange:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchange-previews
+            Method: POST
+        JoinExchange:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/join
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        ExchangeDetail:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}
+            Method: GET
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        ExchangeInvite:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/links
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        ExchangeRevoke:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/links/revoke
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        Rules:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/rules
+            Method: GET
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        SaveRules:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/rules
+            Method: PUT
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        Wishlist:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/wishlist
+            Method: GET
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        SaveWishlist:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/wishlist
+            Method: PUT
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        Leave:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/leave
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        End:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/end
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        Draw:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/draw
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        Assignment:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/assignment
+            Method: GET
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        Lock:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/lock
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        Purchase:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/purchase
+            Method: POST
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+        Reveal:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/exchanges/{e}/reveal
+            Method: GET
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
+Outputs:
+  ApiOrigin:
+    Value: !Sub 'https://${Http}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  OAuthOrigin:
+    Value: !Sub 'https://${Login}.auth.${AWS::Region}.amazoncognito.com'
+  ClientId:
+    Value: !Ref Browser

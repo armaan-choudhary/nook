@@ -1,0 +1,45 @@
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+import { Press_Start_2P } from "next/font/google";
+import { ApiProvider } from "@/api/ApiProvider";
+import { AuthProvider } from "@/auth/AuthContext";
+import { DevDrawer } from "@/components/DevDrawer";
+import { getMessages } from "@/i18n/messages";
+import "@/styles/tokens.css";
+import "@/styles/global.css";
+import "@/styles/pixel-ui.css";
+
+const pressStart = Press_Start_2P({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-pixel-face",
+  display: "swap",
+});
+
+const messages = getMessages("en");
+
+export const metadata: Metadata = {
+  title: messages.app.name,
+  description: messages.app.tagline,
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" className={pressStart.variable}>
+      <body>
+        <AuthProvider>
+          <ApiProvider>
+            {children}
+            <DevDrawer />
+          </ApiProvider>
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}

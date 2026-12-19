@@ -1,0 +1,2181 @@
+openapi: 3.1.0
+info:
+  title: Nook
+  version: 1.0.0
+servers:
+- url: /v1
+security:
+- bearer: []
+paths:
+  /health:
+    get:
+      operationId: health
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /bootstrap:
+    get:
+      operationId: getBootstrap
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BootstrapResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /me:
+    get:
+      operationId: getMe
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeProfile'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+    patch:
+      operationId: patchMe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchProfile'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeProfile'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /trees:
+    post:
+      operationId: createTree
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTree'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreeSummary'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /me/tree:
+    get:
+      operationId: getMeTree
+      parameters:
+      - name: seasonId
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeTreeResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /trees/{t}:
+    patch:
+      operationId: patchTree
+      parameters:
+      - name: t
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchTree'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreeSummary'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /trees/{t}/links:
+    post:
+      operationId: issueTreeLink
+      parameters:
+      - name: t
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Version'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareLinkResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /trees/{t}/links/revoke:
+    post:
+      operationId: revokeTreeLink
+      parameters:
+      - name: t
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Version'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Revoked'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /visits:
+    post:
+      operationId: visitTree
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Visit'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestVisitResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /visits/wishes:
+    post:
+      operationId: submitWish
+      security: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitWishRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitWishReceipt'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /trees/{t}/wishes/{w}:
+    get:
+      operationId: getWish
+      parameters:
+      - name: t
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: w
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishDetail'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /trees/{t}/wishes/{w}/read:
+    post:
+      operationId: markWishRead
+      parameters:
+      - name: t
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: w
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Empty'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opened'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /trees/{t}/ornaments/{o}:
+    delete:
+      operationId: deleteOrnament
+      parameters:
+      - name: t
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: o
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '204':
+          description: Success
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges:
+    post:
+      operationId: createExchange
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExchangeRequest'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeSummary'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /me/exchanges:
+    get:
+      operationId: getMeExchanges
+      parameters:
+      - name: seasonId
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeExchangesResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/{e}:
+    get:
+      operationId: getExchange
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeDetail'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/{e}/links:
+    post:
+      operationId: issueExchangeLink
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Version'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareLinkResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/{e}/links/revoke:
+    post:
+      operationId: revokeExchangeLink
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Version'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Revoked'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchange-previews:
+    post:
+      operationId: previewExchange
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preview'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangePreviewResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/join:
+    post:
+      operationId: joinExchange
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Join'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeSummary'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/{e}/rules:
+    get:
+      operationId: getExchangeRules
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeRulesResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+    put:
+      operationId: putExchangeRules
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rules'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeRulesResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/{e}/wishlist:
+    get:
+      operationId: getWishlist
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishlistResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+    put:
+      operationId: putWishlist
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Wishlist'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishlistResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/{e}/draw:
+    post:
+      operationId: drawExchange
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Version'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Phase'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/{e}/assignment:
+    get:
+      operationId: getAssignment
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/{e}/lock:
+    post:
+      operationId: lockAssignment
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Shopping'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/{e}/purchase:
+    post:
+      operationId: markPurchased
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Shopping'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/{e}/leave:
+    post:
+      operationId: leaveExchange
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Version'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Left'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/{e}/end:
+    post:
+      operationId: endExchange
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/End'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ended'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /exchanges/{e}/reveal:
+    get:
+      operationId: getExchangeReveal
+      parameters:
+      - name: e
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeRevealResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /visits/uploads:
+    post:
+      operationId: createWishUploadGrant
+      x-capability: wishMedia
+      security: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWishUploadRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishUploadGrantResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /visits/uploads/complete:
+    post:
+      operationId: completeWishUpload
+      x-capability: wishMedia
+      security: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WishUploadRefRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishUploadStatusResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /visits/uploads/status:
+    post:
+      operationId: getWishUploadStatus
+      x-capability: wishMedia
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WishUploadRefRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishUploadStatusResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+  /trees/{t}/wishes/{w}/attachments/{m}:
+    get:
+      operationId: getWishAttachmentReadUrl
+      x-capability: wishMedia
+      parameters:
+      - name: t
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: w
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: m
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WishAttachmentReadResponse'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorPayload'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiErrorPayload:
+      type: object
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          properties:
+            code:
+              $ref: '#/components/schemas/ApiErrorCode'
+            requestId:
+              type: string
+            retryable:
+              type: boolean
+            retryAfterSeconds:
+              type: integer
+              minimum: 0
+          required:
+          - code
+          - requestId
+          - retryable
+      required:
+      - error
+    SeasonPolicy:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        labelKey:
+          type: string
+        acceptingWishesUntil:
+          type: string
+          format: date-time
+        wishRevealAt:
+          type: string
+          format: date-time
+        timeZone:
+          type: string
+      required:
+      - id
+      - labelKey
+      - acceptingWishesUntil
+      - wishRevealAt
+      - timeZone
+    WishMediaKindLimits:
+      type: object
+      additionalProperties: false
+      properties:
+        maxCount:
+          type: integer
+          minimum: 0
+        maxBytes:
+          type: integer
+          minimum: 0
+        allowedMediaTypes:
+          type: array
+          items:
+            type: string
+        maxDurationMs:
+          type: integer
+          minimum: 0
+      required:
+      - maxCount
+      - maxBytes
+      - allowedMediaTypes
+    WishMediaLimits:
+      type: object
+      additionalProperties: false
+      properties:
+        maxAttachmentsPerWish:
+          type: integer
+          minimum: 0
+        image:
+          $ref: '#/components/schemas/WishMediaKindLimits'
+        voiceNote:
+          $ref: '#/components/schemas/WishMediaKindLimits'
+        doodle:
+          $ref: '#/components/schemas/WishMediaKindLimits'
+      required:
+      - maxAttachmentsPerWish
+    WishAttachmentDescriptor:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/WishMediaKind'
+        mediaType:
+          type: string
+        sizeBytes:
+          type: integer
+          minimum: 0
+        durationMs:
+          type: integer
+          minimum: 0
+      required:
+      - id
+      - kind
+      - mediaType
+      - sizeBytes
+    CreateWishUploadRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        treeToken:
+          type: string
+        kind:
+          $ref: '#/components/schemas/WishMediaKind'
+        mediaType:
+          type: string
+        sizeBytes:
+          type: integer
+          minimum: 0
+        durationMs:
+          type: integer
+          minimum: 0
+      required:
+      - treeToken
+      - kind
+      - mediaType
+      - sizeBytes
+    WishUploadGrantResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        mediaId:
+          type: string
+        uploadUrl:
+          type: string
+        requiredHeaders:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+        maxBytes:
+          type: integer
+          minimum: 0
+      required:
+      - mediaId
+      - uploadUrl
+      - requiredHeaders
+      - expiresAt
+      - maxBytes
+    WishUploadRefRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        treeToken:
+          type: string
+        mediaId:
+          type: string
+      required:
+      - treeToken
+      - mediaId
+    WishUploadStatusResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        mediaId:
+          type: string
+        state:
+          $ref: '#/components/schemas/WishUploadState'
+      required:
+      - mediaId
+      - state
+    WishAttachmentReadResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        readUrl:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+      - readUrl
+      - expiresAt
+    BootstrapResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        policyVersion:
+          type: string
+        serverNow:
+          type: string
+          format: date-time
+        season:
+          $ref: '#/components/schemas/SeasonPolicy'
+        supportedLocales:
+          type: array
+          items:
+            type: string
+        supportedCurrencies:
+          type: array
+          items:
+            type: string
+        supportedTreeStyles:
+          type: array
+          items:
+            type: string
+        supportedOrnamentIds:
+          type: array
+          items:
+            type: string
+        limits:
+          type: object
+          additionalProperties: false
+          properties:
+            maxOrnamentsPerTree:
+              type: integer
+              minimum: 0
+            maxWishLength:
+              type: integer
+              minimum: 0
+            maxGuestNameLength:
+              type: integer
+              minimum: 0
+            minExchangeMembers:
+              type: integer
+              minimum: 0
+            maxExchangeMembers:
+              type: integer
+              minimum: 0
+            refreshSeconds:
+              type: integer
+              minimum: 0
+            wishMedia:
+              $ref: '#/components/schemas/WishMediaLimits'
+          required:
+          - maxOrnamentsPerTree
+          - maxWishLength
+          - maxGuestNameLength
+          - minExchangeMembers
+          - maxExchangeMembers
+          - refreshSeconds
+        capabilities:
+          type: object
+          additionalProperties: false
+          properties:
+            photoWishes:
+              type: boolean
+            voiceNoteWishes:
+              type: boolean
+            doodleWishes:
+              type: boolean
+            anonymousThreads:
+              type: boolean
+            liveSync:
+              type: boolean
+          required:
+          - photoWishes
+          - anonymousThreads
+          - liveSync
+        artRevision:
+          type: string
+        manifestUrl:
+          type: string
+      required:
+      - policyVersion
+      - serverNow
+      - season
+      - supportedLocales
+      - supportedCurrencies
+      - supportedTreeStyles
+      - supportedOrnamentIds
+      - limits
+      - capabilities
+      - artRevision
+      - manifestUrl
+    MeProfile:
+      type: object
+      additionalProperties: false
+      properties:
+        userId:
+          type: string
+        displayName:
+          type: string
+        locale:
+          type: string
+        timeZone:
+          type: string
+        activeSeasonId:
+          anyOf:
+          - type: string
+          - type: 'null'
+        version:
+          type: integer
+          minimum: 0
+      required:
+      - userId
+      - displayName
+      - locale
+      - timeZone
+      - activeSeasonId
+      - version
+    OwnerOrnament:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        styleId:
+          type: string
+        placementKey:
+          type: string
+        wishId:
+          type: string
+        senderLabel:
+          anyOf:
+          - type: string
+          - type: 'null'
+        isAnonymous:
+          type: boolean
+        revealAt:
+          type: string
+          format: date-time
+        state:
+          $ref: '#/components/schemas/WishState'
+        createdAt:
+          type: string
+          format: date-time
+        attachmentKinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/WishMediaKind'
+      required:
+      - id
+      - styleId
+      - placementKey
+      - wishId
+      - senderLabel
+      - isAnonymous
+      - revealAt
+      - state
+      - createdAt
+    TreeSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        appearance:
+          $ref: '#/components/schemas/Appearance'
+        id:
+          type: string
+        seasonId:
+          type: string
+        styleId:
+          type: string
+        displayName:
+          type: string
+        shareActive:
+          type: boolean
+        shareExpiresAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        ornamentCount:
+          type: integer
+          minimum: 0
+        version:
+          type: integer
+          minimum: 0
+      required:
+      - id
+      - seasonId
+      - styleId
+      - displayName
+      - shareActive
+      - shareExpiresAt
+      - ornamentCount
+      - version
+    MeTreeResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        tree:
+          anyOf:
+          - $ref: '#/components/schemas/TreeSummary'
+          - type: 'null'
+        canCreateTree:
+          type: boolean
+        ornaments:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnerOrnament'
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - tree
+      - canCreateTree
+      - ornaments
+      - nextCursor
+    ShareLinkResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        shareUrl:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          minimum: 0
+      required:
+      - shareUrl
+      - expiresAt
+      - version
+    GuestOrnament:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        styleId:
+          type: string
+        placementKey:
+          type: string
+      required:
+      - id
+      - styleId
+      - placementKey
+    GuestVisitResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        appearance:
+          $ref: '#/components/schemas/Appearance'
+        treeId:
+          type: string
+        displayName:
+          type: string
+        styleId:
+          type: string
+        canContribute:
+          type: boolean
+        acceptingUntil:
+          type: string
+          format: date-time
+        revealAt:
+          type: string
+          format: date-time
+        ornaments:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuestOrnament'
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - treeId
+      - displayName
+      - styleId
+      - canContribute
+      - acceptingUntil
+      - revealAt
+      - ornaments
+      - nextCursor
+    SubmitWishRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        treeToken:
+          type: string
+        styleId:
+          type: string
+        text:
+          type: string
+        senderMode:
+          type: string
+          enum:
+          - named
+          - anonymous
+        senderLabel:
+          type: string
+        attachments:
+          type: array
+          items:
+            type: string
+      required:
+      - treeToken
+      - styleId
+      - text
+      - senderMode
+    SubmitWishReceipt:
+      type: object
+      additionalProperties: false
+      properties:
+        ornament:
+          $ref: '#/components/schemas/GuestOrnament'
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - ornament
+      - createdAt
+    WishDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        wishId:
+          type: string
+        ornamentId:
+          type: string
+        senderLabel:
+          anyOf:
+          - type: string
+          - type: 'null'
+        isAnonymous:
+          type: boolean
+        text:
+          type: string
+        revealAt:
+          type: string
+          format: date-time
+        openedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/WishAttachmentDescriptor'
+      required:
+      - wishId
+      - ornamentId
+      - senderLabel
+      - isAnonymous
+      - text
+      - revealAt
+      - openedAt
+    ExchangeSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        seasonId:
+          type: string
+        name:
+          type: string
+        giftStyleId:
+          type: string
+        phase:
+          $ref: '#/components/schemas/ExchangePhase'
+        role:
+          $ref: '#/components/schemas/ExchangeRole'
+        budgetMinor:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+        revealAt:
+          type: string
+          format: date-time
+        needsReview:
+          type: boolean
+        version:
+          type: integer
+          minimum: 0
+      required:
+      - id
+      - seasonId
+      - name
+      - giftStyleId
+      - phase
+      - role
+      - budgetMinor
+      - currency
+      - revealAt
+      - needsReview
+      - version
+    MeExchangesResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        exchanges:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExchangeSummary'
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - exchanges
+      - nextCursor
+    SafeRosterMember:
+      type: object
+      additionalProperties: false
+      properties:
+        rosterId:
+          type: string
+        displayName:
+          type: string
+        role:
+          $ref: '#/components/schemas/ExchangeRole'
+        isSelf:
+          type: boolean
+      required:
+      - rosterId
+      - displayName
+      - role
+      - isSelf
+    ExchangeDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        challenge:
+          type: string
+          maxLength: 100
+        id:
+          type: string
+        seasonId:
+          type: string
+        name:
+          type: string
+        budgetMinor:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+        timeZone:
+          type: string
+        joinUntil:
+          type: string
+          format: date-time
+        revealAt:
+          type: string
+          format: date-time
+        phase:
+          $ref: '#/components/schemas/ExchangePhase'
+        role:
+          $ref: '#/components/schemas/ExchangeRole'
+        roster:
+          type: array
+          items:
+            $ref: '#/components/schemas/SafeRosterMember'
+        shareActive:
+          type: boolean
+        needsReview:
+          type: boolean
+        allowedActions:
+          type: array
+          items:
+            type: string
+            enum:
+            - invite
+            - revokeInvite
+            - editRules
+            - draw
+            - editWishlist
+            - viewAssignment
+            - lock
+            - purchase
+            - leave
+            - end
+            - reveal
+        version:
+          type: integer
+          minimum: 0
+      required:
+      - id
+      - seasonId
+      - name
+      - budgetMinor
+      - currency
+      - timeZone
+      - joinUntil
+      - revealAt
+      - phase
+      - role
+      - roster
+      - shareActive
+      - needsReview
+      - allowedActions
+      - version
+    CreateExchangeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        challenge:
+          type: string
+          maxLength: 100
+        seasonId:
+          type: string
+        name:
+          type: string
+        budgetMinor:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+        timeZone:
+          type: string
+        joinUntil:
+          type: string
+          format: date-time
+        revealAt:
+          type: string
+          format: date-time
+      required:
+      - seasonId
+      - name
+      - budgetMinor
+      - currency
+      - timeZone
+      - joinUntil
+      - revealAt
+    ExchangePreviewResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        challenge:
+          type: string
+          maxLength: 100
+        exchangeId:
+          type: string
+        name:
+          type: string
+        budgetMinor:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+        revealAt:
+          type: string
+          format: date-time
+        joinUntil:
+          type: string
+          format: date-time
+        canJoin:
+          type: boolean
+      required:
+      - exchangeId
+      - name
+      - budgetMinor
+      - currency
+      - revealAt
+      - joinUntil
+      - canJoin
+    ExclusionPair:
+      type: object
+      additionalProperties: false
+      properties:
+        aRosterId:
+          type: string
+        bRosterId:
+          type: string
+      required:
+      - aRosterId
+      - bRosterId
+    ExchangeRulesResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        exclusions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExclusionPair'
+        version:
+          type: integer
+          minimum: 0
+      required:
+      - exclusions
+      - version
+    WishlistResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        ideas:
+          type: string
+        dislikes:
+          type: string
+        city:
+          type: string
+        version:
+          type: integer
+          minimum: 0
+      required:
+      - ideas
+      - dislikes
+      - city
+      - version
+    AssignmentResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        assignmentRevision:
+          type: string
+        recipientDisplayName:
+          type: string
+        recipientWishlist:
+          type: object
+          additionalProperties: false
+          properties:
+            ideas:
+              type: string
+            dislikes:
+              type: string
+            city:
+              type: string
+          required:
+          - ideas
+          - dislikes
+          - city
+        locked:
+          type: boolean
+        purchased:
+          type: boolean
+        needsReview:
+          type: boolean
+        groupVersion:
+          type: integer
+          minimum: 0
+      required:
+      - assignmentRevision
+      - recipientDisplayName
+      - recipientWishlist
+      - locked
+      - purchased
+      - needsReview
+      - groupVersion
+    ExchangeRevealResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        giverDisplayName:
+          type: string
+        revealAt:
+          type: string
+          format: date-time
+      required:
+      - giverDisplayName
+      - revealAt
+    ApiErrorCode:
+      type: string
+      enum:
+      - INVALID_INPUT
+      - DRAW_IMPOSSIBLE
+      - LIMIT_REACHED
+      - SIGN_IN_REQUIRED
+      - NOT_ALLOWED
+      - RESOURCE_UNAVAILABLE
+      - VERSION_CONFLICT
+      - ASSIGNMENT_CHANGED
+      - GROUP_PAUSED
+      - KEY_REUSED
+      - SEALED
+      - RATE_LIMITED
+      - TEMPORARILY_UNAVAILABLE
+    WishMediaKind:
+      type: string
+      enum:
+      - image
+      - voiceNote
+      - doodle
+    WishUploadState:
+      type: string
+      enum:
+      - pending
+      - approved
+      - rejected
+    WishState:
+      type: string
+      enum:
+      - sealed
+      - revealable
+      - opened
+    ExchangePhase:
+      type: string
+      enum:
+      - open
+      - drawn
+      - paused
+      - revealed
+      - ended
+    ExchangeRole:
+      type: string
+      enum:
+      - host
+      - member
+    Appearance:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          const: 1
+        tree:
+          type: string
+        topper:
+          type: string
+        pet:
+          type: string
+        petName:
+          type: string
+          maxLength: 20
+        lights:
+          type: string
+        decor:
+          type: object
+          additionalProperties: false
+          properties:
+            leftOuter:
+              type: string
+            leftInner:
+              type: string
+            rightInner:
+              type: string
+            rightOuter:
+              type: string
+          required: []
+      required:
+      - version
+      - tree
+      - topper
+      - pet
+      - petName
+      - lights
+      - decor
+    Health:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          const: ok
+      required:
+      - status
+    PatchProfile:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName:
+          type: string
+        locale:
+          type: string
+        timeZone:
+          type: string
+        expectedVersion:
+          type: integer
+          minimum: 0
+      required:
+      - expectedVersion
+    CreateTree:
+      type: object
+      additionalProperties: false
+      properties:
+        seasonId:
+          type: string
+        styleId:
+          type: string
+      required:
+      - seasonId
+      - styleId
+    PatchTree:
+      type: object
+      additionalProperties: false
+      properties:
+        styleId:
+          type: string
+        expectedVersion:
+          type: integer
+          minimum: 0
+        appearance:
+          $ref: '#/components/schemas/Appearance'
+      required:
+      - styleId
+      - expectedVersion
+    Version:
+      type: object
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+      required:
+      - expectedVersion
+    Revoked:
+      type: object
+      additionalProperties: false
+      properties:
+        shareActive:
+          type: boolean
+          const: false
+        version:
+          type: integer
+          minimum: 0
+      required:
+      - shareActive
+      - version
+    Visit:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+        cursor:
+          type: string
+      required:
+      - token
+    Opened:
+      type: object
+      additionalProperties: false
+      properties:
+        openedAt:
+          type: string
+          format: date-time
+      required:
+      - openedAt
+    Preview:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+      required:
+      - token
+    Join:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+        displayName:
+          type: string
+      required:
+      - token
+      - displayName
+    Rules:
+      type: object
+      additionalProperties: false
+      properties:
+        exclusions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExclusionPair'
+        expectedVersion:
+          type: integer
+          minimum: 0
+      required:
+      - exclusions
+      - expectedVersion
+    Wishlist:
+      type: object
+      additionalProperties: false
+      properties:
+        ideas:
+          type: string
+        dislikes:
+          type: string
+        city:
+          type: string
+        expectedVersion:
+          type: integer
+          minimum: 0
+      required:
+      - ideas
+      - dislikes
+      - city
+      - expectedVersion
+    Shopping:
+      type: object
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+        assignmentRevision:
+          type: string
+      required:
+      - expectedVersion
+      - assignmentRevision
+    Phase:
+      type: object
+      additionalProperties: false
+      properties:
+        phase:
+          $ref: '#/components/schemas/ExchangePhase'
+        version:
+          type: integer
+          minimum: 0
+      required:
+      - phase
+      - version
+    Left:
+      type: object
+      additionalProperties: false
+      properties:
+        left:
+          type: boolean
+          const: true
+      required:
+      - left
+    End:
+      type: object
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+        confirm:
+          type: boolean
+          const: true
+      required:
+      - expectedVersion
+      - confirm
+    Ended:
+      type: object
+      additionalProperties: false
+      properties:
+        phase:
+          type: string
+          enum:
+          - ended
+        version:
+          type: integer
+          minimum: 0
+      required:
+      - phase
+      - version
+    Empty:
+      type: object
+      additionalProperties: false
+      properties: {}
+      required: []

@@ -4,9 +4,10 @@ Follow dependency order. A ticket is complete only with implementation and evide
 
 ## Parallel Frontend / Backend Split
 
-Work against a shared OpenAPI contract (`contracts/openapi.yaml`) from `T00` onward so frontend (`apps/web`) and backend (`services/api`, `infra`) can progress in parallel without blocking each other:
-- **Frontend** builds against generated TypeScript types and a typed API adapter, using an **opt-in local fixture adapter** (development-only, never compiled into release bundles) until live endpoints are ready.
-- **Backend** builds the authoritative Python handlers, DynamoDB transactions, matching engine, and AWS SAM infrastructure against the same OpenAPI contract.
+The current web implementation is already in `apps/web`. Its hand-authored DTOs in `apps/web/src/contracts/api.ts` and wire behavior in `apps/web/src/api/client.ts` are the compatibility reference. This checkout does not yet contain `contracts/openapi.yaml`; the backend must author that schema and add compatibility checks before live integration. Do not assume the current frontend types are generated. The web has an **opt-in local fixture adapter** for development only; it is not the backend and its browser storage is not durable server behavior.
+
+- **Frontend** keeps its typed adapter compatible with the reviewed OpenAPI schema and may generate types after the contract is stable.
+- **Backend** builds the authoritative Python handlers, DynamoDB transactions, matching engine, and AWS SAM infrastructure against the schema.
 
 ## T00 · Establish the baseline
 
@@ -22,7 +23,7 @@ Read [architecture](05-architecture.md) and [operations](11-operations.md). Insp
 Requires T00. Implement principal resolution, season policy, profile and idempotent tree creation. Add owner link rotation and a guest-safe projection. Build the first adaptable interaction using [frontend direction](03-frontend.md).
 
 - **Frontend:** Auth flow (Cognito PKCE or gated dev-login), owner empty-tree view (`GET /me/tree`, `POST /trees`), profile display name (`GET/PATCH /me`), share-link modal with share sheet + copy fallback + rotate/revoke (`POST /trees/{t}/links`, `/revoke`), and guest landing route capturing URL-fragment tokens via `POST /visits`.
-- **Backend:** Principal resolution (`USER#u`), idempotent `POST /trees` transaction (`USER#u`, `SEASON#s`, `TREE#t`), keyed link-digest issuance/rotation/revocation, and distinct guest-safe vs. owner-safe projections.
+- **Backend:** Principal resolution (`USER#u`), idempotent `POST /trees` transaction (`USER#u`, `SEASON#s`, `TREE#t`), keyed link-digest issuance/rotation/revocation, distinct guest-safe vs. owner-safe projections, and durable tree appearance read/write support. `PATCH /trees/{t}` accepts `appearance` with `styleId` and `expectedVersion`; validate against the shipped customization manifest, store it under the tree version, and return it to the owner and guest visit projections.
 
 **Proof.** Two concurrent create attempts give one tree. Signed-out visitor resolves a fresh link, old link fails after rotation, second account cannot administer this tree. Empty owner sees an actionable invitation.
 
@@ -30,8 +31,8 @@ Requires T00. Implement principal resolution, season policy, profile and idempot
 
 Requires T01. Implement catalogue validation, guest composer, text and anonymity, moderation, throttling, idempotent transaction, refresh, private metadata, owner-only reveal and removal. Read [API](07-api.md), [data](06-data.md) and [trust](09-trust.md).
 
-- **Frontend:** Guest wish composer (catalogue ornament picker, plain-text wish, named/anonymous toggle, release-time notice, preview, `Idempotency-Key` retry preserving draft in memory), sealed-ornament rendering, owner ornament inspection with `serverNow` countdown, explicit open (`GET /trees/{t}/wishes/{w}`, `POST .../read`), and hide/remove without opening (`DELETE .../ornaments/{o}`).
-- **Backend:** Catalogue & payload validation, layered rate limits, atomic submit transaction (ornament + wish + slot + count + idempotency receipt), server-enforced `revealAt` gate (`423 SEALED` before reveal), owner-only read/remove, and zero wish body in visitor or list responses.
+- **Frontend:** Guest wish composer (bootstrap ornament catalogue, text-only wish, named/anonymous toggle, release-time notice, preview, `Idempotency-Key` retry preserving draft in memory), sealed-ornament rendering, owner ornament inspection with `serverNow` countdown, explicit open (`GET /trees/{t}/wishes/{w}`, `POST .../read`), and hide/remove without opening (`DELETE .../ornaments/{o}`).
+- **Backend:** Validate `treeToken`, `styleId`, `text`, `senderMode` and optional self-reported `senderLabel`; photo/media is not part of the current web request. Add layered rate limits, atomic submit transaction (ornament + wish + slot + count + idempotency receipt), server-enforced `revealAt` gate (`423 SEALED` before reveal), owner-only read/remove, and zero wish body in visitor or list responses.
 
 **Proof.** Two browsers show one persisted ornament. Replaying a lost response duplicates nothing. Clock manipulation fails. Owner opens at the boundary. Visitor never sees text. Share the first interactive design checkpoint here.
 
@@ -40,7 +41,7 @@ Requires T01. Implement catalogue validation, guest composer, text and anonymity
 Requires T01. Add host creation, join and revoke, membership pointers, safe roster, self wishlist, rules and per-owner gift representation. Follow [journeys](02-journeys.md).
 
 - **Frontend:** Host create-exchange form (`POST /exchanges`), exchange invite modal & revoke, invite preview (`POST /exchange-previews`) + explicit join (`POST /exchanges/join` preserving intent across login), member wishlist editor (`GET/PUT /exchanges/{e}/wishlist`), host exclusion rules UI (`GET/PUT /exchanges/{e}/rules`), and owner-only wrapped gifts under own tree (`GET /me/exchanges`, hidden in guest mode).
-- **Backend:** Exchange state aggregate (`EX#e`) + `USER#u MEMBER#e` pointers, join deadline & duplicate-join enforcement, host-only exclusion validation, self-only wishlist versioning, and strict isolation so tree visitors see zero group data.
+- **Backend:** Exchange state aggregate (`EX#e`) + `USER#u MEMBER#e` pointers, join deadline & duplicate-join enforcement, host-only exclusion validation, self-only wishlist versioning, strict isolation so tree visitors see zero group data, and optional plain-text `challenge` round-tripped through creation, member detail and invite preview (100-character maximum; informational, not a draw rule). Return the server-selected `giftStyleId` in member summaries for the tree gift.
 
 **Proof.** One account belongs to two groups without a second tree. A tree visitor sees neither. A group join after deadline, repeated join and roster manipulation each have tests.
 
@@ -67,7 +68,7 @@ Requires T03 and T04. Wire private card access, shopping locks, purchase, withdr
 Requires T02 and T03. Connect genuine incoming art through [the manifest](04-artwork.md). Test scene changes without editing components. Add an accessible alternate path, overflow and correct viewer modes. Include refresh on focus, reconnection and safe fallbacks from [sync](10-sync.md).
 
 - **Frontend:** Runtime art manifest loader & validator, normalized `(u, v)` anchor placement & hook-pivot motion, unobtrusive labelled-shape fallbacks for missing art, overflow & accessible keyboard list equivalent, reduced-motion & muted-by-default support, and focus/reconnect refresh + visibility-aware jittered polling.
-- **Backend:** Public art S3 + CloudFront manifest hosting & asset digest pipeline, `refreshSeconds` policy tuning, and `private, no-store` cache headers on sensitive reads.
+- **Backend:** Public art S3 + CloudFront manifest hosting & asset digest pipeline, trusted validation catalogue for the customization IDs accepted in tree appearance (with stable IDs across deployments), `refreshSeconds` policy tuning, and `private, no-store` cache headers on sensitive reads. Winter sky/snow/radio/volume/chime settings remain local to the browser and add no endpoint.
 
 **Proof.** Switch the catalogue and season, test empty and crowded trees, one missing asset, multiple exchange gifts and guest-mode privacy. Use genuine or clearly identified temporary artwork. Record product feedback.
 
@@ -93,7 +94,7 @@ Requires T02, T05, T06 and the relevant AWS path from T07. Execute [tests](13-te
 
 Only promote features that can meet T08 again. Choose independently.
 
-- **T09a** Add an approved photo to the sealed wish after all upload tests pass. *(FE: photo picker + pre-signed S3 POST; BE: staging grant + bounded image sanitizer).*
+- **T09a** Add optional images, voice notes and doodles to sealed wishes after all upload tests pass. *(FE: capability-gated media composer, preview and playback/doodle UI; BE: scoped staging grants, image/audio sanitizers, raster doodle validation, approved attachment IDs and reveal-gated reads). Keep text-only wishes complete and available.*
 - **T09b** Add role-scoped anonymous threads and mailbox access. Validate revocation after repair. *(FE: thread & mailbox UI; BE: `THREAD#k` / `EVENT#` handlers).*
 - **T09c** Add authorised AppSync invalidations with polling recovery. *(FE: subscription client + refetch reconciliation; BE: AppSync publisher).*
 - **T09d** Add optional pre-draw resilience estimates. Count removable members for whom a full unlocked draw would still exist. Report only an aggregate and explain that locks can change feasibility. Avoid guaranteed-repair claims. *(FE: pre-draw resilience badge; BE: resilience calculation).*

@@ -1,0 +1,27 @@
+{
+  "policyVersion": "2026.1",
+  "season": {
+    "id": "winter-2026",
+    "labelKey": "season.winter2026",
+    "acceptingWishesUntil": "2026-12-24T18:30:00Z",
+    "wishRevealAt": "2026-12-24T18:30:00Z",
+    "timeZone": "Asia/Kolkata"
+  },
+  "supportedLocales": ["en"],
+  "supportedCurrencies": ["INR"],
+  "supportedTreeStyles": ["spruce"],
+  "supportedOrnamentIds": [
+    "penguin", "gingerbread", "mushroom", "heart", "cocoa", "bauble",
+    "fox", "snowman", "mitten", "sleepy-moon", "candy-cane", "bell"
+  ],
+  "limits": {
+    "maxOrnamentsPerTree": 40,
+    "maxWishLength": 400,
+    "maxGuestNameLength": 40,
+    "minExchangeMembers": 4,
+    "maxExchangeMembers": 20,
+    "refreshSeconds": 30
+  },
+  "artRevision": "nook-winter-dusk-2026.1",
+  "manifestUrl": "/art/manifest.json"
+}

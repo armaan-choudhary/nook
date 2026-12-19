@@ -8,6 +8,7 @@ __pycache__/
 
 # Build & runtime outputs
 .next/
+.next-dev/
 out/
 dist/
 build/
@@ -15,6 +16,7 @@ build/
 coverage/
 playwright-report/
 test-results/
+*.tsbuildinfo
 
 # Secrets & local env
 .env
@@ -27,3 +29,4 @@ test-results/
 .DS_Store
 .idea/
 .vscode/
+.nook-local/

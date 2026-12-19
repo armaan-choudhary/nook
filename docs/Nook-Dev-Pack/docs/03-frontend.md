@@ -6,6 +6,7 @@
 
 - An owner should recognise their tree before needing to read instructions. Wishes feel attached to ornaments. A wrapped gift takes its owner to a particular exchange.
 - A friend arriving by invitation should know how to contribute without learning the whole app. Let the gesture feel special. The act of sending stays quick.
+- Image, voice-note and doodle attachments are optional additions to a text wish. Keep text-only submission easy, gate each media kind by server capability, and provide accessible preview, playback and drawing controls.
 - The same experience should feel intentional when nearly empty and when full. Leave room for the artwork and human messages. Avoid invented activity, arbitrary urgency and decorative clutter.
 - Protect intimacy. Give the owner control over when to open something private. Let the recipient linger or skip any reveal animation. Keep invitation previews safe.
 

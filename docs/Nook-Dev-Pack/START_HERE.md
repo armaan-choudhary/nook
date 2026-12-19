@@ -14,8 +14,10 @@ Implement and run checks, don't stop at a plan. At every checkpoint report actua
 
 ## Resume in a new session
 
+Start with the [project handoff](../../HANDOFF.md). Preserve the local implementation, including untracked files.
+
 ```text
-Resume Nook. Read AGENTS.md and session/STATUS.md, inspect the real working tree, and reconcile claims against files and tests. Check session/REVIEWS.md for the latest user decisions. Continue the earliest incomplete dependency in docs/12-tickets.md. Preserve working features, private data boundaries and local edits. Report the evidence for this run separately from inherited results.
+Resume Nook. Read the repository root HANDOFF.md, then the development pack AGENTS.md and session/STATUS.md, inspect the real working tree, and reconcile claims against files and tests. Check session/REVIEWS.md for the latest user decisions. Continue the earliest incomplete dependency in docs/12-tickets.md. Preserve working features, private data boundaries and local edits. Report the evidence for this run separately from inherited results.
 ```
 
 ## A useful first design checkpoint

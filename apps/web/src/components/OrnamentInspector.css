@@ -1,0 +1,590 @@
+.nook-letter-shell {
+  width: min(100%, 440px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  position: relative;
+}
+
+/* Sealed Keepsake Envelope Card */
+.nook-envelope-card {
+  position: relative;
+  border-radius: 20px;
+  padding: 28px 26px 24px;
+  background: var(--surface-drawer);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-letter);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+
+.nook-envelope-card--shaking {
+  animation: nook-envelope-shake 560ms var(--ease-out);
+}
+
+@keyframes nook-envelope-shake {
+  0% {
+    transform: rotate(0deg) translateX(0);
+  }
+  18% {
+    transform: rotate(-3.2deg) translateX(-4px);
+  }
+  36% {
+    transform: rotate(2.8deg) translateX(4px);
+  }
+  54% {
+    transform: rotate(-2deg) translateX(-2px);
+  }
+  72% {
+    transform: rotate(1.2deg) translateX(2px);
+  }
+  100% {
+    transform: rotate(0deg) translateX(0);
+  }
+}
+
+.nook-envelope-card__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+.nook-envelope-card__sprite-wrap {
+  width: 72px;
+  height: 72px;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: none;
+}
+
+.nook-envelope-card__sprite {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.nook-envelope-card__from {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.nook-envelope-card__meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.nook-envelope-card__countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.nook-envelope-card__hint {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--accent-gold-soft);
+  border: 1px solid var(--border-gold);
+  color: var(--accent-gold);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  animation: nook-letter-fade var(--dur-fast) var(--ease-out);
+}
+
+.nook-envelope-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.nook-envelope-card__footer {
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: center;
+}
+
+/* Opened Physical Stationery Letter */
+.nook-stationery-card {
+  position: relative;
+  border-radius: 18px;
+  padding: 32px 28px;
+  background: var(--surface-parchment);
+  color: var(--ink-parchment);
+  box-shadow: var(--shadow-letter);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.nook-stationery-card--unwrapping {
+  animation: nook-letter-unfold 360ms var(--ease-out);
+}
+
+@keyframes nook-letter-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nook-unwrap-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 5;
+}
+
+.nook-unwrap-spark {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  border-radius: 50%;
+  background: var(--spark-color, #efc26d);
+  box-shadow: 0 0 8px rgba(239, 194, 109, 0.75);
+  animation: nook-spark-burst 850ms var(--ease-out) forwards;
+}
+
+@keyframes nook-spark-burst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  65% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.2);
+  }
+}
+
+.nook-stationery-card::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(102, 91, 81, 0.16);
+  pointer-events: none;
+}
+
+.nook-stationery-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nook-stationery-card__crest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nook-stationery-card__sprite {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  display: block;
+}
+
+.nook-stationery-card__seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(184, 50, 63, 0.1);
+  border: 1px solid rgba(184, 50, 63, 0.28);
+  color: #8f222d;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.nook-stationery-card__message {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 19px;
+  line-height: 1.65;
+  color: var(--ink-parchment);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.nook-stationery-card__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(102, 91, 81, 0.16);
+}
+
+.nook-stationery-card__signature {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-parchment);
+}
+
+.nook-stationery-card__date {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-parchment-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.nook-stationery-card__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nook-stationery-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(102, 91, 81, 0.24);
+  background: var(--surface-parchment-deep);
+  color: var(--ink-parchment);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.nook-stationery-btn:hover:not(:disabled) {
+  background: #e2d4bc;
+}
+
+.nook-stationery-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-parchment-muted);
+  font-weight: 500;
+}
+
+.nook-stationery-btn--ghost:hover:not(:disabled) {
+  background: rgba(30, 25, 22, 0.06);
+  color: var(--ink-parchment);
+}
+
+.nook-stationery-btn--danger {
+  background: rgba(184, 50, 63, 0.12);
+  border-color: rgba(184, 50, 63, 0.35);
+  color: #8f222d;
+}
+
+.nook-stationery-btn--danger:hover:not(:disabled) {
+  background: var(--accent-crimson);
+  color: var(--text-primary);
+  border-color: transparent;
+}
+
+@keyframes nook-letter-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nook-envelope-card--shaking,
+  .nook-envelope-card__hint,
+  .nook-stationery-card--unwrapping,
+  .nook-unwrap-spark {
+    animation: none;
+  }
+}
+
+.pixel-modal.nook-letter-shell {
+  width: min(420px, 100%);
+  max-height: min(88dvh, 760px);
+  padding: 24px 26px 20px;
+  overflow-y: auto;
+  background-color: var(--surface-drawer);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.pixel-modal.nook-letter-shell:focus {
+  outline: none;
+}
+.pixel-modal.nook-letter-shell .pixel-modal__close {
+  top: 2px;
+  right: 2px;
+}
+.pixel-modal.nook-letter-shell .nook-envelope-card,
+.pixel-modal.nook-letter-shell .nook-stationery-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+  text-align: center;
+}
+.pixel-modal.nook-letter-shell .nook-stationery-card::after { display: none; }
+.pixel-modal.nook-letter-shell .nook-stationery-card__top {
+  width: 100%;
+  justify-content: center;
+  padding-inline: 0;
+}
+.pixel-modal.nook-letter-shell .nook-stationery-card__crest {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.pixel-modal.nook-letter-shell .nook-stationery-card__sprite,
+.pixel-modal.nook-letter-shell .nook-envelope-card__sprite {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.pixel-modal.nook-letter-shell .nook-envelope-card__sprite-wrap {
+  width: 88px;
+  height: 88px;
+  margin: 4px 0 0;
+  overflow: visible;
+}
+.pixel-modal.nook-letter-shell .nook-envelope-card__from {
+  max-width: 100%;
+  color: var(--text-primary);
+  font: 400 18px/1.4 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.pixel-modal.nook-letter-shell .nook-envelope-card__meta,
+.pixel-modal.nook-letter-shell .nook-stationery-card__date {
+  margin: 0;
+  color: var(--text-secondary);
+  font: 500 12.5px/1.4 var(--font-body);
+}
+.pixel-modal.nook-letter-shell .nook-stationery-card__seal {
+  border: 0;
+  border-radius: 0;
+  padding: 4px 10px;
+  background: var(--accent-pine);
+  color: #f3ffed;
+  font: 700 10.5px/1.2 var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pixel-modal.nook-letter-shell .nook-envelope-card__countdown {
+  min-height: 36px;
+  justify-content: center;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 208, 114, 0.42);
+  border-image: none;
+  border-radius: 0;
+  background: rgba(18, 12, 46, 0.6);
+  box-shadow: inset 0 2px 0 rgba(10, 6, 30, 0.55);
+  color: #ffe39d;
+  font: 600 12.5px/1.3 var(--font-body);
+}
+.pixel-modal.nook-letter-shell .nook-envelope-card__countdown svg,
+.pixel-modal.nook-letter-shell .nook-envelope-card__countdown .pixel-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+.pixel-modal.nook-letter-shell .nook-envelope-card__hint {
+  width: 100%;
+  margin: 0;
+  border: 1px solid rgba(255, 208, 114, 0.34);
+  border-radius: 0;
+  padding: 10px 12px;
+  background: rgba(255, 208, 114, 0.1);
+  color: #fff2ce;
+  font: 400 13px/1.5 var(--font-body);
+}
+.pixel-modal.nook-letter-shell .nook-envelope-card__actions { width: 100%; margin-top: 2px; }
+.pixel-modal.nook-letter-shell .nook-envelope-card__actions .nook-btn {
+  width: 100%;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.pixel-modal.nook-letter-shell .nook-envelope-card__divider { width: 100%; height: 16px; margin: 2px 0 0; }
+.pixel-modal.nook-letter-shell .nook-envelope-card__footer {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  display: flex;
+  justify-content: center;
+}
+.pixel-modal.nook-letter-shell .nook-envelope-card__footer .nook-btn-ghost {
+  min-height: 40px;
+  padding: 0 12px;
+  color: var(--text-secondary) !important;
+  font-size: 12.5px;
+}
+.pixel-modal.nook-letter-shell .nook-stationery-card__note {
+  width: 100%;
+  padding: 16px 18px;
+  border: 2px solid #94643e;
+  background: var(--surface-letter-field);
+  box-shadow: inset 0 3px #ecd6ae;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+.pixel-modal.nook-letter-shell .nook-stationery-card__message {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  background: transparent;
+  color: var(--ink-on-paper);
+  font: 500 16px/1.6 var(--font-body);
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pixel-modal.nook-letter-shell .nook-stationery-card__signature {
+  display: block;
+  margin: 0;
+  text-align: right;
+  color: var(--ink-on-paper);
+  font: 700 13.5px/1.3 var(--font-body);
+}
+.pixel-modal.nook-letter-shell .nook-stationery-card__controls {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.pixel-modal.nook-letter-shell .nook-stationery-btn {
+  min-height: 44px;
+  border: 2px solid #8a6443;
+  border-image: none;
+  border-radius: 0;
+  padding: 8px 14px;
+  background: var(--surface-parchment-deep);
+  color: var(--ink-on-paper);
+  font: 600 13.5px/1.3 var(--font-body);
+}
+.pixel-modal.nook-letter-shell .nook-stationery-btn--primary {
+  width: 100%;
+  min-height: 46px;
+  border-color: #8f5616;
+  background: #fcad1a;
+  color: #2c1b3e;
+  font-weight: 700;
+  box-shadow: 2px 3px 0 rgba(65, 35, 42, 0.25);
+}
+.pixel-modal.nook-letter-shell .nook-stationery-btn--primary:hover:not(:disabled) {
+  background: #ffbf3f;
+}
+.pixel-modal.nook-letter-shell .nook-stationery-btn--ghost {
+  min-height: 38px;
+  border: 0;
+  background: transparent;
+  color: var(--muted-on-paper);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.pixel-modal.nook-letter-shell .nook-stationery-btn--danger {
+  border: 2px solid #751829;
+  border-image: none;
+  background: #ab1433;
+  color: #fff4d8;
+}
+.pixel-modal.nook-letter-shell .nook-stationery-btn--danger:hover:not(:disabled) {
+  background: #c41d3f;
+}
+
+.pixel-modal.nook-letter-shell.is-stationery {
+  border-width: 40px 44px;
+  border-image: url("/art/nook-ui/double/panels/letter.png") 42 46 fill stretch;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--ink-on-paper);
+  padding: 10px 10px 8px;
+}
+.pixel-modal.nook-letter-shell.is-stationery .nook-stationery-card {
+  color: var(--ink-on-paper);
+  padding-top: 6px;
+}
+.pixel-modal.nook-letter-shell.is-stationery .nook-envelope-card__from {
+  color: var(--ink-on-paper);
+}
+.pixel-modal.nook-letter-shell.is-stationery .nook-stationery-card__date {
+  color: var(--muted-on-paper);
+}
+.pixel-modal.nook-letter-shell.is-stationery .nook-stationery-btn:hover:not(:disabled) {
+  background: #e2d4bc;
+}
+.pixel-modal.nook-letter-shell.is-stationery .nook-stationery-btn--primary:hover:not(:disabled) {
+  background: #ffbf3f;
+}
+.pixel-modal.nook-letter-shell.is-stationery .nook-stationery-btn--ghost:hover:not(:disabled) {
+  background: rgba(65, 35, 42, 0.08);
+  color: var(--ink-on-paper);
+}
+.pixel-modal.nook-letter-shell.is-stationery .nook-stationery-btn--danger:hover:not(:disabled) {
+  background: #c41d3f;
+}
+
+@media (max-width: 480px) {
+  .pixel-modal.nook-letter-shell { width: min(420px, 100%); padding: 20px 18px 16px; }
+  .pixel-modal.nook-letter-shell.is-stationery {
+    border-width: 30px 26px;
+    padding: 8px 6px 6px;
+  }
+  .pixel-modal.nook-letter-shell.is-stationery .pixel-modal__close {
+    top: 0;
+    right: 0;
+  }
+}

@@ -1,0 +1,792 @@
+{
+  "version": 1,
+  "referenceSize": [
+    640,
+    360
+  ],
+  "assets": {
+    "trees/midnight-spruce": {
+      "label": "Midnight Spruce",
+      "runtime": "runtime/trees/midnight-spruce.png",
+      "master": "masters/trees/midnight-spruce.png",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        28,
+        8,
+        200,
+        240
+      ],
+      "anchor": [
+        128,
+        248
+      ],
+      "sceneSize": 256
+    },
+    "trees/woodland-fir": {
+      "label": "Woodland Fir",
+      "runtime": "runtime/trees/woodland-fir.png",
+      "master": "masters/trees/woodland-fir.png",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        27,
+        8,
+        201,
+        240
+      ],
+      "anchor": [
+        128,
+        248
+      ],
+      "sceneSize": 256
+    },
+    "trees/cherry-fir": {
+      "label": "Cherry Fir",
+      "runtime": "runtime/trees/cherry-fir.png",
+      "master": "masters/trees/cherry-fir.png",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        29,
+        8,
+        197,
+        240
+      ],
+      "anchor": [
+        128,
+        248
+      ],
+      "sceneSize": 256
+    },
+    "trees/glacier-fir": {
+      "label": "Glacier Fir",
+      "runtime": "runtime/trees/glacier-fir.png",
+      "master": "masters/trees/glacier-fir.png",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": [
+        29,
+        8,
+        198,
+        240
+      ],
+      "anchor": [
+        128,
+        248
+      ],
+      "sceneSize": 256
+    },
+    "pets/fox": {
+      "label": "Maple",
+      "runtime": "runtime/pets/fox.png",
+      "master": "masters/pets/fox.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        3,
+        7,
+        58,
+        49
+      ],
+      "anchor": [
+        32,
+        56
+      ],
+      "sceneSize": 56,
+      "species": "fox"
+    },
+    "pets/corgi": {
+      "label": "Biscuit",
+      "runtime": "runtime/pets/corgi.png",
+      "master": "masters/pets/corgi.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        6,
+        3,
+        51,
+        58
+      ],
+      "anchor": [
+        32,
+        61
+      ],
+      "sceneSize": 56,
+      "species": "corgi"
+    },
+    "pets/bunny": {
+      "label": "Mochi",
+      "runtime": "runtime/pets/bunny.png",
+      "master": "masters/pets/bunny.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        3,
+        5,
+        58,
+        54
+      ],
+      "anchor": [
+        32,
+        59
+      ],
+      "sceneSize": 56,
+      "species": "bunny"
+    },
+    "pets/penguin": {
+      "label": "Pip",
+      "runtime": "runtime/pets/penguin.png",
+      "master": "masters/pets/penguin.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        4,
+        3,
+        55,
+        58
+      ],
+      "anchor": [
+        32,
+        61
+      ],
+      "sceneSize": 56,
+      "species": "penguin"
+    },
+    "pets/charcoal-kitten": {
+      "label": "Pepper",
+      "runtime": "runtime/pets/charcoal-kitten.png",
+      "master": "masters/pets/charcoal-kitten.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        3,
+        10,
+        58,
+        44
+      ],
+      "anchor": [
+        32,
+        54
+      ],
+      "sceneSize": 56,
+      "species": "charcoal-kitten"
+    },
+    "pets/raccoon": {
+      "label": "Bandit",
+      "runtime": "runtime/pets/raccoon.png",
+      "master": "masters/pets/raccoon.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        3,
+        3,
+        58,
+        57
+      ],
+      "anchor": [
+        32,
+        60
+      ],
+      "sceneSize": 56,
+      "species": "raccoon"
+    },
+    "toppers/velvet-bow": {
+      "label": "Velvet Bow",
+      "runtime": "runtime/toppers/velvet-bow.png",
+      "master": "masters/toppers/velvet-bow.png",
+      "size": [
+        48,
+        48
+      ],
+      "bounds": [
+        2,
+        5,
+        44,
+        37
+      ],
+      "anchor": [
+        24,
+        26
+      ],
+      "sceneSize": 36
+    },
+    "toppers/snowflake": {
+      "label": "Snowflake",
+      "runtime": "runtime/toppers/snowflake.png",
+      "master": "masters/toppers/snowflake.png",
+      "size": [
+        48,
+        48
+      ],
+      "bounds": [
+        3,
+        2,
+        41,
+        44
+      ],
+      "anchor": [
+        24,
+        30
+      ],
+      "sceneSize": 36
+    },
+    "toppers/crown": {
+      "label": "Ruby Crown",
+      "runtime": "runtime/toppers/crown.png",
+      "master": "masters/toppers/crown.png",
+      "size": [
+        48,
+        48
+      ],
+      "bounds": [
+        2,
+        5,
+        44,
+        37
+      ],
+      "anchor": [
+        24,
+        26
+      ],
+      "sceneSize": 36
+    },
+    "toppers/santa-hat": {
+      "label": "Santa Hat",
+      "runtime": "runtime/toppers/santa-hat.png",
+      "master": "masters/toppers/santa-hat.png",
+      "size": [
+        48,
+        48
+      ],
+      "bounds": [
+        2,
+        6,
+        44,
+        35
+      ],
+      "anchor": [
+        24,
+        25
+      ],
+      "sceneSize": 36
+    },
+    "toppers/duck": {
+      "label": "Rubber Duck",
+      "runtime": "runtime/toppers/duck.png",
+      "master": "masters/toppers/duck.png",
+      "size": [
+        48,
+        48
+      ],
+      "bounds": [
+        2,
+        3,
+        44,
+        42
+      ],
+      "anchor": [
+        24,
+        29
+      ],
+      "sceneSize": 36
+    },
+    "toppers/bells": {
+      "label": "Golden Bells",
+      "runtime": "runtime/toppers/bells.png",
+      "master": "masters/toppers/bells.png",
+      "size": [
+        48,
+        48
+      ],
+      "bounds": [
+        2,
+        5,
+        44,
+        38
+      ],
+      "anchor": [
+        24,
+        27
+      ],
+      "sceneSize": 36
+    },
+    "toppers/lilac-star": {
+      "label": "Lilac Star",
+      "runtime": "runtime/toppers/lilac-star.png",
+      "master": "masters/toppers/lilac-star.png",
+      "size": [
+        48,
+        48
+      ],
+      "bounds": [
+        2,
+        3,
+        44,
+        42
+      ],
+      "anchor": [
+        24,
+        29
+      ],
+      "sceneSize": 36
+    },
+    "toppers/sleepy-moon": {
+      "label": "Sleepy Moon",
+      "runtime": "runtime/toppers/sleepy-moon.png",
+      "master": "masters/toppers/sleepy-moon.png",
+      "size": [
+        48,
+        48
+      ],
+      "bounds": [
+        2,
+        2,
+        43,
+        44
+      ],
+      "anchor": [
+        24,
+        30
+      ],
+      "sceneSize": 36
+    },
+    "toppers/peppermint": {
+      "label": "Peppermint",
+      "runtime": "runtime/toppers/peppermint.png",
+      "master": "masters/toppers/peppermint.png",
+      "size": [
+        48,
+        48
+      ],
+      "bounds": [
+        5,
+        2,
+        37,
+        44
+      ],
+      "anchor": [
+        24,
+        30
+      ],
+      "sceneSize": 36
+    },
+    "decor/little-pine": {
+      "label": "Little Pine",
+      "runtime": "runtime/decor/little-pine.png",
+      "master": "masters/decor/little-pine.png",
+      "size": [
+        96,
+        96
+      ],
+      "bounds": [
+        12,
+        4,
+        71,
+        88
+      ],
+      "anchor": [
+        48,
+        92
+      ],
+      "sceneSize": 88
+    },
+    "decor/signpost": {
+      "label": "Signpost",
+      "runtime": "runtime/decor/signpost.png",
+      "master": "masters/decor/signpost.png",
+      "size": [
+        96,
+        96
+      ],
+      "bounds": [
+        15,
+        4,
+        66,
+        88
+      ],
+      "anchor": [
+        48,
+        92
+      ],
+      "sceneSize": 54
+    },
+    "decor/streetlamp": {
+      "label": "Streetlamp",
+      "runtime": "runtime/decor/streetlamp.png",
+      "master": "masters/decor/streetlamp.png",
+      "size": [
+        96,
+        96
+      ],
+      "bounds": [
+        31,
+        4,
+        34,
+        88
+      ],
+      "anchor": [
+        48,
+        92
+      ],
+      "sceneSize": 78
+    },
+    "decor/snowman": {
+      "label": "Snowman",
+      "runtime": "runtime/decor/snowman.png",
+      "master": "masters/decor/snowman.png",
+      "size": [
+        96,
+        96
+      ],
+      "bounds": [
+        13,
+        4,
+        70,
+        88
+      ],
+      "anchor": [
+        48,
+        92
+      ],
+      "sceneSize": 60
+    },
+    "decor/bench": {
+      "label": "Bench",
+      "runtime": "runtime/decor/bench.png",
+      "master": "masters/decor/bench.png",
+      "size": [
+        96,
+        96
+      ],
+      "bounds": [
+        4,
+        14,
+        88,
+        67
+      ],
+      "anchor": [
+        48,
+        81
+      ],
+      "sceneSize": 68
+    },
+    "decor/pinboard": {
+      "label": "Pinboard",
+      "runtime": "runtime/decor/pinboard.png",
+      "master": "masters/decor/pinboard.png",
+      "size": [
+        96,
+        96
+      ],
+      "bounds": [
+        4,
+        4,
+        88,
+        88
+      ],
+      "anchor": [
+        48,
+        92
+      ],
+      "sceneSize": 64
+    },
+    "decor/sled": {
+      "label": "Sled",
+      "runtime": "runtime/decor/sled.png",
+      "master": "masters/decor/sled.png",
+      "size": [
+        96,
+        96
+      ],
+      "bounds": [
+        4,
+        24,
+        88,
+        47
+      ],
+      "anchor": [
+        48,
+        71
+      ],
+      "sceneSize": 58
+    },
+    "decor/wishing-well": {
+      "label": "Wishing Well",
+      "runtime": "runtime/decor/wishing-well.png",
+      "master": "masters/decor/wishing-well.png",
+      "size": [
+        96,
+        96
+      ],
+      "bounds": [
+        9,
+        4,
+        77,
+        88
+      ],
+      "anchor": [
+        48,
+        92
+      ],
+      "sceneSize": 68
+    },
+    "decor/berry-bush": {
+      "label": "Berry Bush",
+      "runtime": "runtime/decor/berry-bush.png",
+      "master": "masters/decor/berry-bush.png",
+      "size": [
+        96,
+        96
+      ],
+      "bounds": [
+        4,
+        14,
+        88,
+        68
+      ],
+      "anchor": [
+        48,
+        82
+      ],
+      "sceneSize": 48
+    },
+    "decor/fence": {
+      "label": "Fence",
+      "runtime": "runtime/decor/fence.png",
+      "master": "masters/decor/fence.png",
+      "size": [
+        96,
+        96
+      ],
+      "bounds": [
+        4,
+        15,
+        88,
+        65
+      ],
+      "anchor": [
+        48,
+        80
+      ],
+      "sceneSize": 72
+    },
+    "decor/snowballs": {
+      "label": "Snowballs",
+      "runtime": "runtime/decor/snowballs.png",
+      "master": "masters/decor/snowballs.png",
+      "size": [
+        96,
+        96
+      ],
+      "bounds": [
+        4,
+        13,
+        88,
+        69
+      ],
+      "anchor": [
+        48,
+        82
+      ],
+      "sceneSize": 32
+    },
+    "decor/candy-arch": {
+      "label": "Candy Arch",
+      "runtime": "runtime/decor/candy-arch.png",
+      "master": "masters/decor/candy-arch.png",
+      "size": [
+        96,
+        96
+      ],
+      "bounds": [
+        4,
+        10,
+        88,
+        75
+      ],
+      "anchor": [
+        48,
+        85
+      ],
+      "sceneSize": 80
+    }
+  },
+  "layers": {
+    "trees": {
+      "center": [
+        320,
+        189
+      ],
+      "size": 256,
+      "tip": [
+        128,
+        8
+      ],
+      "base": [
+        128,
+        247
+      ]
+    },
+    "toppers": {
+      "center": [
+        320,
+        60
+      ],
+      "size": 36
+    },
+    "pets": {
+      "bottomCenter": [
+        386,
+        326
+      ],
+      "size": 56
+    },
+    "decor": {
+      "anchors": {
+        "leftOuter": [
+          49,
+          299
+        ],
+        "leftInner": [
+          95,
+          277
+        ],
+        "rightInner": [
+          550,
+          277
+        ],
+        "rightOuter": [
+          591,
+          299
+        ]
+      }
+    }
+  },
+  "lightPalettes": {
+    "candlelight": [
+      "#ffb637",
+      "#fff1a3",
+      "#ffcb51"
+    ],
+    "berry": [
+      "#ff5059",
+      "#ffe17d",
+      "#5fefc6",
+      "#ffe17d"
+    ],
+    "frost": [
+      "#83ceff",
+      "#fff9ff",
+      "#9fffea"
+    ],
+    "sugarplum": [
+      "#f781cb",
+      "#ac97ff",
+      "#ffdf90"
+    ]
+  },
+  "presets": [
+    {
+      "name": "Blue Hour",
+      "tree": "trees/midnight-spruce",
+      "topper": "toppers/snowflake",
+      "pet": "pets/fox",
+      "lights": "frost",
+      "decor": {
+        "leftOuter": "decor/little-pine",
+        "rightOuter": "decor/streetlamp"
+      }
+    },
+    {
+      "name": "Mulled Cider",
+      "tree": "trees/woodland-fir",
+      "topper": "toppers/velvet-bow",
+      "pet": "pets/corgi",
+      "lights": "berry",
+      "decor": {
+        "leftOuter": "decor/berry-bush",
+        "leftInner": "decor/bench",
+        "rightInner": "decor/signpost",
+        "rightOuter": "decor/snowman"
+      }
+    },
+    {
+      "name": "Sugarplum",
+      "tree": "trees/cherry-fir",
+      "topper": "toppers/lilac-star",
+      "pet": "pets/bunny",
+      "lights": "sugarplum",
+      "decor": {
+        "leftOuter": "decor/sled",
+        "leftInner": "decor/wishing-well",
+        "rightInner": "decor/snowballs",
+        "rightOuter": "decor/little-pine"
+      }
+    },
+    {
+      "name": "First Snow",
+      "tree": "trees/glacier-fir",
+      "topper": "toppers/crown",
+      "pet": "pets/penguin",
+      "lights": "candlelight",
+      "decor": {
+        "leftOuter": "decor/snowman",
+        "rightInner": "decor/bench",
+        "rightOuter": "decor/streetlamp"
+      }
+    }
+  ],
+  "lightLayers": {
+    "candlelight": "runtime/lights/candlelight.png",
+    "berry": "runtime/lights/berry.png",
+    "frost": "runtime/lights/frost.png",
+    "sugarplum": "runtime/lights/sugarplum.png"
+  },
+  "lightCurves": [
+    {
+      "halfWidth": 31,
+      "y": 57,
+      "drop": 11,
+      "bulbs": 9
+    },
+    {
+      "halfWidth": 52,
+      "y": 93,
+      "drop": 15,
+      "bulbs": 11
+    },
+    {
+      "halfWidth": 70,
+      "y": 129,
+      "drop": 16,
+      "bulbs": 15
+    },
+    {
+      "halfWidth": 83,
+      "y": 166,
+      "drop": 17,
+      "bulbs": 17
+    }
+  ]
+}

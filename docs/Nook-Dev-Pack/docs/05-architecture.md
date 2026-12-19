@@ -34,6 +34,14 @@ flowchart TD
 - `infra` holds SAM, scoped roles, stage parameters and deployment instructions. `art` holds manifests and provenance, with large working masters outside the shipped app.
 - `tests` holds synthetic fixtures, integration tests, E2E scenarios and an isolated demo seeder. `docs` holds decisions, runbooks and evidence. Preserve an existing layout where suitable.
 
+## Current frontend integration boundary
+
+The implemented web client is the concrete wire reference for backend work: [the typed DTOs](../../../apps/web/src/contracts/api.ts) and [the HTTP adapter](../../../apps/web/src/api/client.ts). They are hand-authored, not generated. There is no `contracts/openapi.yaml` in the current checkout yet; create it before wiring a live service, then add compatibility checks against the existing adapter so request paths, headers, and response fields stay aligned.
+
+The current client already persists owner-selected tree appearance through `PATCH /trees/{t}` and reads it in both owner and guest tree projections. Treat appearance as public tree state, validate it against the shipped customization catalogue, and keep it in durable tree storage so a guest on another device sees the same tree. The local fixture adapter's browser storage is only a development stand-in.
+
+Winter sky, snowfall, radio station, volume, light toggling and chime preferences are currently browser-local presentation settings. They do not belong in the profile, tree or a backend endpoint. The gift challenge is different: it is optional exchange data submitted at creation and shown in member detail and invite preview. See [the API contract](07-api.md).
+
 ## First technical choices
 
 Use Next.js with TypeScript, plain CSS and a small typed data adapter. Prefer thin query state with explicit invalidation. Use Zustand only if independent views need shared transient state. Do not duplicate the database in a global store. Choose a client-only renderer boundary if using PixiJS; keep meaningful server or early HTML available.

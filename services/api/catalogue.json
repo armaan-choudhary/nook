@@ -1,0 +1,53 @@
+{
+  "trees": [
+    "trees/cherry-fir",
+    "trees/glacier-fir",
+    "trees/midnight-spruce",
+    "trees/woodland-fir"
+  ],
+  "pets": [
+    "pets/bunny",
+    "pets/charcoal-kitten",
+    "pets/corgi",
+    "pets/fox",
+    "pets/penguin",
+    "pets/raccoon"
+  ],
+  "toppers": [
+    "toppers/bells",
+    "toppers/crown",
+    "toppers/duck",
+    "toppers/lilac-star",
+    "toppers/peppermint",
+    "toppers/santa-hat",
+    "toppers/sleepy-moon",
+    "toppers/snowflake",
+    "toppers/velvet-bow"
+  ],
+  "decor": [
+    "decor/bench",
+    "decor/berry-bush",
+    "decor/candy-arch",
+    "decor/fence",
+    "decor/little-pine",
+    "decor/pinboard",
+    "decor/signpost",
+    "decor/sled",
+    "decor/snowballs",
+    "decor/snowman",
+    "decor/streetlamp",
+    "decor/wishing-well"
+  ],
+  "lights": [
+    "berry",
+    "candlelight",
+    "frost",
+    "sugarplum"
+  ],
+  "anchors": [
+    "leftInner",
+    "leftOuter",
+    "rightInner",
+    "rightOuter"
+  ]
+}

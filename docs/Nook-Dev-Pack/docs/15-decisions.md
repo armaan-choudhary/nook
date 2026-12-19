@@ -20,7 +20,7 @@
 | Python Lambda with bounded DynamoDB state | Conditional commits make conflicts explicit | The roster or constraints no longer fit the bounded model |
 | DOM and plain CSS first, optional PixiJS | One tree may need only lightweight layered art | Profiling or a desired gesture demonstrates a need |
 | Refresh first, optional AppSync | Avoids coupling correctness to a socket | Stronger presence or instant delivery becomes necessary |
-| Text first, private cleaned photos next | Keeps sealed-content enforcement testable | Upload protection and moderation are proven |
+| Text first, private cleaned image/voice/doodle attachments next | Keeps sealed-content enforcement testable while adding personal media | Upload protection, format limits and reveal-time access are proven |
 
 Ask for new decisions only when they block a meaningful next action. Otherwise proceed with the narrow reversible choice and record it. Examples and proposed limits belong in settings or tests. Replace any assumption superseded by user feedback.
 
@@ -38,3 +38,9 @@ Ask for new decisions only when they block a meaningful next action. Otherwise p
 | Algorithms | [Columbia matching notes](https://www.columbia.edu/~cs2035/courses/ieor6614.S16/matching.pdf) for alternating paths and symmetric difference |
 
 These links explain underlying mechanisms. Nook-specific policies, effort estimates and acceptance targets are project proposals. Verify SDK versions and deployment constraints at implementation time.
+
+## T00 local baseline · 2026-12-19
+
+- The public API policy starts at 4–20 members for first draw. The proposed repair floor remains 3. The opt-in fixture and older operations example may still use 3 for first draw. Align them when integrating exchanges.
+- Use the configured Asia/Kolkata season zone for the initial local season. The UTC instants live in the public policy file. Freeze release times when creating trees in T01.
+- OpenAPI includes four optional wish media operations because the web adapter now exposes them. Keep them unregistered in SAM and all media flags false until T09a. A direct storage PUT is outside the Nook HTTP API.

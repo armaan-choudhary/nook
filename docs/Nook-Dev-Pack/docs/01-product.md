@@ -17,7 +17,7 @@ Both should work if the other has zero activity. No streaks, coins, engagement q
 | Season | A configured edition of Christmas with an opening window, reveal instant and close instant |
 | Tree | One account's personal seasonal space |
 | Ornament | Visible decoration representing one accepted contribution |
-| Wish | A sealed message addressed to the owner of that tree |
+| Wish | A sealed text message, optionally with image, voice-note or doodle attachments, addressed to the owner of that tree |
 | Wishlist | The member's practical gift ideas and preferences for one exchange |
 | Exchange | A private group for a Secret Santa draw, with an agreed budget and date |
 | Gift | An owner-only representation of one exchange membership on a tree |
@@ -31,10 +31,10 @@ Both should work if the other has zero activity. No streaks, coins, engagement q
 | P0 · Social | Real sign-in, own tree, revocable guest link, text wishes, named or anonymous contributions, visible ornaments, owner-only timed reveal, moderation and a path to create a tree all work |
 | P0 · Exchange | Host, invite, join, basic wishlist, budget, date, exclusions, private assignment, gift lock, withdrawal, repair or safe pause, and private giver reveal work |
 | P0 · Integration | Each exchange appears only to its member on their own tree. Updates refresh, empty states work and two isolated browsers agree. At least one real AWS component is demonstrated |
-| P1 · Personal | A photo in a wish, simple anonymous questions between matched users, mailbox and live updates improve the same flows |
-| P2 · Later | Voice and drawing, optional shared postcards, year browsing, advanced ornament editing and richer scenery |
+| P1 · Personal | Optional images, voice notes and doodles attached to sealed wishes; simple anonymous questions between matched users, mailbox and live updates improve the same flows |
+| P2 · Later | Optional shared postcards, year browsing, advanced ornament editing and richer scenery |
 
-Anonymous questions and media are important extensions. Timebox them behind working end-to-end flows. Never expose an unfinished upload, message or share button. Support multiple seasons in the model from day one.
+Wish media is an optional attachment to the text wish. Keep the text-only flow complete and useful when a media kind is disabled, unavailable or fails to upload. Timebox media behind the working end-to-end flows. Never expose an unfinished upload, message or share button. Support multiple seasons in the model from day one.
 
 ## Initial policy assumptions
 

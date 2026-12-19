@@ -6,7 +6,7 @@ The commands and settings below are an implementation contract. This pack contai
 
 1. Inspect the repo, supported Node and Python runtimes, package manager, lockfiles and AWS tooling. Select compatible maintained releases and pin the tested versions. Keep a single lockfile per ecosystem. Confirm the chosen Lambda runtime is available in the target region.
 2. Establish Next.js, TypeScript, plain CSS, an HTTP adapter and Python handler entry. Prefer pytest, Ruff, mypy or an equivalent, a small JS test runner and browser automation for critical flows. No infrastructure account should be needed to run the domain tests.
-3. Provide a reproducible local server using the same use cases with a transactional adapter, then exercise DynamoDB Local or a disposable approved stage. Route local HTTP through a narrow adapter or SAM. Verify request and claim translation against actual API Gateway events.
+3. Provide a reproducible local server using the same use cases with a transactional adapter, then exercise DynamoDB Local or a disposable approved stage. Route local HTTP through a narrow adapter or SAM. Verify request and claim translation against actual API Gateway events. `NEXT_PUBLIC_FIXTURE_MODE=opt-in npm run dev` runs the current in-memory browser fixture adapter and does not exercise HTTP, durable storage or cross-device appearance.
 4. Include a development-only identity provider with multiple test users and an injected clock. Gate it at composition time. Refuse startup with local identities, seed secrets or time controls in a hosted production stage. Never accept identity via an unchecked public request header.
 5. Ship a sanitised environment example, setup prerequisites, a clean reset for disposable data, fixture generation and reproducible build steps. Local reset must refuse cloud destinations. Document how to run two isolated sessions.
 
@@ -28,8 +28,8 @@ The names are proposed conveniences. If a repo already has equivalents, document
 | --- | --- | --- |
 | Deployment | STAGE, AWS_REGION, WEB_ORIGIN, API_ORIGIN, AUTH_ISSUER, CLIENT_ID, ART_ORIGIN | Validate allowed origins and stage separation |
 | Server only | TABLE_NAME, UPLOAD_BUCKET, CLEAN_BUCKET, LINK_KEY_REF, RECEIPT_KEY_REF, EVENT_PUBLISH_TARGET | Keep key material and roles out of web builds |
-| Runtime public bootstrap | season, locale, supported zones, enabled capabilities, manifest revision and URL, refresh hints | Explicit allowlist, no private identities or secrets |
-| Server-enforced policy | Message lengths, member bounds, quotas, allowed types, joining and reveal windows | Return only safe presentation limits to the client |
+| Runtime public bootstrap | season, locales/currencies/tree styles/ornament IDs, limits, capabilities, runtime art revision and URL, refresh hint | Match `BootstrapResponse` in `apps/web/src/contracts/api.ts`; explicit allowlist, no private identities or secrets |
+| Server-enforced policy | Message lengths, member bounds, per-kind attachment counts/bytes/audio duration, allowed media types, joining and reveal windows | Return only safe presentation limits to the client |
 | Development only | Endpoint overrides, fixture mode, injected time and emulator roles | Never compiled into the shipped client |
 
 Browser-exposed Next.js build variables can be frozen at build time. Prefer a public deployment descriptor on the app origin plus the API bootstrap for changing policy. Never attach a secret to a public environment variable. The server remains authoritative when cached bootstrap data is old.
@@ -38,15 +38,23 @@ Browser-exposed Next.js build variables can be frozen at build time. Prefer a pu
 
 ```json
 {
-  "season":{"id":"winter-demo","timeZone":"Asia/Kolkata","opensAt":"2026-12-16T18:30:00Z","revealAt":"2026-12-24T18:30:00Z","closeAt":"2026-12-24T18:30:00Z"},
-  "exchange":{"minDraw":4,"minAfterLeave":3,"maxMembers":20,"currencies":["INR"]},
-  "limits":{"wishChars":800,"displayNameChars":48,"maxWishes":100,"wishlistIdeas":5,"photoBytes":3145728},
-  "capabilities":{"photos":false,"mailbox":false,"liveEvents":false,"anonymousWishes":true},
-  "refreshSeconds":20
+  "policyVersion":"local-demo.1",
+  "serverNow":"2026-12-19T12:00:00Z",
+  "season":{"id":"winter-demo","labelKey":"season.winter2026","acceptingWishesUntil":"2026-12-24T18:30:00Z","wishRevealAt":"2026-12-24T18:30:00Z","timeZone":"Asia/Kolkata"},
+  "supportedLocales":["en"],
+  "supportedCurrencies":["INR"],
+  "supportedTreeStyles":["spruce"],
+  "supportedOrnamentIds":["penguin","gingerbread","mushroom","heart","cocoa","bauble","fox","snowman","mitten","sleepy-moon","candy-cane","bell"],
+  "limits":{"maxOrnamentsPerTree":40,"maxWishLength":400,"maxGuestNameLength":40,"minExchangeMembers":3,"maxExchangeMembers":20,"refreshSeconds":30},
+  "capabilities":{"photoWishes":false,"anonymousThreads":false,"liveSync":false},
+  "artRevision":"nook-winter-dusk-2026.1",
+  "manifestUrl":"/art/manifest.json"
 }
 ```
 
-Validate positive bounds, time ordering, current manifest and supported currency metadata. Keep rate-limit thresholds, IP handling and token expiry on the server. On configuration failure show a safe temporary failure and a request identifier. Do not silently select an old season.
+This example matches the current `BootstrapResponse` field names. Validate positive bounds, time ordering, current manifests and supported currency metadata. Keep rate-limit thresholds, IP handling and token expiry on the server. On configuration failure show a safe temporary failure and a request identifier. Do not silently select an old season.
+
+The current web bundle also ships `apps/web/public/art/Nook-Customization/manifest.json`. Keep the backend's accepted appearance IDs compatible with that catalogue on each deployment; the existing bootstrap DTO has one `artRevision`/`manifestUrl` pair for the runtime scene manifest and does not add a separate appearance endpoint. Keep appearance IDs stable or provide safe rendering fallbacks for older saved values. The current web contract is text-only and keeps `photoWishes` false; it has no voice-note or doodle fields yet. Enable image, voice-note or doodle uploads only after the client contract, per-kind bootstrap limits, private storage and sanitisation/read gates ship together.
 
 ## AWS deployment sequence
 

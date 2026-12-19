@@ -1,0 +1,531 @@
+.nook-landing {
+  position: relative;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, #1b123c 0%, #201546 52%, #150e2e 100%);
+  color: var(--text-primary);
+  overflow-x: clip;
+}
+
+.nook-landing-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-hud);
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 24px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(180deg, rgba(16, 11, 38, 0.78) 0%, rgba(16, 11, 38, 0.28) 68%, transparent 100%);
+  pointer-events: none;
+}
+
+.nook-landing-nav > * {
+  pointer-events: auto;
+}
+
+.nook-landing-nav__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--ui-cream);
+  text-decoration: none;
+  font: 400 22px/1 var(--font-display);
+  text-shadow: 2px 2px 0 #1f143e;
+}
+
+.nook-landing-nav__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nook-landing-nav__link {
+  min-height: 44px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-primary);
+  text-decoration: none;
+  font: 600 13.5px/1 var(--font-body);
+  text-shadow: 0 1px 6px rgba(14, 9, 34, 0.8);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.nook-landing-nav__link:hover,
+.nook-landing-nav__link:focus-visible {
+  color: var(--accent-gold);
+}
+
+/* Hero Section */
+.nook-landing-hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  background: #1a1138;
+}
+
+.nook-landing-hero__scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.nook-landing-hero__scene .nook-scene-stage {
+  height: 100%;
+  min-height: 100svh;
+}
+
+.nook-landing-hero__scene .nook-scene-world {
+  transform: translateY(6%) scale(0.86);
+  transform-origin: center bottom;
+}
+
+.nook-landing-hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(16, 10, 40, 0.72) 0%, rgba(18, 12, 46, 0.34) 28%, rgba(18, 12, 46, 0.02) 60%, rgba(21, 14, 46, 0.78) 100%);
+}
+
+.nook-landing-hero__content {
+  position: relative;
+  z-index: 25;
+  width: min(100%, 880px);
+  padding: calc(74px + env(safe-area-inset-top, 0px)) 24px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 11px;
+}
+
+.nook-landing-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 206, 108, 0.48);
+  border-radius: 999px;
+  background: rgba(34, 20, 74, 0.64);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffe4a3;
+  font: 600 12px/1 var(--font-body);
+  letter-spacing: 0.02em;
+}
+
+.nook-landing-eyebrow .pixel-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.nook-landing-hero__title {
+  margin: 0;
+  color: #fff8eb;
+  font: 400 clamp(22px, 2.5vw, 32px)/1.34 var(--font-display);
+  letter-spacing: 0;
+  text-shadow: 0 4px 18px rgba(10, 6, 28, 0.9), 3px 3px 0 #1f143e;
+  max-width: 24ch;
+}
+
+.nook-landing-hero__subtitle {
+  margin: 0;
+  color: #ede4fa;
+  font: 500 clamp(14px, 1.25vw, 15.5px)/1.5 var(--font-body);
+  max-width: 54ch;
+  text-shadow: 0 2px 10px rgba(10, 6, 28, 0.95);
+}
+
+.nook-landing-hero__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.nook-landing-btn-lg {
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 14.5px;
+}
+
+.nook-landing-scroll-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 232, 184, 0.28);
+  background: rgba(24, 15, 54, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff0d0;
+  text-decoration: none;
+  font: 600 12px/1 var(--font-body);
+  transition: border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.nook-landing-scroll-hint:hover,
+.nook-landing-scroll-hint:focus-visible {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+/* Below-the-fold sections */
+.nook-landing-body {
+  position: relative;
+  z-index: 10;
+  padding: 72px 24px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 72px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.nook-landing-section {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.nook-landing-section__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.nook-landing-kicker {
+  margin: 0;
+  color: var(--accent-gold);
+  font: 700 11.5px/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nook-landing-heading {
+  margin: 0;
+  color: #fff8eb;
+  font: 400 clamp(20px, 2.6vw, 28px)/1.35 var(--font-display);
+}
+
+.nook-landing-lead {
+  margin: 0;
+  color: var(--text-secondary);
+  font: 400 15.5px/1.55 var(--font-body);
+  max-width: 56ch;
+}
+
+/* 3-step cards */
+.nook-landing-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.nook-landing-glass-card {
+  padding: 20px;
+  border: 10px solid transparent;
+  border-image: url("/art/nook-ui/double/surfaces/midnight-frame.png") 10 fill / 10px / 0 stretch;
+  border-radius: 4px;
+  background: var(--surface-card);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  box-shadow: var(--shadow-pixel);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nook-landing-step__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nook-landing-step__num {
+  color: var(--accent-gold);
+  font: 700 12px/1 var(--font-display);
+}
+
+.nook-landing-card__title {
+  margin: 0;
+  color: #fff8eb;
+  font: 400 15.5px/1.38 var(--font-display);
+}
+
+.nook-landing-card__body {
+  margin: 0;
+  color: var(--text-secondary);
+  font: 400 14.5px/1.6 var(--font-body);
+}
+
+/* 2-col features */
+.nook-landing-features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.nook-landing-feature-card {
+  padding: 26px;
+  border: 26px solid transparent;
+  border-image: url("/art/nook-ui/double/panels/starlight-frame.png") 26 fill / 26px / 0 stretch;
+  border-radius: 6px;
+  background: var(--surface-drawer);
+  box-shadow: var(--shadow-pixel);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nook-landing-feature-card__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nook-landing-feature-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-primary);
+  font: 400 14px/1.5 var(--font-body);
+}
+
+/* Sprite gallery strip */
+.nook-landing-gallery {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.nook-landing-sprite-tile {
+  padding: 14px 8px;
+  border: 10px solid transparent;
+  border-image: url("/art/nook-ui/double/surfaces/midnight-frame.png") 10 fill / 10px / 0 stretch;
+  border-radius: 4px;
+  background: rgba(56, 36, 110, 0.32);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.nook-landing-sprite-tile img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.nook-landing-sprite-tile span {
+  color: var(--text-secondary);
+  font: 600 12px/1.2 var(--font-body);
+}
+
+/* Closing invite card */
+.nook-landing-cta-panel {
+  padding: 36px 28px;
+  border: 26px solid transparent;
+  border-image: url("/art/nook-ui/double/panels/starlight-frame.png") 26 fill / 26px / 0 stretch;
+  border-radius: 6px;
+  background: rgba(40, 22, 84, 0.68);
+  box-shadow: 0 20px 52px rgba(8, 5, 24, 0.56), var(--shadow-pixel);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+
+/* Compact local preview sign-in strip (fixture mode only) */
+.nook-landing-dev-strip {
+  padding: 18px 22px;
+  border: 10px solid transparent;
+  border-image: url("/art/nook-ui/double/surfaces/midnight-frame.png") 10 fill / 10px / 0 stretch;
+  border-radius: 4px;
+  background: rgba(34, 20, 72, 0.52);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.nook-landing-dev-strip__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nook-landing-dev-strip__title {
+  margin: 0;
+  color: #ffe29a;
+  font: 600 13px/1.2 var(--font-body);
+}
+
+.nook-landing-dev-strip__hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font: 400 12.5px/1.4 var(--font-body);
+}
+
+.nook-landing-dev-strip__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.nook-landing-dev-strip__form .nook-label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.nook-landing-dev-strip__form .nook-select {
+  min-width: 148px;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+/* Footer */
+.nook-landing-footer {
+  padding: 28px 24px calc(36px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(255, 228, 178, 0.14);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  max-width: 1120px;
+  margin: 0 auto;
+  color: var(--text-muted);
+  font: 500 13px/1.4 var(--font-body);
+}
+
+.nook-landing-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.nook-landing-footer__links a {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.nook-landing-footer__links a:hover,
+.nook-landing-footer__links a:focus-visible {
+  color: var(--accent-gold);
+}
+
+@media (max-width: 900px) {
+  .nook-landing-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .nook-landing-features {
+    grid-template-columns: 1fr;
+  }
+
+  .nook-landing-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .nook-landing-nav {
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px;
+  }
+
+  .nook-landing-nav__brand {
+    font-size: 18px;
+  }
+
+  .nook-landing-nav__actions {
+    gap: 6px;
+  }
+
+  .nook-landing-nav__link {
+    padding: 0 8px;
+    font-size: 12.5px;
+  }
+
+  .nook-landing-hero__content {
+    padding: calc(68px + env(safe-area-inset-top, 0px)) 16px 12px;
+    gap: 10px;
+  }
+
+  .nook-landing-hero__scene .nook-scene-world {
+    transform: translateY(8%) scale(0.86);
+    transform-origin: center bottom;
+  }
+
+  .nook-landing-hero__title {
+    font-size: clamp(17px, 4.8vw, 22px);
+    max-width: 22ch;
+  }
+
+  .nook-landing-hero__subtitle {
+    font-size: 13px;
+    max-width: 34ch;
+  }
+
+  .nook-landing-scroll-hint {
+    bottom: 14px;
+  }
+
+  .nook-landing-body {
+    padding: 48px 16px 40px;
+    gap: 52px;
+  }
+
+  .nook-landing-feature-card,
+  .nook-landing-cta-panel {
+    padding: 20px 18px;
+  }
+
+  .nook-landing-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nook-landing-dev-strip__form {
+    width: 100%;
+  }
+
+  .nook-landing-dev-strip__form .nook-label {
+    flex: 1 1 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

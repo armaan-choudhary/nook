@@ -30,10 +30,13 @@ Use names and controlled clocks from isolated test data. Keep two browsers or br
 | TST18 | Reveal and exchange in different timezones | Server boundaries remain independent and each user sees only their own giver |
 | TST19 | Suspend tab, lose connection, reorder invalidations, resume | Accurate final view, no replayed celebration or stale private data |
 | TST20 | Switch accounts during a private response, then use Back | No earlier user's content, private in-memory state cleared |
-| TST21 | Replace locale, provider URL, theme, ornaments, reveal date and art manifest | No component edits. No sample names or default group count in bundle |
-| TST22 | Enable optional photo flow | Pass every test in [trust](09-trust.md), including reuse of upload URL and unavailable originals |
+| TST21 | Replace locale, provider URL, tree appearance catalogue, ornament catalogue, reveal date and art manifest | No component edits. Unsupported old appearance art falls back safely. No sample names or default group count in bundle |
+| TST22 | Enable optional image, voice-note and doodle flows | Pass every media check in [trust](09-trust.md), including upload-grant reuse, MIME spoofing, duration/size limits, reveal gating, unavailable originals and raster-only doodles |
 | TST23 | Production startup with local-only options | Configuration rejected. No clock or identity bypass route |
 | TST24 | Guest mode on a signed-in owner's own share link | Same guest response as anonymous. No private gifts in sharing or previews |
+| TST25 | Save a customized tree, reload as owner, then visit from another browser | Appearance persists in the tree record and matches in both owner and guest projections; stale tree version conflicts; unknown asset IDs, anchors, extra fields, duplicate decor IDs, URLs and oversized pet names are rejected |
+| TST26 | Create an exchange with each suggested challenge and a custom challenge | Challenge round-trips in member detail and invite preview, custom text is bounded and rendered as text, it never changes matching constraints, and it is absent from tree guest responses |
+| TST27 | Attach each supported wish-media kind, retry a submit, remove an unopened wish | Only approved media IDs can be claimed once; retries create no duplicate objects; no bytes or URLs appear before reveal; deletion revokes reads immediately and queues cleanup |
 
 ## Matching property tests
 

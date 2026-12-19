@@ -1,0 +1,673 @@
+{
+  "version": 1,
+  "assets": {
+    "icons/wish-sealed": {
+      "master": "masters/icons/wish-sealed.png",
+      "runtime": "runtime/icons/wish-sealed.png",
+      "compact": "compact/icons/wish-sealed.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/wish-open": {
+      "master": "masters/icons/wish-open.png",
+      "runtime": "runtime/icons/wish-open.png",
+      "compact": "compact/icons/wish-open.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/gift": {
+      "master": "masters/icons/gift.png",
+      "runtime": "runtime/icons/gift.png",
+      "compact": "compact/icons/gift.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/share": {
+      "master": "masters/icons/share.png",
+      "runtime": "runtime/icons/share.png",
+      "compact": "compact/icons/share.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/tree": {
+      "master": "masters/icons/tree.png",
+      "runtime": "runtime/icons/tree.png",
+      "compact": "compact/icons/tree.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/santa": {
+      "master": "masters/icons/santa.png",
+      "runtime": "runtime/icons/santa.png",
+      "compact": "compact/icons/santa.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/profile": {
+      "master": "masters/icons/profile.png",
+      "runtime": "runtime/icons/profile.png",
+      "compact": "compact/icons/profile.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/group": {
+      "master": "masters/icons/group.png",
+      "runtime": "runtime/icons/group.png",
+      "compact": "compact/icons/group.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/snow": {
+      "master": "masters/icons/snow.png",
+      "runtime": "runtime/icons/snow.png",
+      "compact": "compact/icons/snow.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/lights": {
+      "master": "masters/icons/lights.png",
+      "runtime": "runtime/icons/lights.png",
+      "compact": "compact/icons/lights.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/chime": {
+      "master": "masters/icons/chime.png",
+      "runtime": "runtime/icons/chime.png",
+      "compact": "compact/icons/chime.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/settings": {
+      "master": "masters/icons/settings.png",
+      "runtime": "runtime/icons/settings.png",
+      "compact": "compact/icons/settings.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/locked": {
+      "master": "masters/icons/locked.png",
+      "runtime": "runtime/icons/locked.png",
+      "compact": "compact/icons/locked.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/date": {
+      "master": "masters/icons/date.png",
+      "runtime": "runtime/icons/date.png",
+      "compact": "compact/icons/date.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/write": {
+      "master": "masters/icons/write.png",
+      "runtime": "runtime/icons/write.png",
+      "compact": "compact/icons/write.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "icons/heart": {
+      "master": "masters/icons/heart.png",
+      "runtime": "runtime/icons/heart.png",
+      "compact": "compact/icons/heart.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/back": {
+      "master": "masters/actions/back.png",
+      "runtime": "runtime/actions/back.png",
+      "compact": "compact/actions/back.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/forward": {
+      "master": "masters/actions/forward.png",
+      "runtime": "runtime/actions/forward.png",
+      "compact": "compact/actions/forward.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/close": {
+      "master": "masters/actions/close.png",
+      "runtime": "runtime/actions/close.png",
+      "compact": "compact/actions/close.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/check": {
+      "master": "masters/actions/check.png",
+      "runtime": "runtime/actions/check.png",
+      "compact": "compact/actions/check.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/add": {
+      "master": "masters/actions/add.png",
+      "runtime": "runtime/actions/add.png",
+      "compact": "compact/actions/add.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/copy": {
+      "master": "masters/actions/copy.png",
+      "runtime": "runtime/actions/copy.png",
+      "compact": "compact/actions/copy.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/link": {
+      "master": "masters/actions/link.png",
+      "runtime": "runtime/actions/link.png",
+      "compact": "compact/actions/link.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/send": {
+      "master": "masters/actions/send.png",
+      "runtime": "runtime/actions/send.png",
+      "compact": "compact/actions/send.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/star": {
+      "master": "masters/actions/star.png",
+      "runtime": "runtime/actions/star.png",
+      "compact": "compact/actions/star.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/clock": {
+      "master": "masters/actions/clock.png",
+      "runtime": "runtime/actions/clock.png",
+      "compact": "compact/actions/clock.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/unlocked": {
+      "master": "masters/actions/unlocked.png",
+      "runtime": "runtime/actions/unlocked.png",
+      "compact": "compact/actions/unlocked.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/sparkle": {
+      "master": "masters/actions/sparkle.png",
+      "runtime": "runtime/actions/sparkle.png",
+      "compact": "compact/actions/sparkle.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/edit": {
+      "master": "masters/actions/edit.png",
+      "runtime": "runtime/actions/edit.png",
+      "compact": "compact/actions/edit.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/delete": {
+      "master": "masters/actions/delete.png",
+      "runtime": "runtime/actions/delete.png",
+      "compact": "compact/actions/delete.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/sound": {
+      "master": "masters/actions/sound.png",
+      "runtime": "runtime/actions/sound.png",
+      "compact": "compact/actions/sound.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "actions/mute": {
+      "master": "masters/actions/mute.png",
+      "runtime": "runtime/actions/mute.png",
+      "compact": "compact/actions/mute.png",
+      "compactSize": [
+        24,
+        24
+      ],
+      "size": [
+        32,
+        32
+      ]
+    },
+    "surfaces/cranberry": {
+      "master": "masters/surfaces/cranberry.png",
+      "runtime": "runtime/surfaces/cranberry.png",
+      "size": [
+        44,
+        14
+      ],
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "double": "double/surfaces/cranberry.png"
+    },
+    "surfaces/midnight": {
+      "master": "masters/surfaces/midnight.png",
+      "runtime": "runtime/surfaces/midnight.png",
+      "size": [
+        44,
+        14
+      ],
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "double": "double/surfaces/midnight.png"
+    },
+    "surfaces/honey": {
+      "master": "masters/surfaces/honey.png",
+      "runtime": "runtime/surfaces/honey.png",
+      "size": [
+        44,
+        14
+      ],
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "double": "double/surfaces/honey.png"
+    },
+    "surfaces/evergreen": {
+      "master": "masters/surfaces/evergreen.png",
+      "runtime": "runtime/surfaces/evergreen.png",
+      "size": [
+        44,
+        14
+      ],
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "double": "double/surfaces/evergreen.png"
+    },
+    "surfaces/vanilla": {
+      "master": "masters/surfaces/vanilla.png",
+      "runtime": "runtime/surfaces/vanilla.png",
+      "size": [
+        44,
+        14
+      ],
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "double": "double/surfaces/vanilla.png"
+    },
+    "surfaces/plum": {
+      "master": "masters/surfaces/plum.png",
+      "runtime": "runtime/surfaces/plum.png",
+      "size": [
+        44,
+        14
+      ],
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "double": "double/surfaces/plum.png"
+    },
+    "surfaces/slate": {
+      "master": "masters/surfaces/slate.png",
+      "runtime": "runtime/surfaces/slate.png",
+      "size": [
+        44,
+        14
+      ],
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "double": "double/surfaces/slate.png"
+    },
+    "surfaces/input": {
+      "master": "masters/surfaces/input.png",
+      "runtime": "runtime/surfaces/input.png",
+      "size": [
+        44,
+        14
+      ],
+      "slice": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "double": "double/surfaces/input.png"
+    },
+    "panels/starlight": {
+      "master": "masters/panels/starlight.png",
+      "runtime": "runtime/panels/starlight.png",
+      "size": [
+        72,
+        68
+      ],
+      "slice": [
+        13,
+        13,
+        13,
+        13
+      ],
+      "double": "double/panels/starlight.png"
+    },
+    "panels/letter": {
+      "master": "masters/panels/letter.png",
+      "runtime": "runtime/panels/letter.png",
+      "size": [
+        72,
+        68
+      ],
+      "slice": [
+        21,
+        23,
+        21,
+        23
+      ],
+      "double": "double/panels/letter.png"
+    },
+    "panels/exchange": {
+      "master": "masters/panels/exchange.png",
+      "runtime": "runtime/panels/exchange.png",
+      "size": [
+        72,
+        68
+      ],
+      "slice": [
+        21,
+        23,
+        21,
+        23
+      ],
+      "double": "double/panels/exchange.png"
+    },
+    "panels/frost": {
+      "master": "masters/panels/frost.png",
+      "runtime": "runtime/panels/frost.png",
+      "size": [
+        72,
+        68
+      ],
+      "slice": [
+        15,
+        20,
+        15,
+        20
+      ],
+      "double": "double/panels/frost.png"
+    },
+    "trims/holly": {
+      "master": "masters/trims/holly.png",
+      "runtime": "runtime/trims/holly.png",
+      "size": [
+        40,
+        40
+      ]
+    },
+    "trims/bow": {
+      "master": "masters/trims/bow.png",
+      "runtime": "runtime/trims/bow.png",
+      "size": [
+        40,
+        40
+      ]
+    },
+    "trims/seal": {
+      "master": "masters/trims/seal.png",
+      "runtime": "runtime/trims/seal.png",
+      "size": [
+        40,
+        40
+      ]
+    },
+    "trims/ribbon-red": {
+      "master": "masters/trims/ribbon-red.png",
+      "runtime": "runtime/trims/ribbon-red.png",
+      "size": [
+        88,
+        36
+      ]
+    },
+    "trims/ribbon-gold": {
+      "master": "masters/trims/ribbon-gold.png",
+      "runtime": "runtime/trims/ribbon-gold.png",
+      "size": [
+        88,
+        36
+      ]
+    },
+    "trims/divider": {
+      "master": "masters/trims/divider.png",
+      "runtime": "runtime/trims/divider.png",
+      "size": [
+        96,
+        30
+      ]
+    },
+    "trims/badge-red": {
+      "master": "masters/trims/badge-red.png",
+      "runtime": "runtime/trims/badge-red.png",
+      "size": [
+        32,
+        32
+      ]
+    },
+    "trims/badge-gold": {
+      "master": "masters/trims/badge-gold.png",
+      "runtime": "runtime/trims/badge-gold.png",
+      "size": [
+        32,
+        32
+      ]
+    },
+    "trims/avatar": {
+      "master": "masters/trims/avatar.png",
+      "runtime": "runtime/trims/avatar.png",
+      "size": [
+        48,
+        48
+      ]
+    }
+  }
+}

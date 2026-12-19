@@ -1,0 +1,1205 @@
+img[data-art-missing="true"] {
+  opacity: 0;
+}
+
+.nook-scene-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.nook-scene-stage {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  min-height: 36rem;
+  overflow: hidden;
+  background: #28265f;
+  isolation: isolate;
+}
+
+.nook-scene-backdrop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.nook-snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.nook-scene-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100svh;
+  transform: none;
+  z-index: 10;
+  pointer-events: none;
+  container-type: inline-size;
+}
+
+.nook-world-prop,
+.nook-scene-gift {
+  position: absolute;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.nook-world-prop__image,
+.nook-scene-tree-img,
+.nook-scene-topper img,
+.nook-scene-ornament-img,
+.nook-scene-gift-img,
+.nook-scene-overflow-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.nook-world-prop {
+  aspect-ratio: 1;
+  transform-origin: center bottom;
+}
+
+.nook-world-prop--mailbox,
+.nook-world-prop--cat,
+.nook-scene-topper,
+.nook-scene-ornament,
+.nook-scene-gift {
+  cursor: pointer;
+}
+
+.nook-world-prop--mailbox,
+.nook-world-prop--cat {
+  transition: transform 180ms var(--ease-out), filter 180ms var(--ease-out);
+}
+
+.nook-world-prop--mailbox:hover {
+  transform: translateY(-3px);
+  filter: drop-shadow(0 0 10px rgba(255, 214, 118, 0.56));
+  z-index: 35;
+}
+
+.nook-world-prop--cat:hover {
+  transform: scale(1.045);
+  filter: drop-shadow(0 0 10px rgba(255, 198, 120, 0.45));
+}
+
+.nook-world-prop--mailbox:focus-visible,
+.nook-world-prop--cat:focus-visible {
+  outline: 2px solid rgba(255, 230, 154, 0.85);
+  outline-offset: 3px;
+}
+
+.nook-world-prop--mailbox:is(:hover, :focus-visible) .nook-scene-hint {
+  display: flex;
+}
+
+.nook-shooting-star {
+  position: absolute;
+  top: 12%;
+  left: 62%;
+  width: 72px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 244, 212, 0), rgba(255, 236, 178, 0.92));
+  transform: rotate(24deg) translateX(0);
+  opacity: 0;
+  filter: drop-shadow(0 0 6px rgba(255, 224, 138, 0.8));
+  animation: nook-shooting-star 22s ease-in infinite;
+  animation-delay: 5s;
+}
+
+@keyframes nook-shooting-star {
+
+  0%,
+  91% {
+    opacity: 0;
+    transform: rotate(24deg) translateX(-140px) scaleX(0.4);
+  }
+
+  93% {
+    opacity: 0.95;
+    transform: rotate(24deg) translateX(-40px) scaleX(1);
+  }
+
+  97% {
+    opacity: 0;
+    transform: rotate(24deg) translateX(180px) scaleX(0.6);
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(24deg) translateX(180px) scaleX(0.4);
+  }
+}
+
+.nook-cocoa-steam {
+  position: absolute;
+  left: 50%;
+  top: -8%;
+  width: 12px;
+  height: 16px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.nook-cocoa-puff {
+  position: absolute;
+  bottom: 0;
+  width: 4px;
+  height: 4px;
+  background: rgba(255, 244, 226, 0.72);
+  border-radius: 1px;
+  opacity: 0;
+  animation: nook-cocoa-rise 3.4s ease-out infinite;
+}
+
+.nook-cocoa-puff--1 {
+  left: 1px;
+  animation-delay: 0s;
+}
+
+.nook-cocoa-puff--2 {
+  right: 1px;
+  animation-delay: -1.7s;
+}
+
+@keyframes nook-cocoa-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.75);
+  }
+
+  30% {
+    opacity: 0.7;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(3px, -16px) scale(1.25);
+  }
+}
+
+.nook-sky-twinkles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.nook-sky-twinkle {
+  position: absolute;
+  background: #fff6dc;
+  opacity: 0.25;
+  box-shadow: 0 0 6px rgba(255, 232, 168, 0.55);
+  animation: nook-sky-twinkle ease-in-out infinite;
+}
+
+@keyframes nook-sky-twinkle {
+
+  0%,
+  100% {
+    opacity: 0.16;
+    transform: scale(0.9);
+  }
+
+  50% {
+    opacity: 0.92;
+    transform: scale(1.25);
+  }
+}
+
+.nook-cat-zs {
+  position: absolute;
+  left: 62%;
+  top: 6%;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.nook-cat-z {
+  position: absolute;
+  color: #fff2cf;
+  font: 700 10px/1 var(--font-display);
+  text-shadow: 1px 1px 0 #1f143c;
+  opacity: 0;
+  animation: nook-cat-z-float 3.8s ease-out infinite;
+}
+
+.nook-cat-z--1 {
+  left: 0;
+  top: 0;
+  animation-delay: 0s;
+}
+
+.nook-cat-z--2 {
+  left: 7px;
+  top: -4px;
+  font-size: 8px;
+  animation-delay: -1.9s;
+}
+
+@keyframes nook-cat-z-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px) scale(0.8);
+  }
+
+  25% {
+    opacity: 0.85;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(8px, -22px) scale(1.1);
+  }
+}
+
+.nook-decor-gift {
+  position: absolute;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.nook-decor-gift .nook-world-prop__contact-shadow {
+  left: 8%;
+  right: 8%;
+  bottom: -1%;
+  height: 18%;
+  background: radial-gradient(ellipse at center, rgba(22, 14, 46, 0.48) 0%, rgba(28, 18, 54, 0.2) 56%, rgba(28, 18, 54, 0) 78%);
+}
+
+.nook-ornament-ready-halo {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(255, 212, 110, 0.5) 0%, rgba(255, 190, 92, 0.16) 46%, transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+  animation: nook-ready-halo 3.2s ease-in-out infinite;
+}
+
+@keyframes nook-ready-halo {
+
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.62;
+  }
+
+  50% {
+    transform: scale(1.12);
+    opacity: 0.98;
+  }
+}
+
+.nook-ready-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.nook-ready-spark {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: #ffe8a3;
+  box-shadow: 0 0 6px rgba(255, 212, 108, 0.9);
+  opacity: 0;
+  animation: nook-ready-spark-rise 2.8s ease-out infinite;
+}
+
+.nook-ready-spark--1 {
+  left: 18%;
+  top: 22%;
+  animation-delay: 0s;
+}
+
+.nook-ready-spark--2 {
+  right: 16%;
+  top: 38%;
+  animation-delay: -0.9s;
+}
+
+.nook-ready-spark--3 {
+  left: 52%;
+  top: 12%;
+  animation-delay: -1.8s;
+}
+
+@keyframes nook-ready-spark-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.7);
+  }
+
+  30% {
+    opacity: 0.95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.1);
+  }
+}
+
+.nook-scene-ornament .nook-ornament-sprite {
+  z-index: 1;
+}
+
+.nook-empty-hook-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(255, 236, 168, 0.92) 0%, rgba(255, 200, 96, 0.38) 54%, transparent 78%);
+  box-shadow: 0 0 10px rgba(255, 212, 118, 0.65);
+  pointer-events: none;
+  animation: nook-empty-hook 3.2s ease-in-out infinite;
+}
+
+@keyframes nook-empty-hook {
+
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+.nook-scene-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 84% 78% at 50% 48%, rgba(255, 224, 170, 0.04) 0%, rgba(16, 12, 40, 0) 58%, rgba(12, 10, 34, 0.34) 100%),
+    linear-gradient(180deg, rgba(16, 12, 40, 0.16) 0%, transparent 18%, transparent 86%, rgba(18, 13, 44, 0.28) 100%);
+}
+
+.nook-snow-drifts {
+  display: none;
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 24%;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 74% 58% at 14% 96%, rgba(255, 238, 228, 0.22) 0%, rgba(196, 198, 236, 0.08) 54%, transparent 76%),
+    radial-gradient(ellipse 78% 64% at 88% 100%, rgba(246, 228, 240, 0.2) 0%, rgba(176, 172, 222, 0.09) 56%, transparent 78%),
+    radial-gradient(ellipse 90% 46% at 50% 104%, rgba(28, 20, 56, 0.24) 0%, transparent 72%);
+}
+
+.nook-welcome-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.nook-welcome-backdrop .nook-scene-stage {
+  filter: blur(2px) brightness(0.76) saturate(1.08);
+  transform: scale(1.02);
+}
+
+.nook-welcome-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 48%, rgba(24, 15, 52, 0.22) 0%, rgba(12, 9, 32, 0.54) 100%);
+}
+
+.nook-card.nook-welcome-card {
+  padding: 34px 30px;
+  border: 26px solid transparent;
+  border-image: url("/art/nook-ui/double/panels/starlight-frame.png") 26 fill / 26px / 0 stretch;
+  border-radius: 6px;
+  background: rgba(36, 20, 76, 0.64);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: 0 22px 60px rgba(8, 5, 24, 0.62), var(--shadow-pixel);
+}
+
+.nook-world-prop__contact-shadow {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 2%;
+  height: 15%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(24, 16, 52, 0.52) 0%, rgba(28, 20, 58, 0.24) 54%, rgba(28, 20, 58, 0) 76%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nook-world-prop__image {
+  position: relative;
+  z-index: 1;
+}
+
+.nook-world-prop--mailbox .nook-world-prop__contact-shadow {
+  left: 20%;
+  right: 20%;
+  bottom: 5%;
+  height: 13%;
+}
+
+.nook-world-prop--cat .nook-world-prop__contact-shadow {
+  left: 10%;
+  right: 10%;
+  bottom: 8%;
+  height: 18%;
+}
+
+.nook-world-prop--lantern .nook-world-prop__contact-shadow {
+  left: 24%;
+  right: 24%;
+  bottom: 4%;
+  height: 13%;
+}
+
+.nook-world-prop--fence-left .nook-world-prop__contact-shadow,
+.nook-world-prop--fence-right .nook-world-prop__contact-shadow {
+  left: 8%;
+  right: 8%;
+  bottom: 5%;
+  height: 12%;
+}
+
+.nook-world-prop--holly-left .nook-world-prop__contact-shadow,
+.nook-world-prop--holly-right .nook-world-prop__contact-shadow {
+  left: 6%;
+  right: 6%;
+  bottom: 6%;
+  height: 18%;
+  background: radial-gradient(ellipse at center, rgba(22, 14, 48, 0.58) 0%, rgba(28, 20, 58, 0.26) 58%, rgba(28, 20, 58, 0) 78%);
+}
+
+.nook-scene-gift .nook-world-prop__contact-shadow {
+  left: 4%;
+  right: 4%;
+  bottom: -2%;
+  height: 19%;
+  background: radial-gradient(ellipse at center, rgba(22, 14, 46, 0.56) 0%, rgba(28, 18, 54, 0.24) 56%, rgba(28, 18, 54, 0) 78%);
+}
+
+.nook-moon-halo {
+  position: absolute;
+  inset: -75%;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(255, 232, 168, 0.22) 0%, rgba(255, 214, 138, 0.08) 40%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nook-world-prop--holly-left,
+.nook-world-prop--holly-right {
+  overflow: visible;
+}
+
+.nook-world-prop--lantern {
+  overflow: visible;
+}
+
+.nook-lantern-snow-pool {
+  position: absolute;
+  left: -95%;
+  right: -95%;
+  bottom: -28%;
+  height: 70%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 204, 108, 0.34) 0%, rgba(255, 174, 86, 0.14) 44%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+  animation: nook-lantern-flicker 4.4s ease-in-out infinite;
+}
+
+.nook-lantern-pixel-glow {
+  position: absolute;
+  left: -18%;
+  top: -8%;
+  width: 136%;
+  height: 120%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 56%, rgba(255, 212, 120, 0.3) 0%, rgba(255, 176, 86, 0.1) 42%, transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+  animation: nook-lantern-flicker 4.4s ease-in-out infinite;
+}
+
+@keyframes nook-lantern-flicker {
+
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+
+  42% {
+    opacity: 1;
+  }
+
+  68% {
+    opacity: 0.78;
+  }
+}
+
+.nook-scene-tree-anchor {
+  position: absolute;
+  left: 30%;
+  top: 16.9444%;
+  width: 40%;
+  aspect-ratio: 1;
+  z-index: 20;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nook-scene-tree-anchor.is-animatable {
+    transition:
+      left 480ms cubic-bezier(0.22, 1, 0.36, 1),
+      top 480ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 480ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 360ms ease,
+      opacity 360ms ease;
+  }
+}
+
+.nook-scene-tree-anchor--back {
+  filter: brightness(0.84) saturate(0.82);
+  opacity: 0.96;
+}
+
+.nook-scene-tree-anchor--back .nook-tree-contact-shadow {
+  left: 22%;
+  right: 22%;
+  bottom: 0%;
+  height: 11%;
+  background: radial-gradient(ellipse at center, rgba(22, 15, 50, 0.56) 0%, rgba(28, 20, 62, 0.24) 55%, rgba(28, 20, 62, 0) 78%);
+}
+
+.nook-scene-tree-anchor--back .nook-scene-ornament,
+.nook-scene-tree-anchor--back .nook-scene-topper {
+  pointer-events: none;
+}
+
+.nook-scene-tree-anchor--back:is(:hover, :focus-within) {
+  filter: brightness(1) saturate(1);
+  opacity: 1;
+}
+
+.nook-grove-focus-hit {
+  position: absolute;
+  inset: 0% 18% 45%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 30;
+}
+
+.nook-grove-focus-hit:focus-visible {
+  outline: 3px solid #ffde79;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.nook-grove-tree-tag {
+  position: absolute;
+  left: 50%;
+  top: -28px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 2px 8px;
+  border: 2px solid rgba(255, 222, 121, 0.55);
+  background: rgba(24, 18, 52, 0.84);
+  color: #ffe8a6;
+  font: 700 11px/1.2 var(--font-body);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  z-index: 32;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.nook-scene-tree-anchor--back:is(:hover, :focus-within) .nook-grove-tree-tag,
+.nook-scene-tree-anchor.is-active-tree:is(:hover, :focus-within) .nook-grove-tree-tag {
+  opacity: 1;
+}
+
+.nook-tree-aura {
+  position: absolute;
+  left: -16%;
+  right: -16%;
+  top: -4%;
+  bottom: -6%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 52% 48% at 50% 54%, rgba(255, 206, 118, 0.19) 0%, rgba(255, 176, 98, 0.08) 44%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nook-tree-light-pool {
+  position: absolute;
+  left: -14%;
+  right: -14%;
+  bottom: -8%;
+  height: 28%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 206, 122, 0.28) 0%, rgba(255, 172, 88, 0.11) 46%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nook-tree-contact-shadow {
+  position: absolute;
+  left: 20%;
+  bottom: -0.5%;
+  width: 60%;
+  height: 8.5%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(24, 16, 48, 0.56) 0%, rgba(28, 18, 56, 0.26) 52%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nook-scene-tree-img {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.nook-scene-topper {
+  position: absolute;
+  left: 50.5%;
+  top: 2.5%;
+  width: 13.7%;
+  aspect-ratio: 1;
+  transform: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  z-index: 4;
+  pointer-events: auto;
+}
+
+.nook-scene-topper::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.nook-topper-halo {
+  position: absolute;
+  inset: -65%;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(255, 224, 130, 0.36) 0%, rgba(255, 198, 98, 0.14) 42%, transparent 72%);
+  pointer-events: none;
+  z-index: -1;
+  animation: nook-star-breathe 4s ease-in-out infinite;
+}
+
+@keyframes nook-star-breathe {
+
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.78;
+  }
+
+  50% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+}
+
+.nook-topper-pixel-spark {
+  position: absolute;
+  inset: 20%;
+  border: 2px solid #fff1a8;
+  animation: nook-pixel-flash 420ms steps(2, end) both;
+  pointer-events: none;
+}
+
+@keyframes nook-pixel-flash {
+  from {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+.nook-scene-layer-items {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.nook-scene-layer-items>* {
+  pointer-events: auto;
+}
+
+.nook-scene-ornament {
+  position: absolute;
+  width: 18.75%;
+  aspect-ratio: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nook-ornament-sprite {
+  position: absolute;
+  left: var(--sprite-left, 18%);
+  top: var(--sprite-top, 0);
+  width: var(--sprite-size, 64%);
+  height: var(--sprite-size, 64%);
+  transform-origin: center top;
+  transition: filter 160ms var(--ease-out);
+}
+
+.nook-scene-ornament:hover .nook-ornament-sprite,
+.nook-scene-ornament.is-highlighted .nook-ornament-sprite {
+  filter: drop-shadow(0 0 10px rgba(255, 214, 118, 0.58));
+  animation: nook-ornament-sway 1.15s var(--ease-out);
+}
+
+@keyframes nook-ornament-sway {
+  0% {
+    transform: rotate(0deg) scale(1.04);
+  }
+
+  25% {
+    transform: rotate(-6deg) scale(1.06);
+  }
+
+  55% {
+    transform: rotate(4.5deg) scale(1.05);
+  }
+
+  80% {
+    transform: rotate(-2deg) scale(1.02);
+  }
+
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+.nook-scene-layer-items[data-density="sparse"] .nook-ornament-sprite {
+  width: var(--sprite-size, 72%);
+  height: var(--sprite-size, 72%);
+}
+
+.nook-scene-layer-items[data-density="dense"] .nook-ornament-sprite {
+  width: var(--sprite-size, 56%);
+  height: var(--sprite-size, 56%);
+}
+
+.nook-scene-ornament::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(#ffe39a, #ffe39a) left top / 8px 2px no-repeat,
+    linear-gradient(#ffe39a, #ffe39a) left top / 2px 8px no-repeat,
+    linear-gradient(#ffe39a, #ffe39a) right top / 8px 2px no-repeat,
+    linear-gradient(#ffe39a, #ffe39a) right top / 2px 8px no-repeat,
+    linear-gradient(#ffe39a, #ffe39a) left bottom / 8px 2px no-repeat,
+    linear-gradient(#ffe39a, #ffe39a) left bottom / 2px 8px no-repeat,
+    linear-gradient(#ffe39a, #ffe39a) right bottom / 8px 2px no-repeat,
+    linear-gradient(#ffe39a, #ffe39a) right bottom / 2px 8px no-repeat;
+}
+
+.nook-scene-ornament:hover::after,
+.nook-scene-ornament.is-highlighted::after,
+.nook-scene-ornament[aria-pressed="true"]::after {
+  opacity: 0.9;
+}
+
+.nook-scene-ornament:focus-visible {
+  outline: 2px solid #ffe39a;
+  outline-offset: 3px;
+}
+
+.nook-scene-ornament[data-state="revealable"]::after {
+  animation: nook-ready-pulse 1.8s steps(2, end) infinite;
+}
+
+@keyframes nook-ready-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.nook-ornament-discovery-mark {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: url("/art/nook-ui/runtime/trims/badge-gold.png") center / 32px 32px no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.nook-ornament-discovery-mark .pixel-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.nook-scene-gift {
+  z-index: 30;
+  aspect-ratio: 1;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  transform-origin: center bottom;
+  transition: filter 160ms var(--ease-out);
+}
+
+.nook-scene-gift-img {
+  position: relative;
+  z-index: 1;
+}
+
+.nook-scene-gift:hover {
+  filter: drop-shadow(0 0 11px rgba(255, 214, 118, 0.62));
+  animation: nook-gift-wiggle 480ms var(--ease-out);
+}
+
+@keyframes nook-gift-wiggle {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  28% {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+
+  58% {
+    transform: translateY(-2px) rotate(3deg);
+  }
+
+  82% {
+    transform: translateY(-1px) rotate(-1deg);
+  }
+
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+.nook-scene-gift:focus-visible {
+  outline: 2px solid #ffe39a;
+  outline-offset: 2px;
+}
+
+.nook-scene-topper:hover {
+  filter: drop-shadow(0 0 12px rgba(255, 224, 130, 0.72));
+}
+
+.nook-scene-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  z-index: 3;
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px 6px;
+  width: max-content;
+  max-width: min(14rem, 62vw);
+  overflow-wrap: anywhere;
+  padding: 6px 10px;
+  transform: translateX(-50%);
+  color: #fff4dc;
+  background: #201048;
+  border: 2px solid #ffcf54;
+  box-shadow: 0 0 0 2px #190d34, 3px 5px 0 #190d3480;
+  font: 600 13px/1.35 var(--font-body);
+  text-align: center;
+  pointer-events: none;
+}
+
+.nook-scene-hint__sub {
+  color: #ffe29a;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.nook-scene-hint .pixel-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.nook-scene-hint::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 8px;
+  background: #ffcf54;
+  clip-path: polygon(0 0, 100% 0, 100% 50%, 75% 50%, 75% 75%, 60% 75%, 60% 100%, 40% 100%, 40% 75%, 25% 75%, 25% 50%, 0 50%);
+}
+
+.nook-scene-ornament:is(:hover, :focus-visible) {
+  z-index: 6;
+}
+
+.nook-scene-gift:is(:hover, :focus-visible) {
+  z-index: 31;
+}
+
+:is(.nook-scene-ornament, .nook-scene-gift):is(:hover, :focus-visible) .nook-scene-hint {
+  display: flex;
+}
+
+.nook-scene-gift-review {
+  position: absolute;
+  top: 7%;
+  right: 12%;
+  width: 10px;
+  height: 10px;
+  z-index: 3;
+  background: #d95355;
+  border: 2px solid #fff0cf;
+}
+
+.nook-scene-empty-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 29;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 32px));
+  margin: 0;
+  padding: 10px 14px;
+  transform: translateX(-50%);
+  color: #fff4dc;
+  background: var(--surface-drawer);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 2px solid rgba(255, 224, 168, 0.35);
+  box-shadow: 3px 3px 0 rgba(17, 15, 42, 0.45);
+  font: 500 13px/1.4 var(--font-sans);
+  text-align: center;
+  pointer-events: none;
+}
+
+@media (max-width: 1199px) {
+  .nook-scene-empty-prompt {
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.nook-scene-overflow {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  z-index: 31;
+  display: flex;
+  gap: 1rem;
+  max-width: min(34rem, calc(100vw - 2rem));
+  max-height: 35vh;
+  overflow: auto;
+  padding: 0.75rem 0.9rem;
+  color: var(--text-primary);
+  background: var(--surface-drawer);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 10px solid transparent;
+  border-image: url("/art/nook-ui/double/surfaces/midnight-frame.png") 10 fill / 10px / 0 stretch;
+  border-radius: 4px;
+  box-shadow: var(--shadow-pixel);
+}
+
+.nook-scene-overflow-title {
+  margin: 0 0 0.5rem;
+  font: 700 0.8rem/1.3 var(--font-pixel);
+}
+
+.nook-scene-overflow-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nook-scene-overflow-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.3rem;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nook-scene-overflow-btn:hover,
+.nook-scene-overflow-btn:focus-visible {
+  background: #3e3a60;
+}
+
+.nook-scene-overflow-thumb {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+}
+
+@media (max-aspect-ratio: 4 / 5) {
+  .nook-scene-stage {
+    min-height: 100svh;
+    height: 100svh;
+  }
+
+  .nook-snow-drifts {
+    display: block;
+  }
+
+  .nook-ornament-discovery-mark {
+    top: -4px;
+    right: -4px;
+    width: 22px;
+    height: 22px;
+    background-size: 22px 22px;
+  }
+
+  .nook-ornament-discovery-mark .pixel-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .nook-scene-empty-prompt {
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 32px);
+  }
+
+  .nook-scene-overflow {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .nook-topper-pixel-spark,
+  .nook-topper-halo,
+  .nook-lantern-snow-pool,
+  .nook-lantern-pixel-glow,
+  .nook-sky-twinkle,
+  .nook-shooting-star,
+  .nook-cocoa-puff,
+  .nook-cat-z,
+  .nook-ornament-ready-halo,
+  .nook-ready-spark,
+  .nook-empty-hook-dot,
+  .nook-scene-ornament:hover .nook-ornament-sprite,
+  .nook-scene-ornament.is-highlighted .nook-ornament-sprite,
+  .nook-scene-gift:hover,
+  .nook-scene-ornament[data-state="revealable"]::after,
+  .nook-scene-ornament[data-state="revealable"] .nook-ornament-sprite {
+    animation: none;
+  }
+
+  .nook-world-prop,
+  .nook-scene-ornament,
+  .nook-ornament-sprite,
+  .nook-scene-gift-img {
+    transition: none;
+  }
+}
+
+.custom-decor {
+  position: absolute;
+  z-index: 8;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.pet-name {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  background: #292357;
+  color: #fff1cf;
+  padding: 4px 8px;
+  max-width: 34vw;
+  width: max-content;
+  overflow-wrap: anywhere;
+  border: 2px solid #ffd679;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .custom-pet {
+    animation: pet-hop .25s steps(4);
+    position: relative;
+  }
+
+  @keyframes pet-hop {
+
+    0%,
+    100% {
+      bottom: 0;
+    }
+
+    50% {
+      bottom: 8px;
+    }
+  }
+}

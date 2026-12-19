@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "sprites": {
+    "radio": {
+      "path": "runtime/radio.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        59,
+        60,
+        2,
+        2
+      ]
+    },
+    "sleigh": {
+      "path": "runtime/sleigh.png",
+      "size": [
+        64,
+        64
+      ],
+      "bounds": [
+        60,
+        56,
+        2,
+        4
+      ]
+    },
+    "reindeer": {
+      "path": "runtime/reindeer.png",
+      "size": [
+        48,
+        48
+      ],
+      "bounds": [
+        44,
+        39,
+        2,
+        4
+      ]
+    },
+    "treats": {
+      "path": "runtime/treats.png",
+      "size": [
+        32,
+        32
+      ],
+      "bounds": [
+        28,
+        28,
+        2,
+        2
+      ]
+    },
+    "biscuit": {
+      "path": "runtime/biscuit.png",
+      "size": [
+        24,
+        24
+      ],
+      "bounds": [
+        20,
+        19,
+        2,
+        2
+      ]
+    },
+    "mitten": {
+      "path": "runtime/mitten.png",
+      "size": [
+        32,
+        32
+      ],
+      "bounds": [
+        28,
+        25,
+        2,
+        3
+      ]
+    },
+    "delivery": {
+      "path": "runtime/delivery.png",
+      "size": [
+        48,
+        48
+      ],
+      "bounds": [
+        44,
+        21,
+        2,
+        13
+      ]
+    },
+    "shooting-star": {
+      "path": "runtime/shooting-star.png",
+      "size": [
+        32,
+        32
+      ],
+      "bounds": [
+        28,
+        19,
+        2,
+        6
+      ]
+    },
+    "mask": {
+      "path": "runtime/mask.png",
+      "size": [
+        32,
+        32
+      ],
+      "bounds": [
+        28,
+        18,
+        2,
+        7
+      ]
+    },
+    "gift-wrap": {
+      "path": "runtime/gift-wrap.png",
+      "size": [
+        32,
+        32
+      ],
+      "bounds": [
+        28,
+        25,
+        2,
+        3
+      ]
+    },
+    "moodboard": {
+      "path": "runtime/moodboard.png",
+      "size": [
+        32,
+        32
+      ],
+      "bounds": [
+        28,
+        22,
+        2,
+        5
+      ]
+    },
+    "trophy": {
+      "path": "runtime/trophy.png",
+      "size": [
+        32,
+        32
+      ],
+      "bounds": [
+        28,
+        25,
+        2,
+        3
+      ]
+    }
+  },
+  "audio": {
+    "snowfall": {
+      "path": "audio/satie-gymnopedie-1.mp3",
+      "loop": false
+    },
+    "hearth": {
+      "path": "audio/chopin-nocturne-2.mp3",
+      "loop": false
+    },
+    "winter-bells": {
+      "path": "audio/chopin-nocturne-1.mp3",
+      "loop": false
+    },
+    "pet": {
+      "path": "audio/pet.wav",
+      "loop": false
+    },
+    "delivery": {
+      "path": "audio/delivery.wav",
+      "loop": false
+    },
+    "wrap": {
+      "path": "audio/wrap.wav",
+      "loop": false
+    },
+    "reveal": {
+      "path": "audio/reveal.wav",
+      "loop": false
+    }
+  }
+}

@@ -1,0 +1,77 @@
+.winter-panel {
+  width: min(310px, 94vw);
+  max-height: min(85dvh, 620px);
+  overflow-y: auto;
+  margin: auto;
+  color: var(--ink-on-night);
+  background-color: var(--surface-drawer);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 22px solid transparent;
+  border-image: url(/art/nook-ui/double/panels/starlight-frame.png) 26 fill;
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.winter-panel[open],
+.winter-panel label {
+  display: grid;
+  gap: 8px;
+}
+
+.winter-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 14px var(--font-display);
+}
+
+.winter-panel::backdrop {
+  background: var(--surface-scrim);
+}
+
+.nook-scene-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(#ffa868, transparent 55%, #ffe3af);
+  opacity: 0;
+}
+
+[data-sky=Morning]::before {
+  opacity: .24;
+}
+
+[data-sky=Day]::before {
+  background: linear-gradient(#67caff, #91caff66 60%, #eaffff);
+  opacity: .36;
+}
+
+[data-sky=Night]::before {
+  background: linear-gradient(#04072f, #16184d 70%, #362863);
+  opacity: .48;
+}
+
+:is([data-sky=Day], [data-sky=Morning]) :is(.nook-world-prop--moon, .nook-lantern-pixel-glow) {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion:no-preference) {
+
+  .nook-scene-stage::before,
+  .nook-world-prop--moon {
+    transition: opacity 2s;
+  }
+
+  [data-sky=Night] .nook-lantern-pixel-glow {
+    animation: glow 3s steps(5) infinite alternate;
+  }
+
+  @keyframes glow {
+    to {
+      opacity: .6;
+    }
+  }
+}

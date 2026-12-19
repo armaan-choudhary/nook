@@ -2,7 +2,7 @@
 
 **A Christmas tree decorated by the people who matter to you.** A friend follows a link, hangs a wish and sees it settle on your tree. The message opens at Christmas. A wrapped gift below that same tree takes you into a private Secret Santa exchange.
 
-This is a build brief for a new project. It contains no application code, generated artwork, credentials or claims of completed tests. The initial scope is a mobile-first web app for Winter Hacks, December 2026. All documents are Markdown.
+**Resuming development?** Read the [project handoff](../../HANDOFF.md) first. It records the working implementation, evidence, remaining tickets and local setup. The original build brief below is for a new workspace.
 
 ## Start in two places
 
@@ -27,7 +27,9 @@ For the first review, try the anonymous link in a signed-out browser. Hang a wis
 | What happens on refresh, reconnect and reveal? | [Sync and time](docs/10-sync.md) |
 | How do we run locally and deploy on AWS? | [Operations](docs/11-operations.md) |
 | What should the agent do next? | [Build tickets](docs/12-tickets.md) |
+| How do we implement the backend from scratch? | [Backend implementation plan](docs/16-backend-plan.md) |
 | What proves it works? | [Test plan](docs/13-tests.md) |
+| What should the frontend know about wish media? | [Frontend wish-media handoff](session/FRONTEND_WISH_MEDIA.md) |
 | How do we tell the story in under three minutes? | [Demo and submission](docs/14-demo.md) |
 | What did we assume and which references matter? | [Decision log and sources](docs/15-decisions.md) |
 | What actually happened during the last session? | [Progress](session/STATUS.md) · [Review log](session/REVIEWS.md) |
