@@ -36,9 +36,16 @@ export function ProfileBar({
   useEffect(() => {
     let cancelled = false;
     if (!isAuthenticated) {
-      setProfile(null);
-      onProfileChange?.(null);
-      return;
+      const id = setTimeout(() => {
+        if (!cancelled) {
+          setProfile(null);
+          onProfileChange?.(null);
+        }
+      }, 0);
+      return () => {
+        cancelled = true;
+        clearTimeout(id);
+      };
     }
 
     void client

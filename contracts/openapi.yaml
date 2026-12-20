@@ -988,6 +988,7 @@ paths:
   /visits/uploads:
     post:
       operationId: createWishUploadGrant
+      description: Issue a short-lived upload grant. Hosted deployments return a presigned S3 PUT URL; local loopback SQLite mode uses the local-only PUT /v1/staging/{mediaId} helper route.
       x-capability: wishMedia
       security: []
       parameters:
@@ -1074,6 +1075,7 @@ paths:
   /trees/{t}/wishes/{w}/attachments/{m}:
     get:
       operationId: getWishAttachmentReadUrl
+      description: Issue a short-lived read URL after revealAt for the tree owner. Hosted deployments return a presigned S3 GET URL; local loopback SQLite mode uses the local-only GET .../content HMAC helper route.
       x-capability: wishMedia
       parameters:
       - name: t
@@ -1551,6 +1553,7 @@ components:
           items:
             $ref: '#/components/schemas/OwnerOrnament'
         nextCursor:
+          description: Reserved for future pagination; currently always null.
           anyOf:
           - type: string
           - type: 'null'
@@ -1614,6 +1617,7 @@ components:
           items:
             $ref: '#/components/schemas/GuestOrnament'
         nextCursor:
+          description: Reserved for future pagination; currently always null.
           anyOf:
           - type: string
           - type: 'null'
@@ -1750,6 +1754,7 @@ components:
           items:
             $ref: '#/components/schemas/ExchangeSummary'
         nextCursor:
+          description: Reserved for future pagination; currently always null.
           anyOf:
           - type: string
           - type: 'null'

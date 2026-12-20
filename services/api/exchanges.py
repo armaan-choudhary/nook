@@ -436,6 +436,7 @@ class Exchanges:
             if not row:
                 raise Conflict
             writes[wk] = (row["revision"], None)
+            # Membership pointer rows are immutable once written; delete at revision 1.
             writes[pointer(user, eid)] = (1, None)
             group["exclusions"] = [
                 p for p in group["exclusions"] if mid not in p.values()

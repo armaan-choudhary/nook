@@ -444,8 +444,12 @@ const EN_MESSAGES: MessageCatalogue = {
   },
 };
 
-export function getMessages(_locale: Locale = "en"): MessageCatalogue {
-  return EN_MESSAGES;
+export function getMessages(locale: Locale = "en"): MessageCatalogue {
+  switch (locale) {
+    case "en":
+    default:
+      return EN_MESSAGES;
+  }
 }
 
 export function formatMessage(

@@ -59,3 +59,70 @@ it("invokes onUnauthorized on 401 SIGN_IN_REQUIRED for matching token", async ()
   await expect(client.getMe()).rejects.toMatchObject({ status: 401, code: "SIGN_IN_REQUIRED" });
   expect(onUnauthorized).toHaveBeenCalledTimes(1);
 });
+
+it("allows cross-origin https presigned S3 upload without leaking Authorization", async () => {
+  const fetchSpy = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+  vi.stubGlobal("fetch", fetchSpy);
+  const client = new HttpNookApiClient("https://api.example.com", () => "secret-bearer");
+  await client.uploadWishMediaBlob(
+    {
+      mediaId: "m1",
+      uploadUrl: "https://nook-media.s3.ap-south-1.amazonaws.com/staging/abc?X-Amz-Signature=sig",
+      requiredHeaders: { "Content-Type": "image/png", Authorization: "Bearer leak" },
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      maxBytes: 1024,
+    },
+    new Blob(["abc"], { type: "image/png" })
+  );
+  expect(fetchSpy).toHaveBeenCalledTimes(1);
+  const init = fetchSpy.mock.calls[0]?.[1] as RequestInit;
+  const headers = new Headers(init.headers);
+  expect(headers.get("Authorization")).toBeNull();
+  expect(headers.get("Content-Type")).toBe("image/png");
+  expect(init.credentials).toBe("omit");
+  expect(init.redirect).toBe("error");
+});
+
+it("rejects cross-origin http and javascript upload URLs", async () => {
+  const fetchSpy = vi.fn();
+  vi.stubGlobal("fetch", fetchSpy);
+  const client = new HttpNookApiClient("https://api.example.com", () => "tok");
+  for (const uploadUrl of ["http://evil.example.com/upload", "javascript:alert(1)"]) {
+    await expect(
+      client.uploadWishMediaBlob(
+        {
+          mediaId: "m1",
+          uploadUrl,
+          requiredHeaders: { "Content-Type": "image/png" },
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+          maxBytes: 1024,
+        },
+        new Blob(["abc"], { type: "image/png" })
+      )
+    ).rejects.toMatchObject({ status: 400, code: "INVALID_INPUT" });
+  }
+  expect(fetchSpy).not.toHaveBeenCalled();
+});
+
+it("fetches cross-origin https presigned S3 attachment without Authorization header", async () => {
+  const s3Url = "https://nook-media.s3.ap-south-1.amazonaws.com/wishes/1?X-Amz-Signature=sig";
+  const fetchSpy = vi
+    .fn()
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify({ readUrl: s3Url, expiresAt: new Date(Date.now() + 60_000).toISOString(), contentType: "image/png" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    )
+    .mockResolvedValueOnce(new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "Content-Type": "image/png" } }));
+  vi.stubGlobal("fetch", fetchSpy);
+  const createObjectURL = vi.fn().mockReturnValue("blob:mock-url");
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL }));
+  const client = new HttpNookApiClient("https://api.example.com", () => "secret-bearer");
+  const result = await client.getWishAttachmentReadUrl("t1", "w1", "m1");
+  expect(result.readUrl).toBe("blob:mock-url");
+  const s3Init = fetchSpy.mock.calls[1]?.[1] as RequestInit;
+  expect(s3Init.headers).toBeUndefined();
+  expect(s3Init.credentials).toBe("omit");
+  expect(s3Init.redirect).toBe("error");
+});

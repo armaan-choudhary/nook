@@ -289,7 +289,6 @@ export function WishMediaComposerSection({
             <span className="wm-hint">{wishMedia.photoConfirmHint}</span>
           </div>
           {pendingPhoto.previewUrl && (
-            /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={pendingPhoto.previewUrl}
               alt={`${wishMedia.photoLabel} preview`}
@@ -376,7 +375,6 @@ export function WishMediaComposerSection({
             return (
               <li key={item.localId} className="wm-chip">
                 {item.kind !== "voiceNote" && item.previewUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
                   <img src={item.previewUrl} alt={`${label} preview`} className="wm-chip__thumb" />
                 ) : (
                   <PixelIcon name={item.kind === "voiceNote" ? "sound" : "write"} size={24} />
@@ -431,7 +429,6 @@ export function WishMediaPreviewList({ attachments }: { attachments: DraftWishAt
                 <span className="wm-hint">{formatBytes(item.sizeBytes)}</span>
               )
             ) : item.previewUrl ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
               <img src={item.previewUrl} alt={`${label} preview`} className="wm-preview-img" />
             ) : (
               <span className="wm-hint">{formatBytes(item.sizeBytes)}</span>

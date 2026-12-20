@@ -1,6 +1,6 @@
 # Nook backend implementation plan
 
-**Starting point on 19 December 2026** — The working tree contains a Next.js client, [handwritten types](../../../apps/web/src/contracts/api.ts), an [HTTP adapter](../../../apps/web/src/api/client.ts) and opt-in browser fixtures. There is no root `contracts/openapi.yaml`, `services/api/` or `infra/`. The client and several updated specifications are local changes. Preserve them and ensure they are included in the integration checkout before relying on clean CI.
+**Current repo baseline** — The repo contains the Next.js client, [handwritten types](../../../apps/web/src/contracts/api.ts), an [HTTP adapter](../../../apps/web/src/api/client.ts), opt-in browser fixtures, `contracts/openapi.yaml`, `services/api/`, and `infra/`. (When this plan began on 19 December 2026, only the web client existed.) Preserve local changes and ensure they are included in the integration checkout before relying on clean CI.
 
 **Finish line** — Two isolated browsers can use real sign-in, share a durable tree, deliver a sealed wish and run a private exchange through repair or pause and reveal. A reproducible release has redacted AWS evidence, a tested rollback and a handoff. Optional media and live features have separate gates.
 
@@ -24,7 +24,7 @@ For one implementer, finish the wish journey first, then the exchange. Start the
 
 ## 0 · Freeze the wire contract
 
-- [ ] Create `contracts/openapi.yaml` from the [HTTP specification](07-api.md) and compare every operation with the adapter. Cover 32 core method/path combinations under `/v1`, including health. Keep the seven optional operations out of the active routes. Specify public versus bearer access, query cursors, response envelopes, nullable fields, status codes, closed schemas and the client error catalogue.
+- [x] Maintain `contracts/openapi.yaml` from the [HTTP specification](07-api.md) and compare every operation with the adapter. It covers 32 core + 8 optional = 40 method/path combinations under `/v1`, including health. Specify public versus bearer access, query cursors, response envelopes, nullable fields, status codes, closed schemas and the client error catalogue.
 - [ ] Build a compatibility test that captures synthetic requests from the actual adapter, validates headers and bodies, then checks handler responses against schemas and generated TypeScript against the existing types. Include empty 204, `{exchanges,nextCursor}`, a sealed read, a stale revision and a visitor response deliberately containing an extra private field. CI must reject that leak.
 - [ ] Record the following proposed resolutions in [decisions](15-decisions.md) when implementing. Update affected fixtures and tests together.
 
@@ -33,7 +33,7 @@ For one implementer, finish the wish journey first, then the exchange. Start the
 | Fixture and operations example use 3 members, product proposes 4–20 at draw | Publish 4 as the first-draw minimum and 20 as maximum. Keep 3 as a separate server-only repair floor. Permit smaller forming groups. |
 | Season default versus owner timezone | Start with the configured season zone, initially Asia/Kolkata. Freeze UTC cutoff and reveal on creation. Profile changes cannot move them. Freeze the separate exchange reveal at draw. |
 | Fixture returns an unhandled tree path | Return absolute links on the configured web origin with `/visit#token=…` and `/exchange/join#token=…`. Align fixtures, strip fragments immediately after capture and clear short-lived join intent after use. |
-| [Auth provider](../../../apps/web/src/auth/AuthContext.tsx) accepts an ID token fallback and derives callbacks from the page | Require an access token, align requested API scopes, distinguish the OAuth domain from the JWT issuer and use an allowlisted callback with safe return intent. Test join across sign-in. |
+| [Auth provider](../../../apps/web/src/auth/AuthContext.tsx) token and callback handling | Resolved: `AuthContext.tsx` requires `data.access_token` (no ID-token fallback) and allowlists callback paths (`["/", "/auth", "/exchange/join"]`) with safe `RETURN_HUB` handling. Keep API scopes and OAuth domain / JWT issuer configuration distinct, and continue testing join across sign-in. |
 | Review and successor behavior | A lock on the freshly displayed revision acknowledges review. Transfer host to the earliest remaining joiner with stable ID tie-break. End an empty open group. |
 
 **Exit** — All client operations have a contract test or explicit pending handler case. The schema and adapter agree before live wiring.

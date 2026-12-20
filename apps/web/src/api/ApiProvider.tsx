@@ -7,7 +7,6 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -35,14 +34,24 @@ export function ApiProvider({ children }: { children: ReactNode }) {
   const { userId, token, signOut } = useAuth();
   const messages = getMessages();
 
-  const userIdRef = useRef<string | null>(userId);
-  const tokenRef = useRef<string | null>(token);
-  const signOutRef = useRef(signOut);
-  useLayoutEffect(() => {
-    userIdRef.current = userId;
-    tokenRef.current = token;
-    signOutRef.current = signOut;
+  const [authBridge] = useState(() => {
+    let currentUserId: string | null = null;
+    let currentToken: string | null = null;
+    let currentSignOut = () => {};
+    return {
+      getUserId: () => currentUserId,
+      getToken: () => currentToken,
+      signOut: () => currentSignOut(),
+      sync: (nextUserId: string | null, nextToken: string | null, nextSignOut: () => void) => {
+        currentUserId = nextUserId;
+        currentToken = nextToken;
+        currentSignOut = nextSignOut;
+      },
+    };
   });
+  useLayoutEffect(() => {
+    authBridge.sync(userId, token, signOut);
+  }, [authBridge, userId, token, signOut]);
 
   const { config, configError } = useMemo<{
     config: RuntimeConfig | null;
@@ -63,14 +72,14 @@ export function ApiProvider({ children }: { children: ReactNode }) {
       return null;
     }
     if (process.env.NODE_ENV !== "production" && config.fixtureMode) {
-      return createFixtureApiClient(() => userIdRef.current);
+      return createFixtureApiClient(authBridge.getUserId);
     }
     return new HttpNookApiClient(
       config.apiOrigin,
-      () => tokenRef.current,
-      () => signOutRef.current()
+      authBridge.getToken,
+      authBridge.signOut
     );
-  }, [config]);
+  }, [config, authBridge]);
 
   const [bootstrap, setBootstrap] = useState<BootstrapResponse | null>(null);
   const [bootstrapLoading, setBootstrapLoading] = useState<boolean>(Boolean(client));
@@ -96,8 +105,32 @@ export function ApiProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!client) return;
-    void refreshBootstrap();
-  }, [client, refreshBootstrap]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await client.getBootstrap();
+        if (!cancelled) {
+          setBootstrap(data);
+          setBootstrapError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setBootstrapError(
+            err instanceof ApiError
+              ? messages.errors[err.code]
+              : messages.errors.TEMPORARILY_UNAVAILABLE
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setBootstrapLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [client, messages]);
 
   useLiveChanges(
     client,

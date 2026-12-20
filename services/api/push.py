@@ -13,6 +13,9 @@ from .storage import Record
 
 def subscribe(event: Record, context: object) -> Record | None:
     claims = event["identity"]["claims"]
+    exp = claims.get("exp")
+    if not isinstance(exp, (int, float)) or isinstance(exp, bool) or exp <= time.time():
+        raise ValueError("Not authorized")
     uid = hashlib.sha256(
         (os.environ["AUTH_ISSUER"] + "|" + claims["sub"]).encode()
     ).hexdigest()

@@ -493,9 +493,9 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
               </dl>
             </section>
 
-            {exchange.phase === "drawn" && <ExchangeMailbox key={exchange.id} id={exchange.id} />}
+            {exchange.phase === "drawn" && <ExchangeMailbox key={`mailbox-${exchange.id}`} id={exchange.id} />}
             <AssignmentCard
-              key={exchange.id}
+              key={`assignment-${exchange.id}`}
               exchange={exchange}
               onUpdated={loadExchangeData}
             />

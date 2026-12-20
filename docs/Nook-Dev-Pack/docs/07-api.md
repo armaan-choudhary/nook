@@ -5,7 +5,7 @@ Implement a versioned JSON API. Mount the routes below under `/v1`. Author OpenA
 ## Common conventions
 
 - Visitor means no account required. Signed means a validated access token. Owner, member and host refer to current resource relationships checked server-side.
-- Use bearer access tokens on private calls. A link token is a separate, purpose-bound value. Send link material only in a redacted POST body. Use opaque pagination cursors for collections.
+- Use bearer access tokens on private calls. A link token is a separate, purpose-bound value. Send link material only in a redacted POST body. Pagination cursor fields (`nextCursor`) are reserved for winter-2026 scale and currently return `null`.
 - A create returns 201, a read or confirmed change returns 200, a successful empty action may return 204. Include the authoritative resource version in write responses. A tree appearance save increments the tree version; exchange rules use the exchange version; a wishlist has its own version.
 - Match the current adapter's headers: it sends `Idempotency-Key` on tree creation, link issue/revoke, wish submit/read, exchange creation, join, draw, lock, purchase, leave and end. `PATCH /me`, `PATCH /trees/{t}`, rules/wishlist `PUT`s use body `expectedVersion` without an idempotency header; ornament deletion uses `If-Match` with the tree version. Do not silently make an unimplemented header mandatory. Always bind shopping commands to the current `assignmentRevision` as well as exchange version. User IDs are derived from the principal. A roster ID may be provided for host-managed exclusions only.
 - All resource-specific reads are private and uncached by shared caches. Return `requestId` on errors. Never echo input tokens or message bodies in error details. Dates use RFC 3339 UTC. Amounts are integers.
@@ -40,7 +40,7 @@ The current web adapter's compact projection shapes are:
 - Exchange roster member: `{rosterId,displayName,role,isSelf}`. `allowedActions` is an explicit list of actions for the current member and phase, not a client-calculated permission grant.
 - API errors: `{error:{code,requestId,retryable,retryAfterSeconds?}}`. Codes must be in the current client catalogue; unknown error codes are treated as temporary failure.
 
-The bootstrap DTO uses `limits:{maxOrnamentsPerTree,maxWishLength,maxGuestNameLength,minExchangeMembers,maxExchangeMembers,refreshSeconds}` and currently has `capabilities:{photoWishes,anonymousThreads,liveSync}`. The current wish composer is text-only and `photoWishes` is false. Before enabling image, voice-note or doodle attachments, revise the client DTO and OpenAPI together: expose per-kind capability flags plus per-kind byte/duration limits in bootstrap, add approved attachment IDs to wish submission, and add sealed-kind metadata to the owner's ornament projection without exposing filenames or URLs. The client always supports focus refresh and polling, so `liveSync` must not imply that polling can be skipped unless an authorised push path is actually deployed.
+The bootstrap DTO uses `limits:{maxOrnamentsPerTree,maxWishLength,maxGuestNameLength,minExchangeMembers,maxExchangeMembers,refreshSeconds}` and currently has `capabilities:{photoWishes,anonymousThreads,liveSync}` (with optional `doodleWishes` in `contracts/openapi.yaml`). Optional wish media fields (`attachments` on wish submission/detail and `attachmentKinds` on owner ornament metadata) already exist in `contracts/openapi.yaml` and are gated behind those capability flags. The client always supports focus refresh and polling, so `liveSync` must not imply that polling can be skipped unless an authorised push path is actually deployed.
 
 ## Exchanges
 
@@ -81,6 +81,8 @@ Invite tokens belong in URL fragments, never in a path or query string. The tree
 
 ## Optional P1 endpoints
 
+`contracts/openapi.yaml` defines 40 operations total: 32 core operations (including `GET /health`) and the 8 optional operations below.
+
 | Method and route | Rule |
 | --- | --- |
 | POST /visits/uploads | Visitor with valid tree token: `{treeToken,kind,mediaType,sizeBytes,durationMs?}` + `Idempotency-Key` → `{mediaId,uploadUrl,requiredHeaders,expiresAt,maxBytes}` for one constrained staging object. `kind` is `image`, `voiceNote` or `doodle` |
@@ -88,6 +90,7 @@ Invite tokens belong in URL fragments, never in a path or query string. The tree
 | POST /visits/uploads/status | Visitor with the same tree token: `{treeToken,mediaId}` → current processing state only; never returns the object or another upload's metadata |
 | GET /trees/{t}/wishes/{w}/attachments/{m} | Owner, after wish reveal only → `{readUrl,expiresAt}` or streamed bytes; `private, no-store` |
 | GET /me/mailbox | Authenticated cursor → minimal permitted events, filtered against current membership |
+| GET /me/changes | `waitForChanges`: Authenticated query `cursor` (empty on first connection) → `ChangeHint` `{cursor}`. Local/optional change feed hint |
 | GET /exchanges/{e}/threads/{role} | Role is giving or receiving. Resolve current edge on server. Return alias-labelled messages without identity data |
 | POST /exchanges/{e}/threads/{role} | Plain text and opaque thread revision → safe message receipt. Reject obsolete or paused threads |
 

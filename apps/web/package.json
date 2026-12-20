@@ -6,7 +6,7 @@
     "dev": "next dev --webpack --port 3000",
     "build": "next build --webpack",
     "start": "next start --port 3000",
-    "lint": "eslint src --max-warnings 53",
+    "lint": "eslint src --max-warnings 21",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test"

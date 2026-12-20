@@ -551,7 +551,6 @@ export function TreeScene({
   }, [gifts, manifest]);
 
   const visibleGifts = isGuestView ? [] : giftAssets;
-  const density = ornaments.length <= 5 ? "sparse" : ornaments.length >= 12 ? "dense" : "normal";
   const propImage = (prop: ScenePropPlacement, assetId = prop.assetId) => {
     const asset = findAsset(manifest, assetId);
     if (!asset) return null;

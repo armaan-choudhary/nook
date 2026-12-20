@@ -26,13 +26,16 @@ export function useWinter() {
   const [snow, setSnow] = useState("Light");
   const [hour, setHour] = useState(18);
   useEffect(() => {
-    setSky(preference("sky", skies));
-    setSnow(preference("snow", weather));
     const tick = () => { if (!document.hidden) setHour(new Date().getHours()); };
-    tick();
+    const initId = setTimeout(() => {
+      setSky(preference("sky", skies));
+      setSnow(preference("snow", weather));
+      tick();
+    }, 0);
     const timer = setInterval(tick, 60000);
     document.addEventListener("visibilitychange", tick);
     return () => {
+      clearTimeout(initId);
       clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
@@ -95,10 +98,15 @@ export function WinterPanel() {
   const [volume, setVolume] = useState(0.3);
   useEffect(() => {
     const audio = player.current!;
-    setStation(preference("radio", ["Off", ...stations]));
-    const volume = preference("volume", ["0.3", "0", "0.1", "0.2", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1"]);
-    setVolume(Number(volume));
-    return () => audio.pause();
+    const initId = setTimeout(() => {
+      setStation(preference("radio", ["Off", ...stations]));
+      const nextVolume = preference("volume", ["0.3", "0", "0.1", "0.2", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1"]);
+      setVolume(Number(nextVolume));
+    }, 0);
+    return () => {
+      clearTimeout(initId);
+      audio.pause();
+    };
   }, []);
 
   async function tune(value: string) {

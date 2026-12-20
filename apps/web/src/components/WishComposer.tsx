@@ -77,7 +77,9 @@ export function WishComposer({
   const rateLimitedRef = useRef(false);
   const [attachments, setAttachments] = useState<DraftWishAttachment[]>([]);
   const attachmentsRef = useRef<DraftWishAttachment[]>([]);
-  attachmentsRef.current = attachments;
+  useEffect(() => {
+    attachmentsRef.current = attachments;
+  }, [attachments]);
   const uploadKeys = useRef(new Map<string, { grantKey: string; completeKey: string }>());
   const approvedIdsRef = useRef(new Map<string, { mediaId: string; expiresAtMs: number }>());
   const pending = useRef(false);

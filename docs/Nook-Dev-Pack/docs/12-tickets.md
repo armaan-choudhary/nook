@@ -4,7 +4,7 @@ Follow dependency order. A ticket is complete only with implementation and evide
 
 ## Parallel Frontend / Backend Split
 
-The current web implementation is already in `apps/web`. Its hand-authored DTOs in `apps/web/src/contracts/api.ts` and wire behavior in `apps/web/src/api/client.ts` are the compatibility reference. This checkout does not yet contain `contracts/openapi.yaml`; the backend must author that schema and add compatibility checks before live integration. Do not assume the current frontend types are generated. The web has an **opt-in local fixture adapter** for development only; it is not the backend and its browser storage is not durable server behavior.
+The current web implementation is in `apps/web`. Its hand-authored DTOs in `apps/web/src/contracts/api.ts` and wire behavior in `apps/web/src/api/client.ts` are the compatibility reference alongside `contracts/openapi.yaml`, `services/api/`, and `infra/`. Do not assume the current frontend types are generated. The web has an **opt-in local fixture adapter** for development only; it is not the backend and its browser storage is not durable server behavior.
 
 - **Frontend** keeps its typed adapter compatible with the reviewed OpenAPI schema and may generate types after the contract is stable.
 - **Backend** builds the authoritative Python handlers, DynamoDB transactions, matching engine, and AWS SAM infrastructure against the schema.

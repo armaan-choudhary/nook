@@ -170,7 +170,6 @@ export function WishMediaAttachmentsView({
                 aria-label={`${wishMedia.openPreview}: ${label}`}
                 onClick={() => setExpanded({ url: state.readUrl!, label })}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={state.readUrl} alt={`${label} attachment`} className="wm-viewer-img" />
               </button>
             )}
@@ -186,7 +185,6 @@ export function WishMediaAttachmentsView({
           aria-label={expanded.label}
           onClick={() => setExpanded(null)}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={expanded.url}
             alt={`${expanded.label} full preview`}

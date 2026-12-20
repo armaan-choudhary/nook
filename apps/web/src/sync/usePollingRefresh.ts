@@ -18,7 +18,9 @@ export function usePollingRefresh(
 ): void {
   const { intervalSeconds, enabled, live = true, initial = false } = options;
   const onRefreshRef = useRef(onRefresh);
-  onRefreshRef.current = onRefresh;
+  useEffect(() => {
+    onRefreshRef.current = onRefresh;
+  });
 
   useEffect(() => {
     if (!enabled || typeof window === "undefined" || typeof document === "undefined") {

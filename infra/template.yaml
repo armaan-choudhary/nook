@@ -1,5 +1,8 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
 Parameters:
   Stage:
     Type: String
@@ -29,8 +32,13 @@ Parameters:
     Type: String
     AllowedValues: ['true', 'false']
     Default: 'false'
+  EnableMedia:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'true'
 Conditions:
   PushEnabled: !Equals [!Ref EnableLive, 'true']
+  MediaEnabled: !Equals [!Ref EnableMedia, 'true']
 Resources:
   Updates:
     Type: AWS::AppSync::GraphQLApi
@@ -122,6 +130,12 @@ Resources:
       TypeName: Subscription
       FieldName: changed
       DataSourceName: !GetAtt VerifySource.Name
+  PublishChangesDLQ:
+    Type: AWS::SQS::Queue
+    Condition: PushEnabled
+    Properties:
+      MessageRetentionPeriod: 1209600
+      Tags: [{Key: Stage, Value: !Ref Stage}]
   PublishChanges:
     Type: AWS::Serverless::Function
     Condition: PushEnabled
@@ -141,6 +155,9 @@ Resources:
             - Effect: Allow
               Action: appsync:GraphQL
               Resource: !Sub '${Updates.Arn}/types/Mutation/fields/dispatch'
+            - Effect: Allow
+              Action: sqs:SendMessage
+              Resource: !GetAtt PublishChangesDLQ.Arn
       Events:
         Changes:
           Type: DynamoDB
@@ -151,9 +168,27 @@ Resources:
             MaximumBatchingWindowInSeconds: 1
             MaximumRetryAttempts: 3
             MaximumRecordAgeInSeconds: 300
+            DestinationConfig:
+              OnFailure:
+                Destination: !GetAtt PublishChangesDLQ.Arn
             FilterCriteria:
               Filters:
                 - Pattern: '{"eventName":["INSERT"],"dynamodb":{"Keys":{"SK":{"S":["OUTBOX"]}}}}'
+  PublishChangesErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: PushEnabled
+    Properties:
+      AlarmDescription: !Sub 'Nook ${Stage} PublishChanges Lambda errors'
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - {Name: FunctionName, Value: !Ref PublishChanges}
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
   LinkKey:
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
@@ -184,6 +219,7 @@ Resources:
       AllowedOAuthScopes: [openid, profile, email]
       SupportedIdentityProviders: [COGNITO]
       CallbackURLs: [!Sub 'https://${Delivery.DomainName}/auth', !Sub 'https://${Delivery.DomainName}/exchange/join', !Sub 'https://${Delivery.DomainName}/']
+      LogoutURLs: [!Sub 'https://${Delivery.DomainName}/']
   State:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Retain
@@ -242,6 +278,7 @@ Resources:
       CodeUri: ../services/
       Handler: api.entry.handler
       Runtime: python3.12
+      MemorySize: 512
       Timeout: 10
       ReservedConcurrentExecutions: 10
       LoggingConfig:
@@ -256,6 +293,8 @@ Resources:
           TABLE_NAME: !Ref State
           THREADS: !Ref EnableThreads
           LIVE_SYNC: !Ref EnableLive
+          STAGE_BUCKET: !If [MediaEnabled, !Ref StagingBucket, '']
+          CLEAN_BUCKET: !If [MediaEnabled, !Ref CleanMediaBucket, '']
           LINK_KEY_REF: !Ref LinkKey
           AUTH_ISSUER: !GetAtt Users.ProviderURL
           CLIENT_ID: !Ref Browser
@@ -336,6 +375,31 @@ Resources:
             ApiId: !Ref Http
             Path: /v1/visits/wishes
             Method: POST
+        GrantWishUpload:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/visits/uploads
+            Method: POST
+        CompleteWishUpload:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/visits/uploads/complete
+            Method: POST
+        WishUploadStatus:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/visits/uploads/status
+            Method: POST
+        WishAttachment:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Path: /v1/trees/{t}/wishes/{w}/attachments/{m}
+            Method: GET
+            Auth: {Authorizer: Cognito, AuthorizationScopes: [openid]}
         Wish:
           Type: HttpApi
           Properties:
@@ -524,6 +588,148 @@ Resources:
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
                 Resource: !Ref LinkKey
+  ApiMediaPolicy:
+    Type: AWS::IAM::Policy
+    Condition: MediaEnabled
+    Properties:
+      PolicyName: StageApiMedia
+      Roles: [!Ref ApiRole]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: [s3:PutObject]
+            Resource: !Sub 'arn:${AWS::Partition}:s3:::nook-stage-${AWS::AccountId}-${AWS::Region}-${Stage}/staging/*'
+          - Effect: Allow
+            Action: [s3:GetObject, s3:DeleteObject]
+            Resource: !Sub 'arn:${AWS::Partition}:s3:::nook-clean-${AWS::AccountId}-${AWS::Region}-${Stage}/clean/*'
+  StagingBucket:
+    Type: AWS::S3::Bucket
+    Condition: MediaEnabled
+    Properties:
+      BucketName: !Sub 'nook-stage-${AWS::AccountId}-${AWS::Region}-${Stage}'
+      Tags: [{Key: Stage, Value: !Ref Stage}]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      VersioningConfiguration: {Status: Enabled}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: [!Sub 'https://${Delivery.DomainName}']
+            AllowedMethods: [PUT]
+            AllowedHeaders: [Content-Type]
+            MaxAge: 300
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireStagedUploads
+            Status: Enabled
+            ExpirationInDays: 1
+            NoncurrentVersionExpiration: {NoncurrentDays: 7}
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+  StagingBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: MediaEnabled
+    Properties:
+      Bucket: !Ref StagingBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt StagingBucket.Arn, !Sub '${StagingBucket.Arn}/*']
+            Condition:
+              Bool: {aws:SecureTransport: 'false'}
+  CleanMediaBucket:
+    Type: AWS::S3::Bucket
+    Condition: MediaEnabled
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub 'nook-clean-${AWS::AccountId}-${AWS::Region}-${Stage}'
+      Tags: [{Key: Stage, Value: !Ref Stage}]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      VersioningConfiguration: {Status: Enabled}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: [!Sub 'https://${Delivery.DomainName}']
+            AllowedMethods: [GET, HEAD]
+            AllowedHeaders: ['*']
+            MaxAge: 300
+      LifecycleConfiguration:
+        Rules:
+          - Id: BoundOldVersions
+            Status: Enabled
+            NoncurrentVersionExpiration: {NoncurrentDays: 30}
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+  CleanMediaBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: MediaEnabled
+    Properties:
+      Bucket: !Ref CleanMediaBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt CleanMediaBucket.Arn, !Sub '${CleanMediaBucket.Arn}/*']
+            Condition:
+              Bool: {aws:SecureTransport: 'false'}
+  MediaCleaner:
+    Type: AWS::Serverless::Function
+    Condition: MediaEnabled
+    Properties:
+      Tags: {Stage: !Ref Stage}
+      CodeUri: ../services/
+      Handler: api.media_handler.handler
+      Runtime: python3.12
+      MemorySize: 1024
+      Timeout: 30
+      ReservedConcurrentExecutions: 4
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref State
+          STAGE_BUCKET: !Ref StagingBucket
+          CLEAN_BUCKET: !Ref CleanMediaBucket
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:Query, dynamodb:PutItem, dynamodb:ConditionCheckItem]
+              Resource: !GetAtt State.Arn
+            - Effect: Allow
+              Action: [s3:GetObject, s3:DeleteObject]
+              Resource: !Sub 'arn:${AWS::Partition}:s3:::nook-stage-${AWS::AccountId}-${AWS::Region}-${Stage}/staging/*'
+            - Effect: Allow
+              Action: [s3:PutObject, s3:DeleteObject]
+              Resource: !Sub 'arn:${AWS::Partition}:s3:::nook-clean-${AWS::AccountId}-${AWS::Region}-${Stage}/clean/*'
+      Events:
+        StagedObject:
+          Type: S3
+          Properties:
+            Bucket: !Ref StagingBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - {Name: prefix, Value: staging/}
 
   ArtBucket:
     Type: AWS::S3::Bucket
@@ -759,3 +965,15 @@ Outputs:
     Value: !Sub 'https://${Login}.auth.${AWS::Region}.amazoncognito.com'
   ClientId:
     Value: !Ref Browser
+  StageBucketName:
+    Condition: MediaEnabled
+    Value: !Ref StagingBucket
+  CleanBucketName:
+    Condition: MediaEnabled
+    Value: !Ref CleanMediaBucket
+  StageOrigin:
+    Condition: MediaEnabled
+    Value: !Sub 'https://${StagingBucket.RegionalDomainName}'
+  CleanOrigin:
+    Condition: MediaEnabled
+    Value: !Sub 'https://${CleanMediaBucket.RegionalDomainName}'

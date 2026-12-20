@@ -10,12 +10,19 @@ import sys
 import time
 import wave
 from collections.abc import Callable
-from datetime import datetime
+from contextlib import suppress
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import BoundedSemaphore
+from typing import Any
 
-from .storage import Conflict, Record, SQLite, Writes
+from .storage import Conflict, Record, SQLite, Store, Writes
 from .validation import Problem, fields, require
+
+
+def _stamp(dt: datetime) -> str:
+    return dt.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
 
 LIMITS: Record = {
     "maxAttachmentsPerWish": 3,
@@ -77,9 +84,49 @@ def binding(tree: Record) -> list[object]:
 
 
 class Media:
-    def __init__(self, db: SQLite, digest: Callable[..., str]):
+    def __init__(
+        self,
+        db: Store,
+        digest: Callable[..., str],
+        *,
+        s3: Any | None = None,
+        stage_bucket: str = "",
+        clean_bucket: str = "",
+    ):
         self.db = db
         self.digest = digest
+        self.s3 = s3
+        self.stage_bucket = stage_bucket
+        self.clean_bucket = clean_bucket
+
+    def staging_key(self, mid: str) -> str:
+        return f"staging/{mid}"
+
+    def clean_key(self, mid: str) -> str:
+        return f"clean/{mid}"
+
+    def read_url(self, mid: str, media_type: str, expires_in: int = 60) -> str:
+        if self.s3 is None:
+            raise Problem()
+        return str(
+            self.s3.generate_presigned_url(
+                "get_object",
+                Params={
+                    "Bucket": self.clean_bucket,
+                    "Key": self.clean_key(mid),
+                    "ResponseContentType": media_type,
+                    "ResponseContentDisposition": "inline",
+                    "ResponseCacheControl": "private, no-store",
+                },
+                ExpiresIn=max(1, min(60, expires_in)),
+            )
+        )
+
+    def delete_clean(self, mid: str) -> None:
+        if self.s3 is None:
+            return
+        with suppress(Exception):
+            self.s3.delete_object(Bucket=self.clean_bucket, Key=self.clean_key(mid))
 
     def grant(self, tree: Record, body: Record, key: str, now: datetime) -> Record:
         fields(body, "treeToken kind mediaType sizeBytes", "durationMs")
@@ -97,7 +144,8 @@ class Media:
             )
         else:
             require("durationMs" not in body)
-        self.db.expire_media(int(now.timestamp()))
+        if isinstance(self.db, SQLite):
+            self.db.expire_media(int(now.timestamp()))
         mid = self.digest("upload", tree["id"], str(tree["epoch"]), key)
         meta = ("MEDIA#" + mid, "META")
         prior = self.db.get(meta)
@@ -140,11 +188,34 @@ class Media:
                 },
                 check=(("TREE#" + tree["id"], "META"), tree["revision"]),
             )
+        expires_at = _stamp(datetime.fromtimestamp(expiry, UTC))
+        if self.s3 is not None:
+            expires_in = max(1, min(600, expiry - int(now.timestamp())))
+            upload_url = str(
+                self.s3.generate_presigned_url(
+                    "put_object",
+                    Params={
+                        "Bucket": self.stage_bucket,
+                        "Key": self.staging_key(mid),
+                        "ContentType": body["mediaType"],
+                    },
+                    ExpiresIn=expires_in,
+                )
+            )
+            return {
+                "mediaId": mid,
+                "uploadUrl": upload_url,
+                "maxBytes": body["sizeBytes"],
+                "expiresAt": expires_at,
+                "requiredHeaders": {
+                    "Content-Type": body["mediaType"],
+                },
+            }
         return {
             "mediaId": mid,
             "uploadUrl": "/v1/staging/" + mid,
             "maxBytes": body["sizeBytes"],
-            "expiresAt": datetime.fromtimestamp(expiry, now.tzinfo).isoformat(),
+            "expiresAt": expires_at,
             "requiredHeaders": {
                 "Content-Type": body["mediaType"],
                 "Idempotency-Key": self.digest("put", mid, str(expiry)),
@@ -162,6 +233,7 @@ class Media:
         self, mid: str, raw: bytes, mime: str, key: str, clock: Callable[[], datetime]
     ) -> None:
         row = self.get(mid, clock())
+        mime = mime.split(";", 1)[0].strip().lower()
         require(key == self.digest("put", mid, str(row["expiresAtEpoch"])))
         fingerprint = self.digest("upload", mid, mime, hashlib.sha256(raw).hexdigest())
         if row["state"] != "pending":

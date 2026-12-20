@@ -6,7 +6,7 @@ import json
 import re
 import time
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -16,7 +16,7 @@ from .exchanges import Exchanges
 from .storage import Conflict, Record, Store, Writes
 from .threads import conversation, mailbox
 from .validation import Problem, fields, label, require, version
-from .wishes import Wishes, command_key
+from .wishes import Wishes, command_key, stamp
 
 CATALOGUE = json.loads(Path(__file__).with_name("catalogue.json").read_text())
 ZONES = available_timezones()
@@ -365,13 +365,26 @@ class Trees:
                         raise Problem()
                     if not attachment[4]:
                         expiry = int(now.timestamp()) + 60
+                        expires_at = stamp(datetime.fromtimestamp(expiry, UTC))
+                        if media.s3 is not None:
+                            meta = self.db.get(("MEDIA#" + attachment[3], "META"))
+                            if not meta or meta.get("wishId") != attachment[2]:
+                                raise Problem()
+                            return {
+                                "readUrl": media.read_url(
+                                    attachment[3],
+                                    descriptor["mediaType"],
+                                    expiry - int(now.timestamp()),
+                                ),
+                                "expiresAt": expires_at,
+                            }
                         signature = self.digest("read", uid, path, str(expiry))
                         return {
                             "readUrl": f"{path}/content?until={expiry}&sig={signature}",
-                            "expiresAt": datetime.fromtimestamp(
-                                expiry, now.tzinfo
-                            ).isoformat(),
+                            "expiresAt": expires_at,
                         }
+                    if media.s3 is not None:
+                        raise Problem()
                     until = query.get("until", "")
                     if (
                         not re.fullmatch(r"[0-9]{1,12}", until)

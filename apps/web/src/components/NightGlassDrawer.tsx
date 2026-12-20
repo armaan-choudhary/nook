@@ -43,14 +43,11 @@ export function NightGlassDrawer({
   const titleId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
   const closeDisabledRef = useRef(closeDisabled);
-  closeDisabledRef.current = closeDisabled;
   const [present, setPresent] = useState(open);
-  const [closing, setClosing] = useState(false);
 
   const requestClose = () => {
-    if (closeDisabled || closing) return;
+    if (closeDisabled || !open) return;
     const active = document.activeElement;
     if (active instanceof HTMLElement && dialogRef.current?.contains(active)) {
       active.blur();
@@ -58,20 +55,25 @@ export function NightGlassDrawer({
     onCloseRef.current();
   };
   const requestCloseRef = useRef(requestClose);
-  requestCloseRef.current = requestClose;
+  const isClosing = !open && present;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    closeDisabledRef.current = closeDisabled;
+    requestCloseRef.current = requestClose;
+  });
 
   useEffect(() => {
     if (open) {
-      setPresent(true);
-      setClosing(false);
-      return;
+      const id = window.setTimeout(() => {
+        setPresent(true);
+      }, 0);
+      return () => window.clearTimeout(id);
     }
     if (!present) return;
     const active = document.activeElement;
     if (active instanceof HTMLElement && dialogRef.current?.contains(active)) {
       active.blur();
     }
-    setClosing(true);
     const timer = window.setTimeout(() => setPresent(false), 180);
     return () => window.clearTimeout(timer);
   }, [open, present]);
@@ -129,17 +131,17 @@ export function NightGlassDrawer({
     <>
       <div
         aria-hidden="true"
-        className={closing ? "nook-drawer-scrim is-closing" : "nook-drawer-scrim"}
+        className={isClosing ? "nook-drawer-scrim is-closing" : "nook-drawer-scrim"}
         onClick={requestClose}
       />
       <aside
         ref={dialogRef}
-        className={["nook-drawer nook-panel", `is-${panelVariant}`, className, closing ? "is-closing" : ""].filter(Boolean).join(" ")}
+        className={["nook-drawer nook-panel", `is-${panelVariant}`, className, isClosing ? "is-closing" : ""].filter(Boolean).join(" ")}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-hidden={closing || undefined}
-        inert={closing || undefined}
+        aria-hidden={isClosing || undefined}
+        inert={isClosing || undefined}
         tabIndex={-1}
       >
         <header className="nook-drawer__header">

@@ -526,6 +526,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Issue a short-lived upload grant. Hosted deployments return a presigned S3 PUT URL; local loopback SQLite mode uses the local-only PUT /v1/staging/{mediaId} helper route. */
         post: operations["createWishUploadGrant"];
         delete?: never;
         options?: never;
@@ -572,6 +573,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Issue a short-lived read URL after revealAt for the tree owner. Hosted deployments return a presigned S3 GET URL; local loopback SQLite mode uses the local-only GET .../content HMAC helper route. */
         get: operations["getWishAttachmentReadUrl"];
         put?: never;
         post?: never;
@@ -743,6 +745,7 @@ export interface components {
             tree: components["schemas"]["TreeSummary"] | null;
             canCreateTree: boolean;
             ornaments: components["schemas"]["OwnerOrnament"][];
+            /** @description Reserved for future pagination; currently always null. */
             nextCursor: string | null;
         };
         ShareLinkResponse: {
@@ -767,6 +770,7 @@ export interface components {
             /** Format: date-time */
             revealAt: string;
             ornaments: components["schemas"]["GuestOrnament"][];
+            /** @description Reserved for future pagination; currently always null. */
             nextCursor: string | null;
         };
         SubmitWishRequest: {
@@ -810,6 +814,7 @@ export interface components {
         };
         MeExchangesResponse: {
             exchanges: components["schemas"]["ExchangeSummary"][];
+            /** @description Reserved for future pagination; currently always null. */
             nextCursor: string | null;
         };
         SafeRosterMember: {

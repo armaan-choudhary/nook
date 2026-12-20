@@ -14,7 +14,7 @@ from .live import LocalFeed
 from .media import LIMITS, Media
 from .storage import Conflict, SQLite, Store
 from .trees import Trees
-from .validation import Problem, require
+from .validation import Problem, fields, require
 
 Json = dict[str, Any]
 Handler = Callable[[Json], Json]
@@ -94,6 +94,7 @@ def configure(
     store: Store | None = None,
     secret: bytes = b"",
     identities: Mapping[str, str] | None = None,
+    s3: Any | None = None,
 ) -> Handler:
     stage = env.get("STAGE")
     if stage not in ("local", "dev", "demo", "prod"):
@@ -148,11 +149,28 @@ def configure(
         raise ValueError("Missing hosted settings")
     trees = Trees(store, secret, policy, origin) if store else None
 
-    media = (
-        Media(store, trees.digest)
-        if local and trees and isinstance(store, SQLite)
-        else None
-    )
+    stage_bucket = env.get("STAGE_BUCKET", "")
+    clean_bucket = env.get("CLEAN_BUCKET", "")
+    if bool(stage_bucket) != bool(clean_bucket):
+        raise ValueError("STAGE_BUCKET and CLEAN_BUCKET must both be set")
+    media: Media | None = None
+    if local and trees and isinstance(store, SQLite):
+        media = Media(store, trees.digest)
+    elif (
+        not local
+        and store is not None
+        and trees
+        and stage_bucket
+        and clean_bucket
+        and s3 is not None
+    ):
+        media = Media(
+            store,
+            trees.digest,
+            s3=s3,
+            stage_bucket=stage_bucket,
+            clean_bucket=clean_bucket,
+        )
     threads_enabled = trees is not None and (local or env.get("THREADS") == "true")
     feed = None
     if local and isinstance(store, SQLite):
@@ -238,11 +256,11 @@ def configure(
                     subject = principal(event)
                     if not subject:
                         raise Problem(401, "SIGN_IN_REQUIRED")
-                    cursor = (event.get("queryStringParameters") or {}).get(
-                        "cursor", ""
-                    )
+                    query = event.get("queryStringParameters") or {}
+                    fields(query, "cursor")
+                    require(isinstance(query["cursor"], str))
                     hint = feed.wait(
-                        hashlib.sha256(subject.encode()).hexdigest(), cursor
+                        hashlib.sha256(subject.encode()).hexdigest(), query["cursor"]
                     )
                     return {
                         "statusCode": 200,
@@ -251,7 +269,7 @@ def configure(
                     }
                 request_headers = event.get("headers", {})
                 stage_upload = re.fullmatch(r"/v1/staging/([0-9a-f]{64})", route[1])
-                if media and stage_upload and route[0] == "PUT":
+                if media and media.s3 is None and stage_upload and route[0] == "PUT":
                     require(isinstance(event.get("body"), bytes))
                     try:
                         media.put(
@@ -270,7 +288,10 @@ def configure(
                     require(
                         not event.get("isBase64Encoded")
                         and len(raw.encode()) <= body_limit(*route)
-                        and request_headers.get("content-type", "").split(";")[0]
+                        and request_headers.get("content-type", "")
+                        .split(";", 1)[0]
+                        .strip()
+                        .lower()
                         == "application/json"
                     )
                     payload = json.loads(raw)

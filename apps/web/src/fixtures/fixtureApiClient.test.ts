@@ -286,4 +286,18 @@ describe("fixtureApiClient", () => {
       code: "DRAW_IMPOSSIBLE",
     });
   });
+
+  it("aligns bootstrap policy with services/api/policy.json", async () => {
+    const client = createFixtureApiClient(() => null);
+    const bootstrap = await client.getBootstrap();
+    expect(bootstrap.limits.minExchangeMembers).toBe(4);
+    expect(bootstrap.supportedCurrencies).toEqual(["INR"]);
+    expect(bootstrap.season.timeZone).toBe("Asia/Kolkata");
+    expect(bootstrap.capabilities.anonymousThreads).toBe(false);
+    expect(bootstrap.capabilities.liveSync).toBe(false);
+    await expect(client.waitForChanges("", undefined)).rejects.toMatchObject({
+      status: 404,
+      code: "RESOURCE_UNAVAILABLE",
+    });
+  });
 });

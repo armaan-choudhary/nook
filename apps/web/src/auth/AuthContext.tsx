@@ -65,9 +65,14 @@ function decodeJwtSubject(token: string): string | null {
 }
 
 function isJwtExpired(token: string): boolean {
+  // Opaque bearer tokens (used by loopback dev/smoke) carry no client-readable exp;
+  // let the server validate them. Fail closed on 3-part JWTs with invalid/missing exp.
+  if (token.split(".").length !== 3) {
+    return false;
+  }
   const payload = decodeJwtPayload(token);
   if (!payload || typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
-    return false;
+    return true;
   }
   return payload.exp * 1000 <= Date.now();
 }

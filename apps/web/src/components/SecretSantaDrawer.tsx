@@ -100,7 +100,9 @@ export function SecretSantaDrawer({
   const messages = getMessages();
   const clock = useServerClock(serverNowIso);
   const clockRef = useRef(clock);
-  clockRef.current = clock;
+  useEffect(() => {
+    clockRef.current = clock;
+  });
 
   const [creating, setCreating] = useState(false);
 

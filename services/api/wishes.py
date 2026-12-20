@@ -235,18 +235,27 @@ class Wishes:
         if not row:
             raise Problem()
         tree["count"] -= 1
-        # WISH rows are immutable. Delete at revision one without loading the text.
+        # WISH rows are immutable once created. Delete at revision 1 without loading the text.
         writes: Writes = {
             (pk, "META"): (tree["revision"], tree),
             (pk, "ORN#" + oid): (row["revision"], None),
             (pk, "WISH#" + row["wishId"]): (1, None),
         }
-        for attachment in row.get("attachments", []):
+        attachments = row.get("attachments", [])
+        clean_s3_ids: list[str] = []
+        for attachment in attachments:
             media_pk = "MEDIA#" + attachment["id"]
             meta = self.db.get((media_pk, "META"))
             if not meta or meta.get("wishId") != row["wishId"]:
                 raise Problem()
             writes[media_pk, "META"] = (meta["revision"], None)
-            writes[media_pk, "CLEAN"] = (1, None)
+            if self.media is None or self.media.s3 is None:
+                # Local CLEAN rows are immutable once written by the cleaner; delete at revision 1.
+                writes[media_pk, "CLEAN"] = (1, None)
+            else:
+                clean_s3_ids.append(attachment["id"])
         self.db.commit(writes)
+        if self.media is not None and self.media.s3 is not None:
+            for mid in clean_s3_ids:
+                self.media.delete_clean(mid)
         return {}

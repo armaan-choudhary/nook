@@ -104,26 +104,36 @@ console.log(JSON.stringify(routes.map(uri =>
 
 
 def test_identity_and_operational_boundaries():
-    r = yaml.load(TEMPLATE.read_text(), Loader=yaml.BaseLoader)["Resources"]
+    doc = yaml.load(TEMPLATE.read_text(), Loader=yaml.BaseLoader)
+    params = doc["Parameters"]
+    assert params["EnableThreads"]["Default"] == "false"
+    assert params["EnableLive"]["Default"] == "false"
+    assert params["EnableMedia"]["Default"] == "true"
+    r = doc["Resources"]
     api = r["Api"]["Properties"]
     http = r["Http"]["Properties"]
     client = r["Browser"]["Properties"]
     origin = "https://${Delivery.DomainName}"
+    assert api["MemorySize"] == "512"
     assert api["Environment"]["Variables"]["WEB_ORIGIN"] == origin
     assert http["CorsConfiguration"]["AllowOrigins"] == [origin]
     assert set(client["CallbackURLs"]) == {
         origin + p for p in ["/", "/auth", "/exchange/join"]
     }
+    assert client["LogoutURLs"] == [origin + "/"]
     assert client["GenerateSecret"] == "false" and client["AllowedOAuthFlows"] == [
         "code"
     ]
     events = [event["Properties"] for event in api["Events"].values()]
-    assert len(events) == 35
+    assert len(events) == 39
     assert {e["Path"] for e in events if "Auth" not in e} == {
         "/v1/health",
         "/v1/bootstrap",
         "/v1/visits",
         "/v1/visits/wishes",
+        "/v1/visits/uploads",
+        "/v1/visits/uploads/complete",
+        "/v1/visits/uploads/status",
         "/v1/exchange-previews",
     }
     assert all(
@@ -145,6 +155,31 @@ def test_identity_and_operational_boundaries():
         "LinkKey",
         "ApiLogs.Arn",
     }
+    # PushEnabled DLQ & CloudWatch alarm
+    assert r["PublishChangesDLQ"]["Type"] == "AWS::SQS::Queue"
+    assert r["PublishChangesDLQ"]["Condition"] == "PushEnabled"
+    assert (
+        r["PublishChanges"]["Properties"]["Events"]["Changes"]["Properties"][
+            "DestinationConfig"
+        ]["OnFailure"]["Destination"]
+        == "PublishChangesDLQ.Arn"
+    )
+    assert r["PublishChangesErrorsAlarm"]["Type"] == "AWS::CloudWatch::Alarm"
+    assert r["PublishChangesErrorsAlarm"]["Condition"] == "PushEnabled"
+    # Media buckets & cleaner
+    for bname in ("StagingBucket", "CleanMediaBucket"):
+        bprops = r[bname]["Properties"]
+        assert list(bprops["PublicAccessBlockConfiguration"].values()) == ["true"] * 4
+        assert bprops["VersioningConfiguration"]["Status"] == "Enabled"
+        assert (
+            bprops["BucketEncryption"]["ServerSideEncryptionConfiguration"][0][
+                "ServerSideEncryptionByDefault"
+            ]["SSEAlgorithm"]
+            == "AES256"
+        )
+    assert r["MediaCleaner"]["Properties"]["MemorySize"] == "1024"
+    assert r["MediaCleaner"]["Properties"]["Timeout"] == "30"
+    assert r["ApiMediaPolicy"]["Type"] == "AWS::IAM::Policy"
     assert r["Budget"]["Properties"]["Budget"]["BudgetLimit"]["Amount"] == "MonthlyUSD"
 
 
@@ -168,9 +203,25 @@ def test_package_rejects_unsafe_settings_and_changed_art(tmp_path):
         ("NOOK_RELEASE", "../other"),
         ("NOOK_API_ORIGIN", "http://localhost:8000"),
         ("NOOK_OAUTH_ORIGIN", "https://test.example/auth"),
+        ("NOOK_MEDIA_ORIGINS", "http://insecure.example"),
+        ("NOOK_MEDIA_ORIGINS", "https://bad.example/path"),
     ]:
         with pytest.raises(ValueError):
             settings(env | {key: bad})
+    from scripts.hosting import secure_html
+
+    _, _, media_cfg = settings(
+        env
+        | {
+            "NOOK_MEDIA_ORIGINS": (
+                "https://nook-stage.s3.us-east-1.amazonaws.com,"
+                "https://nook-clean.s3.us-east-1.amazonaws.com"
+            )
+        }
+    )
+    csp_html = secure_html("<html><head></head><script>1</script></html>", media_cfg)
+    assert "https://nook-stage.s3.us-east-1.amazonaws.com" in csp_html
+    assert "https://nook-clean.s3.us-east-1.amazonaws.com" in csp_html
     stage, release, config = settings(env)
     export = tmp_path / "out"
     png = export / "art/nook/runtime/tree/test.png"

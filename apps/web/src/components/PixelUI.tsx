@@ -215,12 +215,14 @@ export function PixelModal({
 }) {
   const dialogRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
   const requestClose = () => {
     if (!closeDisabled) onCloseRef.current?.();
   };
   const requestCloseRef = useRef(requestClose);
-  requestCloseRef.current = requestClose;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    requestCloseRef.current = requestClose;
+  });
 
   useEffect(() => {
     if (!open) return;

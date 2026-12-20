@@ -15,19 +15,24 @@ export interface ServerClockState {
  * Never unlocks content client-side; server responses remain authoritative.
  */
 export function useServerClock(serverNowIso: string | null): ServerClockState {
-  const sample = useMemo(() => {
+  const parsedServerMs = useMemo(() => {
     const parsed = Date.parse(serverNowIso ?? "");
-    return { server: Number.isFinite(parsed) ? parsed : Date.now(), start: performance.now() };
+    return Number.isFinite(parsed) ? parsed : null;
   }, [serverNowIso]);
 
-  const [nowMs, setNowMs] = useState(sample.server);
+  const [nowMs, setNowMs] = useState<number>(() => parsedServerMs ?? 0);
 
   useEffect(() => {
-    const tick = () => setNowMs(sample.server + (performance.now() - sample.start));
-    tick();
+    const server = parsedServerMs ?? Date.now();
+    const start = performance.now();
+    const tick = () => setNowMs(server + (performance.now() - start));
+    const initialId = setTimeout(tick, 0);
     const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [sample]);
+    return () => {
+      clearTimeout(initialId);
+      clearInterval(id);
+    };
+  }, [parsedServerMs]);
 
   const formatCountdown = useCallback(
     (targetIso: string): CountdownDisplay => {

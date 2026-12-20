@@ -12,17 +12,39 @@ from services.api.validation import Problem
 
 
 def test_account_feed(store):
+    from conftest import ENV, NOW
+
+    from services.api.app import configure
+
     if not isinstance(store, SQLite):
         pytest.skip("Loopback only")
     call = api(store)
-    path = "/me/changes"
-    call("GET", path, user="", status=401)
-    first = call("GET", path)
-    other = call("GET", path, user="bob")
+    handle = configure(
+        ENV,
+        store=store,
+        secret=b"x" * 32,
+        identities={"alice": "a", "bob": "b"},
+        clock=lambda: NOW,
+    )
+
+    def changes(user="alice", query=None):
+        event = {
+            "requestContext": {"http": {"method": "GET", "path": "/v1/me/changes"}},
+            "headers": {"authorization": "Bearer " + user} if user else {},
+        }
+        if query is not None:
+            event["queryStringParameters"] = query
+        return handle(event)
+
+    assert changes(user="")["statusCode"] == 401
+    assert changes(query={})["statusCode"] == 422
+    assert changes(query=None)["statusCode"] == 422
+    first = json.loads(changes(query={"cursor": ""})["body"])
+    other = json.loads(changes(user="bob", query={"cursor": ""})["body"])
     call("POST", "/trees", CREATE, "new", status=201)
     assert set(first) == {"cursor"}
-    assert call("GET", path) != first
-    assert call("GET", path, user="bob") == other
+    assert json.loads(changes(query={"cursor": ""})["body"]) != first
+    assert json.loads(changes(user="bob", query={"cursor": ""})["body"]) == other
 
 
 def test_burst_and_backpressure():
@@ -52,6 +74,8 @@ def test_burst_and_backpressure():
 
 
 def test_stream_batch_and_subscription_scope(monkeypatch):
+    import time
+
     accounts = [hashlib.sha256(f"issuer|{i}".encode()).hexdigest() for i in range(20)]
     monkeypatch.setenv("AUTH_ISSUER", "issuer")
     monkeypatch.setenv("CLIENT_ID", "client")
@@ -61,9 +85,22 @@ def test_stream_batch_and_subscription_scope(monkeypatch):
         "client_id": "client",
         "scope": "openid",
         "token_use": "access",
+        "exp": int(time.time()) + 300,
     }
     event = {"identity": {"claims": claims}, "arguments": {"account": accounts[0]}}
     assert subscribe(event, None) is None
+    for bad_exp in (None, True, False, int(time.time()) - 1, "9999999999"):
+        bad_claims = {k: v for k, v in claims.items() if k != "exp"}
+        if bad_exp is not None:
+            bad_claims["exp"] = bad_exp
+        with pytest.raises(ValueError):
+            subscribe(
+                {
+                    "identity": {"claims": bad_claims},
+                    "arguments": {"account": accounts[0]},
+                },
+                None,
+            )
     event["arguments"]["account"] = accounts[1]
     with pytest.raises(ValueError):
         subscribe(event, None)

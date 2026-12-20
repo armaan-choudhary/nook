@@ -45,7 +45,7 @@ Browser-exposed Next.js build variables can be frozen at build time. Prefer a pu
   "supportedCurrencies":["INR"],
   "supportedTreeStyles":["spruce"],
   "supportedOrnamentIds":["penguin","gingerbread","mushroom","heart","cocoa","bauble","fox","snowman","mitten","sleepy-moon","candy-cane","bell"],
-  "limits":{"maxOrnamentsPerTree":40,"maxWishLength":400,"maxGuestNameLength":40,"minExchangeMembers":3,"maxExchangeMembers":20,"refreshSeconds":30},
+  "limits":{"maxOrnamentsPerTree":40,"maxWishLength":400,"maxGuestNameLength":40,"minExchangeMembers":4,"maxExchangeMembers":20,"refreshSeconds":30},
   "capabilities":{"photoWishes":false,"anonymousThreads":false,"liveSync":false},
   "artRevision":"nook-winter-dusk-2026.2",
   "manifestUrl":"/art/manifest.json"

@@ -234,7 +234,6 @@ export function LandingPage({
           <div className="nook-landing-gallery">
             {SHOWCASE_SPRITES.map((item) => (
               <div key={item.label} className="nook-landing-sprite-tile">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={item.src} alt={item.label} width={48} height={48} />
                 <span>{item.label}</span>
               </div>

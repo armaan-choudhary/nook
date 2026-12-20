@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getMessages } from "@/i18n/messages";
 import { PixelButton } from "@/components/PixelUI";
 import {
@@ -31,6 +31,13 @@ function pickSupportedMime(allowed: string[]): string | undefined {
   return undefined;
 }
 
+const subscribeNoop = () => () => {};
+const getCanRecord = () =>
+  typeof window !== "undefined" &&
+  typeof MediaRecorder !== "undefined" &&
+  Boolean(navigator.mediaDevices?.getUserMedia);
+const getCanRecordServer = () => false;
+
 export function VoiceNoteRecorder({
   maxBytes,
   maxDurationMs,
@@ -39,7 +46,7 @@ export function VoiceNoteRecorder({
   onCancel,
 }: VoiceNoteRecorderProps) {
   const { wishMedia } = getMessages();
-  const [supported, setSupported] = useState(false);
+  const supported = useSyncExternalStore(subscribeNoop, getCanRecord, getCanRecordServer);
   const [recording, setRecording] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
@@ -54,14 +61,6 @@ export function VoiceNoteRecorder({
   const startedAtRef = useRef(0);
   const urlRef = useRef<string | null>(null);
   const unmountedRef = useRef(false);
-
-  useEffect(() => {
-    const canRecord =
-      typeof window !== "undefined" &&
-      typeof MediaRecorder !== "undefined" &&
-      Boolean(navigator.mediaDevices?.getUserMedia);
-    setSupported(canRecord);
-  }, []);
 
   const stopTracks = useCallback(() => {
     if (timerRef.current !== null) {

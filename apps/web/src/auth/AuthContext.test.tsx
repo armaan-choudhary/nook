@@ -51,6 +51,28 @@ it("drops expired JWT from sessionStorage on mount", () => {
   expect(window.sessionStorage.getItem("nook.auth.token")).toBeNull();
 });
 
+it("fails closed for 3-part JWT missing exp, non-finite exp, or malformed payload", () => {
+  for (const token of [
+    makeJwt({ sub: "u1" }),
+    makeJwt({ sub: "u1", exp: "not-a-number" }),
+    makeJwt({ sub: "u1", exp: null }),
+    "bad.jwt.payload",
+  ]) {
+    window.sessionStorage.setItem("nook.auth.token", token);
+    render(<AuthProvider><Probe /></AuthProvider>);
+    expect(screen.getByTestId("auth").textContent).toBe("false");
+    expect(window.sessionStorage.getItem("nook.auth.token")).toBeNull();
+    cleanup();
+  }
+});
+
+it("keeps opaque non-JWT tokens for server-side validation", () => {
+  window.sessionStorage.setItem("nook.auth.token", "opaque-local-token");
+  render(<AuthProvider><Probe /></AuthProvider>);
+  expect(screen.getByTestId("auth").textContent).toBe("true");
+  expect(window.sessionStorage.getItem("nook.auth.token")).toBe("opaque-local-token");
+});
+
 it("surfaces authError when /oauth2/token returns non-ok", async () => {
   window.sessionStorage.setItem("nook.pkce.state", "s1");
   window.sessionStorage.setItem("nook.pkce.verifier", "v1");

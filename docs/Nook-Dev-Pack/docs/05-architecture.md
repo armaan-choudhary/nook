@@ -36,7 +36,7 @@ flowchart TD
 
 ## Current frontend integration boundary
 
-The implemented web client is the concrete wire reference for backend work: [the typed DTOs](../../../apps/web/src/contracts/api.ts) and [the HTTP adapter](../../../apps/web/src/api/client.ts). They are hand-authored, not generated. There is no `contracts/openapi.yaml` in the current checkout yet; create it before wiring a live service, then add compatibility checks against the existing adapter so request paths, headers, and response fields stay aligned.
+The implemented web client is the concrete wire reference for backend work: [the typed DTOs](../../../apps/web/src/contracts/api.ts) and [the HTTP adapter](../../../apps/web/src/api/client.ts). They are hand-authored, not generated. Keep them aligned with `contracts/openapi.yaml`, `services/api/`, and `infra/` via compatibility checks so request paths, headers, and response fields stay in sync.
 
 The current client already persists owner-selected tree appearance through `PATCH /trees/{t}` and reads it in both owner and guest tree projections. Treat appearance as public tree state, validate it against the shipped customization catalogue, and keep it in durable tree storage so a guest on another device sees the same tree. The local fixture adapter's browser storage is only a development stand-in.
 

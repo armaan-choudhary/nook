@@ -37,8 +37,18 @@ def settings(env):
         r"https://[a-z0-9-]+\.appsync-api\.[a-z0-9-]+\.amazonaws\.com/graphql", live
     ):
         raise ValueError("Invalid AppSync endpoint")
+    media_raw = env.get("NOOK_MEDIA_ORIGINS", "")
+    media_origins: list[str] = []
+    if media_raw:
+        for origin in [item.strip() for item in media_raw.split(",")]:
+            if not re.fullmatch(r"https://[a-z0-9-]+(?:\.[a-z0-9-]+)+", origin):
+                raise ValueError(
+                    f"Invalid HTTPS origin in NOOK_MEDIA_ORIGINS: {origin}"
+                )
+            media_origins.append(origin)
     config.update(
         NEXT_PUBLIC_APPSYNC_URL=live,
+        NOOK_MEDIA_ORIGINS=",".join(media_origins),
         NEXT_PUBLIC_AUTH_CLIENT_ID=client,
         NEXT_PUBLIC_FIXTURE_MODE="",
         NOOK_STATIC_EXPORT="1",
@@ -64,10 +74,15 @@ def secure_html(html, config):
         .removesuffix("/graphql")
     )
     socket = " " + socket if socket else ""
+    media = (
+        " " + " ".join(config["NOOK_MEDIA_ORIGINS"].split(","))
+        if config.get("NOOK_MEDIA_ORIGINS")
+        else ""
+    )
     csp = (
         "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; "
         "img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; "
-        f"connect-src 'self' {config['NEXT_PUBLIC_API_ORIGIN']} {config['NEXT_PUBLIC_AUTH_ISSUER']}{socket}; "
+        f"connect-src 'self' {config['NEXT_PUBLIC_API_ORIGIN']} {config['NEXT_PUBLIC_AUTH_ISSUER']}{socket}{media}; "
         "script-src 'self' " + " ".join(sorted(hashes))
     )
     return html.replace(

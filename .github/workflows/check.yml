@@ -19,6 +19,16 @@ jobs:
       - run: make build
       - run: cd apps/web && npx playwright install --with-deps chromium
       - run: make smoke
+      - name: Run Playwright E2E
+        run: npm --prefix apps/web run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-artifacts
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          if-no-files-found: ignore
       - name: Rehearse static hosting with synthetic origins
         env:
           NOOK_STAGE: dev

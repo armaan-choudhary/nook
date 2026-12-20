@@ -378,13 +378,29 @@ export class HttpNookApiClient implements NookApiClient {
     if (blob.size <= 0 || blob.size > grant.maxBytes) {
       throw new ApiError(400, "INVALID_INPUT", "client_size_limit", false);
     }
+    const apiOrigin = new URL(this.baseUrl).origin;
+    let uploadUrl: URL;
+    try {
+      uploadUrl = new URL(grant.uploadUrl, this.baseUrl);
+    } catch {
+      throw new ApiError(400, "INVALID_INPUT", "client_invalid_upload_url", false);
+    }
+    const isSameOrigin = uploadUrl.origin === apiOrigin;
+    const isAllowedScheme = uploadUrl.protocol === "https:" || (isSameOrigin && uploadUrl.protocol === "http:");
+    if (!isAllowedScheme) {
+      throw new ApiError(400, "INVALID_INPUT", "client_invalid_upload_url", false);
+    }
     const headers = new Headers(grant.requiredHeaders);
-    const res = await fetch(new URL(grant.uploadUrl, this.baseUrl), {
+    if (!isSameOrigin) {
+      headers.delete("Authorization");
+    }
+    const res = await fetch(uploadUrl, {
       method: "PUT",
       headers,
       body: blob,
       cache: "no-store",
       credentials: "omit",
+      redirect: "error",
     });
     if (!res.ok) {
       const text = await res.text().catch(() => "");
@@ -447,12 +463,23 @@ export class HttpNookApiClient implements NookApiClient {
       { auth: true }
     );
     if (!result) return result;
-    const url = new URL(result.readUrl, this.baseUrl);
-    if (url.origin !== new URL(this.baseUrl).origin || !token || token !== this.getToken()) {
+    const apiOrigin = new URL(this.baseUrl).origin;
+    let url: URL;
+    try {
+      url = new URL(result.readUrl, this.baseUrl);
+    } catch {
+      throw new ApiError(404, "RESOURCE_UNAVAILABLE", "media_unavailable", false);
+    }
+    const isSameOrigin = url.origin === apiOrigin;
+    const isAllowedScheme = url.protocol === "https:" || (isSameOrigin && url.protocol === "http:");
+    if (!isAllowedScheme || !token || token !== this.getToken()) {
       throw new ApiError(404, "RESOURCE_UNAVAILABLE", "media_unavailable", false);
     }
     const response = await fetch(url, {
-      headers: {Authorization: "Bearer " + token}, credentials: "omit", cache: "no-store", redirect: "error",
+      headers: isSameOrigin ? { Authorization: "Bearer " + token } : undefined,
+      credentials: "omit",
+      cache: "no-store",
+      redirect: "error",
     });
     if (!response.ok || token !== this.getToken()) {
       throw new ApiError(404, "RESOURCE_UNAVAILABLE", "media_unavailable", false);

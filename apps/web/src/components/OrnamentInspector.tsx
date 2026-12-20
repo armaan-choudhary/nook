@@ -105,7 +105,9 @@ export function OrnamentInspector({
   const [unwrapBurst, setUnwrapBurst] = useState(false);
 
   const onUpdatedRef = useRef(onUpdated);
-  onUpdatedRef.current = onUpdated;
+  useEffect(() => {
+    onUpdatedRef.current = onUpdated;
+  });
   const loadedWishIdRef = useRef<string | null>(null);
 
   const busy = opening || removing;
