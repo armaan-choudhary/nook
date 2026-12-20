@@ -1,10 +1,10 @@
 # Nook AWS handoff · 20 December 2026
 
-**Live in Mumbai.** [Open the demo](https://d23o84gmayjtgb.cloudfront.net/). CloudFormation reports `UPDATE_COMPLETE` and CloudFront reports `Deployed`. Hosted media and anonymous threads are enabled. AppSync and live updates are disabled.
+**Live in Mumbai.** [Open the demo](https://d23o84gmayjtgb.cloudfront.net/) · [Successful GitHub Actions deployment #1](https://github.com/armaan-choudhary/nook/actions/runs/50601390779). CloudFormation reports `UPDATE_COMPLETE`. Hosted media and anonymous threads are enabled. AppSync and live updates are disabled.
 
 **Next check:** verify owner playback after the December 25 reveal. The three uploads passed processing and remain sealed. See §5 for the scheduled check and fallback. A rollback rehearsal and submission evidence are still open.
 
-**Before redeploying:** the running stack includes changes outside Git. Obtain `.nook-local/media-deploy.patch` from the owner. Do not deploy the unmodified template or switch this stack to core-only mode. The [coworker guide](docs/COWORKER-HANDOFF.md) has OS installation steps, the resource inventory and cleanup procedures. Supply it separately if absent from the checkout.
+**Deploy through GitHub Actions.** The [workflow](.github/workflows/deploy.yml) applies the [tracked patch](docs/patches/media-deploy.patch) to an isolated build copy. The base template alone cannot reproduce this stack. See the [coworker guide](docs/COWORKER-HANDOFF.md) for setup, inventory, troubleshooting and cleanup.
 
 ## 1. Current AWS deployment and prerequisites
 
@@ -12,12 +12,13 @@
 |---|---|
 | Account / region | `670523234718` / `ap-south-1` (Mumbai) |
 | Stack / stage | `nook-demo` / `demo` |
-| Base commit / WebRelease | `3cb6075` / `3cb6075-media1` |
+| Deployed commit / WebRelease | `490a596` / `ci-490a596-1` |
+| Previous media release / original core release | `3cb6075-media1` / `3cb6075` |
 | WebOrigin | https://d23o84gmayjtgb.cloudfront.net |
 | ApiOrigin | https://9hjmck4ice.execute-api.ap-south-1.amazonaws.com |
 | OAuthOrigin | https://nook-670523234718-ap-south-1-demo.auth.ap-south-1.amazoncognito.com |
 | DistributionId | `E28L1ZKF4R68BL` |
-| WebBucketName / WebPrefix | `nook-demo-webbucket-qxox48mkrxpy` / `web/demo/3cb6075-media1/` |
+| WebBucketName / WebPrefix | `nook-demo-webbucket-qxox48mkrxpy` / `web/demo/ci-490a596-1/` |
 | ArtworkBucketName / ArtPrefix | `nook-demo-artbucket-a1lcqphgseya` / `art/releases/demo/` |
 | StageBucketName | `nook-stage-670523234718-ap-south-1-demo` |
 | CleanBucketName | `nook-clean-670523234718-ap-south-1-demo` |
@@ -26,7 +27,7 @@
 
 The budget sends an alert and does not cap spending. The owner reports a Free Plan credit end date of December 30, 2026. Confirm the current balance and expiry in AWS Billing before that date. Keep the reusable SAM deployment stack `aws-sam-cli-managed-default` separate from `nook-demo`.
 
-The deployment machine used Git, Bash, Make, patch, Python 3.12.16, Node 22.23.1, npm 10.9.8, AWS CLI 2.44.5, SAM CLI 1.175.0, jq 1.8.1 and Docker 29.9.3. Use an approved AWS profile. The deployer used here was IAM user `nook-deploy`.
+The manual deployment machine used Git, Bash, Make, patch, Python 3.12.16, Node 22.23.1, npm 10.9.8, AWS CLI 2.44.5, SAM CLI 1.175.0, jq 1.8.1 and Docker 29.9.3. Use an approved AWS profile. The deployer used here was IAM user `nook-deploy`.
 
 Run in one Bash session. Check the account and identity before making changes. Stop on failed authentication, `OptInRequired`, `NotSignedUp`, `SubscriptionRequiredException`, IAM denial or an organization policy denial. The list commands only print counts.
 
@@ -50,14 +51,14 @@ aws cloudformation describe-stacks --stack-name "$STACK" --region "$REGION" \
   --query "Stacks[0].Outputs[?OutputKey!='ClientId'].[OutputKey,OutputValue]" --output table
 ```
 
-## 2. Set up a clean checkout
+## 2. Set up a clean checkout for manual deployment
 
-For a fresh workspace, start in its parent directory. Skip cloning and setup on an already prepared deployment machine.
+GitHub Actions handles its own setup. To reproduce the deployed source locally, start in the parent of a fresh workspace. The pinned commit below includes the workflow and patch. For a new change, branch from the latest `main` instead.
 
 ```bash
 git clone https://github.com/armaan-choudhary/nook.git
 cd nook
-git checkout 3cb6075
+git checkout 490a596
 git rev-parse --short HEAD
 git status --short
 make setup VENV=.nook-local/venv312
@@ -66,11 +67,11 @@ make setup VENV=.nook-local/venv312
 
 The separate Python environment preserves the original `.venv`. Setup also runs `npm ci` in `apps/web`. Optional checks include `make check VENV=.nook-local/venv312` and `npm --prefix apps/web run test:e2e`. Run builds and smoke tests sequentially because they share `apps/web/.next`. The Makefile's baseline infrastructure target uses `us-east-1`. Use the explicit Mumbai commands below for deployment.
 
-For a fresh clone, save the supplied patch in Downloads and verify it against the deployed version. On the original machine, skip the copy and check the existing file. If the patch changes, verify its provenance and review the changes before using it.
+Copy the tracked patch to the ignored build directory and verify its checksum. When intentionally updating the patch, review the diff and update the pinned checksum in both handoffs and the workflow together.
 
 ```bash
 mkdir -p .nook-local
-cp "$HOME/Downloads/media-deploy.patch" .nook-local/media-deploy.patch
+cp docs/patches/media-deploy.patch .nook-local/media-deploy.patch
 python3.12 - <<'PY'
 from pathlib import Path
 import hashlib
@@ -83,13 +84,24 @@ PY
 
 ## 3. Update the existing stack
 
+### Normal route via GitHub Actions
+
+1. Open a PR and review **Nook checks** before merging. A push to `main` touching `apps/**`, `services/**`, `infra/**`, `scripts/**`, `contracts/**`, `Makefile`, `docs/patches/**` or `.github/workflows/deploy.yml` starts **Deploy Nook demo**. PRs and handoff-only changes do not deploy. The deployment workflow runs independently of the checks workflow.
+2. To deploy the current main revision on demand, use **Actions → Deploy Nook demo → Run workflow → main** or `gh workflow run deploy.yml --ref main`. Watch the corresponding run in [Actions](https://github.com/armaan-choudhary/nook/actions/workflows/deploy.yml). Use `gh run list --workflow deploy.yml --limit 5` to find the run ID and `gh run watch RUN_ID --exit-status` with that ID.
+3. The runner builds the patched SAM app and native layer, then [publishes](scripts/deploy-demo.sh) artwork and the new web prefix before changing CloudFront. Labels use `ci-<7-character SHA>-<run number>`. The job reads the stack outputs again and [checks the public release](scripts/verify-deployment.py). The summary records the previous prefix. A failed live check does not automatically roll back the stack.
+4. If a run already uploaded files, start a **new dispatch**. Rerunning the same run reuses its number and the prefix guard rejects overwrites. Deployments are serialized in `deploy-demo-main`. Do not run the manual path concurrently.
+
+**Access boundary.** GitHub OIDC obtains temporary AWS credentials for `arn:aws:iam::670523234718:role/nook-github-deploy`. Trust requires audience `sts.amazonaws.com` and the exact immutable subject `repo:armaan-choudhary@67652100/nook@1501662793:ref:refs/heads/main`. The role has **AdministratorAccess**. Main was unprotected at verification time. Require branch protection and review of deployable code and workflows. The budget recipient comes from SSM SecureString `/nook/demo/budget-email`. No static AWS keys are stored in GitHub.
+
+### Manual fallback
+
 1. **Prepare the media build in §4 first.** Return here with `MODE=media`, `MEDIA=true` and the patched SAM build. Keep the same shell open. Review the proposed release against CloudFormation Outputs.
-2. **Website change with the existing origins:** follow §3.1 to upload a new release before switching CloudFront. This avoids pointing the distribution at an empty folder. **Backend-only update:** skip §3.1 and set `export RELEASE=3cb6075-media1` only if that is still the current release and the browser configuration is unchanged.
+2. **Website change with the existing origins:** follow §3.1 to upload a new release before switching CloudFront. This avoids pointing the distribution at an empty folder. **Backend-only update:** skip §3.1 and set `export RELEASE=ci-490a596-1` only if that is still the current release and the browser configuration is unchanged.
 3. Deploy the prepared build in §3.2. If creating a stack from scratch or adding media to a core-only stack, the new origins do not exist in advance. In that case deploy the new release label first, then immediately load the new outputs, package and sync in §3.1 using that same label. Allow for a short interruption.
 
 ### 3.1. Package and publish a new web release
 
-Choose a fresh label once. `3cb6075` and `3cb6075-media1` are already published. Keep both prefixes. The previous core package lacks the media CSP.
+Choose a fresh label once. Keep all published prefixes, including `3cb6075`, `3cb6075-media1` and `ci-490a596-1`. The core package lacks the media CSP.
 
 ```bash
 export RELEASE="$(git rev-parse --short HEAD)-$MODE-$(date -u +%Y%m%d%H%M%S)"
@@ -175,7 +187,7 @@ Wait for `UPDATE_COMPLETE`, then check `WebPrefix` against `web/demo/$RELEASE/` 
 
 ## 4. Hosted media and deployment-only patch
 
-The original core release went live first. The active update added `MediaDependencies:1` to `MediaCleaner` only. The deployed Python 3.12 x86_64 layer contains Pillow 13.0.0 and PyAV 19.1.0 and measured about 127 MiB uncompressed. The API stays lean.
+The active Python 3.12 x86_64 layer is `MediaDependencies:2`, attached only to `MediaCleaner`. The first manual layer used Pillow 13.0.0 and PyAV 19.1.0 and measured about 127 MiB uncompressed. CI rebuilds from the unpinned requirements and checks the combined cleaner and layer size before deployment.
 
 The patch covers three files and four deployment requirements.
 
@@ -250,7 +262,9 @@ curl -fsS -D - -o /dev/null https://9hjmck4ice.execute-api.ap-south-1.amazonaws.
   | grep -Ei '^(HTTP/|cache-control:)'
 ```
 
-| Area | Evidence from the December 20 deployment |
+**Current release.** The automated check verified exact landing HTML, both CSP media origins, bootstrap caching and feature flags, one versioned artwork file and one JS/CSS asset against the package. The follow-up Chrome check found zero landing errors or CSP violations, 14 successful artwork requests and a working Cognito PKCE redirect. The account, exchange and upload tests below were performed during the earlier manual deployments. CI does not repeat those authenticated flows.
+
+| Area | Evidence across December 20 deployments |
 |---|---|
 | HTTPS and CSP | Landing page returned 200 with zero browser errors. Both media origins were in `connect-src`. Versioned artwork loaded under `/art/releases/demo/`. Cognito's own hosted page had a separate cosmetic favicon error. |
 | Authentication and state | Cognito PKCE sign-in, callback, sign-out, tree creation and customized tree persistence passed. |
@@ -263,7 +277,7 @@ curl -fsS -D - -o /dev/null https://9hjmck4ice.execute-api.ap-south-1.amazonaws.
 ### Pending playback check
 
 1. The 2026 season closes for new wishes and reveals existing ones at **December 25, 2026, 00:00 IST** (December 24 at 18:30 UTC). Keep the server's timing controls intact.
-2. A one-time local user timer, `nook-demo-media-reveal.timer`, was verified scheduled for **December 25 at 00:05 IST**. It runs on the original deployment machine. It needs the user session, network, AWS access, Chrome and the original workspace. A reboot or logout can clear this transient timer. The helper expects the active prefix to remain `3cb6075-media1`. Review that assumption if another release goes live first.
+2. A one-time local user timer, `nook-demo-media-reveal.timer`, was verified scheduled for **December 25 at 00:05 IST**. It runs on the original deployment machine. It needs the user session, network, AWS access, Chrome and the original workspace. A reboot or logout can clear this transient timer. The local helper now reads the active release from CloudFormation through `.nook-local/ci/verify-outputs.sh` and checks the expected account and origins. This timer runs independently of GitHub Actions.
 3. The synthetic media owner is disabled pending the check. The helper re-enables it, signs in, decodes both images, plays the audio and removes the identity on success. It disables the identity again on failure. Four earlier core test identities were removed. Synthetic application records may remain.
 4. On the original machine, check the timer and look for the completion marker after the scheduled time. Review the redacted result locally. Record playback as passed only after confirming all three checks.
 
@@ -277,7 +291,7 @@ If the timer was missed, first verify the release, the test identity's status an
 
 ### Rollback and cleanup
 
-- **Rehearsal pending.** Use a previously published, media-compatible prefix with the same origins and flags. Redeploy only the selected `WebRelease` using the known-good backend build, verify CloudFront and restore the intended release. Do not rebuild old packages. The core-only release is unsuitable for media verification.
+- **Rehearsal pending.** The previous media-compatible release is `3cb6075-media1`. Confirm it is still available and the origins are unchanged. After any active deployment finishes, use §3.2 with the known-good media build and that previous release label. Skip §3.1. Review the change set, check CloudFront and restore the intended release the same way. A website switch does not revert data or backend changes. For a code rollback, revert the change through a reviewed PR to main.
 - The original failed stack and four unused retained resources were deleted. The old unused secret was scheduled for deletion with seven days of recovery. Do not confuse it with the active `LinkKey`.
 - For any future teardown, `State`, `LinkKey`, `Users`, `WebBucket`, `ArtBucket` and `CleanMediaBucket` use `DeletionPolicy: Retain`. **StagingBucket has no retention policy** at this revision. Nonempty versioned buckets can block deletion. Obtain approval and verify backups before destructive cleanup.
 
