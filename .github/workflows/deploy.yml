@@ -1,0 +1,91 @@
+name: Deploy Nook demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'services/**'
+      - 'infra/**'
+      - 'scripts/**'
+      - 'contracts/**'
+      - 'Makefile'
+      - 'docs/patches/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-demo-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'armaan-choudhary/nook' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      AWS_REGION: ap-south-1
+      AWS_ROLE: arn:aws:iam::670523234718:role/nook-github-deploy
+      AWS_PAGER: ''
+      SAM_CLI_TELEMETRY: '0'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NOOK_STAGE: demo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.13.1'
+      - uses: aws-actions/setup-sam@v2
+
+      - name: Verify patch and prepare isolated deployment sources
+        run: |
+          set -euo pipefail
+          echo 'c5db64b21f04ff864352ae983e3c79776ee764f78b069340736f62d329c18e80  docs/patches/media-deploy.patch' | sha256sum -c -
+          mkdir -p .nook-local/media-deploy
+          git archive HEAD infra services | tar -x -C .nook-local/media-deploy
+          (cd .nook-local/media-deploy && patch --batch --fuzz=0 -p1 < ../../docs/patches/media-deploy.patch)
+          RELEASE="ci-${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}"
+          echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
+          echo "NOOK_RELEASE=$RELEASE" >> "$GITHUB_ENV"
+          make setup
+
+      - name: Build the x86_64 media layer and SAM application
+        run: |
+          set -euo pipefail
+          layer="$PWD/.nook-local/layers/media"
+          mkdir -p "$layer/python"
+          docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
+            -v "$layer:/out" -v "$PWD/services/media_requirements.txt:/requirements.txt:ro" \
+            --entrypoint /bin/bash public.ecr.aws/lambda/python:3.12 -ec '
+              python -m pip install --no-cache-dir --no-compile --only-binary=:all: -r /requirements.txt -t /out/python
+              PYTHONPATH=/out/python python -B -c "import av, PIL.Image"
+            '
+          sam validate --lint --region "$AWS_REGION" -t .nook-local/media-deploy/infra/template.yaml
+          sam build -t .nook-local/media-deploy/infra/template.yaml -b .nook-local/media-build
+          bytes=$(du -sb -c "$layer/" .nook-local/media-build/MediaCleaner | tail -1 | cut -f1)
+          echo "Uncompressed layer and cleaner: $bytes bytes"
+          (( bytes > 0 && bytes <= 250000000 ))
+
+      - name: Assume the main-branch deployment role via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE }}
+          role-session-name: nook-${{ github.run_id }}
+          allowed-account-ids: '670523234718'
+          retry-max-attempts: 3
+
+      - name: Package, publish, switch CloudFront and verify
+        run: bash scripts/deploy-demo.sh
