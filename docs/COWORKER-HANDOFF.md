@@ -2,7 +2,7 @@
 
 **Verified on December 20, 2026 · Mumbai · `nook-demo`**
 
-[Live site](https://d23o84gmayjtgb.cloudfront.net/) · [Command appendix](#commands) · [Troubleshooting](#trouble)
+[Live site](https://d23o84gmayjtgb.cloudfront.net/) · [Auto-deploy](#auto-deploy) · [Command appendix](#commands) · [Troubleshooting](#trouble)
 
 ## 1. AWS overview
 
@@ -30,9 +30,10 @@ AppSync, PublishChanges and live updates are disabled.
 
 **Choose one route.** The numbers below link to copy-paste blocks in §16. Read the matching section before running a block. Stop on any error.
 
-1. **Inspect only.** Set up access in §§5–6, then use [05](#c05), [06](#c06) and [18](#c18). No deployment needed.
-2. **Update the current demo.** Follow §§5–7. Use the media path [11](#c11) → [12](#c12) → [13](#c13). For a new website build, use [14](#c14) → [16](#c16) → [17](#c17) **before** [15](#c15) so the files exist when CloudFront switches. Verify with [18](#c18). Skip the core-only installation.
-3. **First installation in an empty environment only.** Follow §§5–8, then §10. Adding media later is a separate update in §9. Never run the core-only deployment against this media-enabled stack as a practice exercise. It would request removal of media resources.
+1. **Normal update.** Follow [Auto-deploy to Mumbai](#auto-deploy). GitHub Actions builds, publishes and checks the site. This route requires no local AWS credentials or Docker setup.
+2. **Inspect only.** Set up access in §§5–6, then use [05](#c05), [06](#c06) and [18](#c18). No deployment needed.
+3. **Manual fallback for the current demo.** Follow §§5–7. Use the media path [11](#c11) → [12](#c12) → [13](#c13). For a new website build, use [14](#c14) → [16](#c16) → [17](#c17) **before** [15](#c15) so the files exist when CloudFront switches. Verify with [18](#c18). Skip the core-only installation.
+4. **First installation in an empty environment only.** Follow §§5–8, then §10. Adding media later is a separate update in §9. Never run the core-only deployment against this media-enabled stack as a practice exercise. It would request removal of media resources.
 
 ## 2. Current live deployment
 
@@ -40,14 +41,15 @@ AppSync, PublishChanges and live updates are disabled.
 |---|---|
 | AWS account / region | `670523234718` / `ap-south-1` (Mumbai) |
 | Stage / stack / status | `demo` / `nook-demo` / `UPDATE_COMPLETE` |
-| Base Git commit / active WebRelease | `3cb6075` / `3cb6075-media1` |
+| Deployed commit / active WebRelease | `490a596` / `ci-490a596-1` |
+| Last successful deployment | [Deploy Nook demo #1](https://github.com/armaan-choudhary/nook/actions/runs/50601390779) · previous media release `3cb6075-media1` |
 | WebOrigin | https://d23o84gmayjtgb.cloudfront.net |
 | ApiOrigin | https://9hjmck4ice.execute-api.ap-south-1.amazonaws.com |
 | OAuthOrigin | https://nook-670523234718-ap-south-1-demo.auth.ap-south-1.amazoncognito.com |
 | DistributionId | `E28L1ZKF4R68BL` |
 | WebBucketName | `nook-demo-webbucket-qxox48mkrxpy` |
 | ArtworkBucketName | `nook-demo-artbucket-a1lcqphgseya` |
-| WebPrefix / ArtPrefix | `web/demo/3cb6075-media1/` / `art/releases/demo/` |
+| WebPrefix / ArtPrefix | `web/demo/ci-490a596-1/` / `art/releases/demo/` |
 | StageBucketName | `nook-stage-670523234718-ap-south-1-demo` |
 | CleanBucketName | `nook-clean-670523234718-ap-south-1-demo` |
 | StageOrigin | `https://nook-stage-670523234718-ap-south-1-demo.s3.ap-south-1.amazonaws.com` |
@@ -85,11 +87,11 @@ The **logical ID** is the name used in the template. The **physical ID** is the 
 | CleanMediaBucket / CleanMediaBucketPolicy | S3 bucket / bucket policy | `nook-clean-670523234718-ap-south-1-demo` | Stores approved derivatives |
 | MediaCleaner | Lambda function | `nook-demo-MediaCleaner-Fk181YnBlu33` | Validates and converts uploaded files |
 | MediaCleanerRole | IAM role | `nook-demo-MediaCleanerRole-LkrVpqFgp5kq` | Cleaner access to S3, logs and State |
-| MediaDependenciesb25185786e | Lambda layer version | `MediaDependencies:1` | Native libraries. Source ID is `MediaDependencies` |
+| MediaDependencies12903161ac | Lambda layer version | `MediaDependencies:2` | Native libraries. Source ID is `MediaDependencies` |
 | Api…Permission / MediaCleanerStagedObjectPermission | Lambda permissions | Generated per trigger. See [06](#c06) for each ID | Allow API Gateway and S3 to invoke the correct function |
 | Budget | AWS Budgets budget | `Nook-ap-south-1-demo` | Stage-filtered alert at 80% of the monthly amount |
 
-Two related items live outside this resource list. The cleaner writes to `/aws/lambda/nook-demo-MediaCleaner-Fk181YnBlu33`. SAM manages its reusable upload bucket in the separate `aws-sam-cli-managed-default` stack.
+Outside the application stack, SAM manages its upload bucket in `aws-sam-cli-managed-default`. The cleaner writes to `/aws/lambda/nook-demo-MediaCleaner-Fk181YnBlu33`. The GitHub OIDC provider, deployment role and SSM budget parameter are also managed separately. Deleting the demo stack will leave them in place.
 
 ## 4. Account-specific workarounds
 
@@ -103,13 +105,13 @@ For a permanent fix, propose a reviewed change that makes reservations optional,
 
 ## 5. What the owner must provide
 
-- [ ] GitHub access to `armaan-choudhary/nook` at commit `3cb6075`, or a clean source archive at that commit. Prefer Git because the commands use Git history. An archive alone needs the adjustments in §7.
+- [ ] GitHub access to `armaan-choudhary/nook`. For routine releases, use a reviewed PR into `main` or permission to dispatch the workflow. To reproduce the verified release manually, use commit `490a596` or a clean archive at that commit.
 - [ ] This guide and [the deployment patch](patches/media-deploy.patch) from the same repository revision. For ZIP delivery, include both under `docs/` with the patch in `docs/patches/`. No other private helper scripts are required. Never transfer the entire local directory.
-- [ ] Authorized AWS access. The existing deployer is IAM user `nook-deploy` with `AdministratorAccess`. This grants broad account control. Prefer individual temporary role credentials. If the owner requires the existing IAM workflow, have the administrator issue a dedicated key for this operator through an approved secret manager. Never share an existing personal key or use root. Arrange revocation when the work ends.
-- [ ] The monitored budget recipient through a secure channel. Enter it only at the hidden SAM prompt. Confirm the intended AWS account, region and change window with the owner.
+- [ ] For local AWS commands only, authorized AWS access. The existing deployer is IAM user `nook-deploy` with `AdministratorAccess`. This grants broad account control. Prefer individual temporary role credentials. If the owner requires the existing IAM workflow, have the administrator issue a dedicated key for this operator through an approved secret manager. Never share an existing personal key or use root. Arrange revocation when the work ends.
+- [ ] For manual SAM deployments only, the monitored budget recipient through a secure channel. Enter it only at the hidden SAM prompt. Confirm the intended AWS account, region and change window with the owner.
 - [ ] Optional separate console read access for verification. A CLI access key alone does not sign you into the console.
 
-## 6. Install tools and configure access
+## 6. Install tools and configure access for manual deployment
 
 1. Run **one** installer block. [01](#c01) targets a fresh Fedora 44 x86_64 workstation. The AWS installers use administrator privileges. Verify downloaded installers against the vendor instructions in §17 before running them. [02](#c02) uses macOS with Homebrew. If needed, run `xcode-select --install` for Apple's command-line tools and install Homebrew from [brew.sh](https://brew.sh/). Wait for Docker Desktop to start. Repeat the Node PATH export in each new shell.
 2. Use [03](#c03). The working machine used Python 3.12.16, Node 22.23.1, npm 10.9.8, jq 1.8.1, AWS CLI v2.44.5, SAM CLI 1.175.0 and Docker 29.9.3. Check that Docker shows a **Server** section. On Fedora, if socket access is denied, ask the administrator for Docker access or use `sudo docker` for Docker commands only. Do not run the AWS CLI as root.
@@ -120,8 +122,8 @@ For a permanent fix, propose a reviewed change that makes reservations optional,
 ## 7. Get the code and set up
 
 1. Start in a parent folder and run [07](#c07). The checkout is pinned to a commit. `make setup VENV=.nook-local/venv312` creates a separate Python 3.12 environment and runs `npm ci` in `apps/web`, which refreshes `apps/web/node_modules`. Leave any unrelated `.venv` alone.
-2. From now on, run commands from the repository root in **Bash**, keeping the same terminal open. If using a clean ZIP, extract it, enter the directory containing `Makefile` and `infra/`, verify the commit with the owner, and run only the two setup lines at the end of [07](#c07). In [10](#c10) or [11](#c11), replace the archive pipeline with `cp -R infra services .nook-local/core-deploy/` or `cp -R infra services .nook-local/media-deploy/` respectively. Use a clean source tree with no credentials, local databases or caches. Replace the Git substitution in [14](#c14) with the literal `3cb6075`.
-3. The pinned commit `3cb6075` predates both handoff files. After [07](#c07), restore just the guide and patch from the revision containing this guide. After merge, run `git restore --source=origin/main --worktree -- docs/COWORKER-HANDOFF.md docs/patches/media-deploy.patch`. Before merge, use `origin/docs/coworker-handoff` as the source. For a ZIP, check that both files are present. Run [08](#c08) to copy the repository patch into `.nook-local/` and verify it. The checksum identifies the exact patch used for this release. Stop if the checksum differs.
+2. From now on, run commands from the repository root in **Bash**, keeping the same terminal open. If using a clean ZIP, extract it, enter the directory containing `Makefile` and `infra/`, verify the commit with the owner, and run only the two setup lines at the end of [07](#c07). In [10](#c10) or [11](#c11), replace the archive pipeline with `cp -R infra services .nook-local/core-deploy/` or `cp -R infra services .nook-local/media-deploy/` respectively. Use a clean source tree with no credentials, local databases or caches. Replace the Git substitution in [14](#c14) with the literal `490a596`.
+3. The pinned commit includes the guide, workflow and patch. Run [08](#c08) to copy the tracked patch into `.nook-local/` and verify the checksum. Stop if the checksum differs. An intentional patch change needs a reviewed checksum update in both guides and the workflow.
 4. Run [09](#c09) for a baseline check. It builds the original code in `.aws-sam/build/`. **Do not deploy that baseline here.** It still contains the reservations and lacks the layer. A successful build does not test AWS quotas. SAM may print “requirements.txt file not found” while copying services. The native media packages are installed separately in §9.
 
 ## 8. Build and deploy the core stack
@@ -147,43 +149,48 @@ SAM uploads packaged code to the managed bucket before CloudFormation executes c
 
 ## 9. Enable or maintain media
 
-**This is the normal path for the current account.**
+**Use this for the manual fallback.** The automated workflow builds the media layer for you.
 
 1. Run [11](#c11) once on a clean copy. It sets `MODE=media` and `MEDIA=true`. The patch adds an `AWS::Serverless::LayerVersion` named `MediaDependencies`, with Python 3.12 and x86_64 compatibility. Only `MediaCleaner` references it via `Layers`. Both active function reservations are omitted.
 2. Run [12](#c12). The Docker image is `public.ecr.aws/lambda/python:3.12`. The Bash entrypoint lets the container install packages instead of starting the Lambda handler. The `python/` directory must be at the layer root. On Apple silicon keep `--platform linux/amd64`. If Docker Desktop rejects the SELinux mount label, remove only `:Z` on macOS. Fedora uses that label for the dedicated build directory.
-3. Run [13](#c13). The deployed layer used Pillow 13.0.0 and PyAV 19.1.0, about 127 MiB uncompressed. The requirements file is unpinned. Check versions and test any newer build. Lambda's 250 MB uncompressed limit includes the function and layers. The command uses a conservative byte check. If it fails, stop and plan a separate cleaner container image in Amazon Elastic Container Registry (ECR). Uploading a smaller ZIP does not change the unpacked limit.
+3. Run [13](#c13). The first manual layer used Pillow 13.0.0 and PyAV 19.1.0, about 127 MiB uncompressed. The requirements file is unpinned. Check versions and test any newer build. Lambda's 250 MB uncompressed limit includes the function and layers. The command uses a conservative byte check. If it fails, stop and plan a separate cleaner container image in Amazon Elastic Container Registry (ECR). Uploading a smaller ZIP does not change the unpacked limit.
 4. **Updating this live media stack with unchanged origins:** use [14](#c14), then [16](#c16) and [17](#c17) to publish the new files first. Complete [15](#c15) with media enabled. Recheck [06](#c06) and confirm `WebPrefix` contains the proposed release. Do not run [17](#c17) twice.
 5. **Adding media to a core-only stack:** the media origins do not exist yet. Use [14](#c14) then [15](#c15) with media enabled, followed immediately by [16](#c16) and [17](#c17). Plan a short maintenance window because CloudFront may switch before the files arrive. Verify with §12.
 
 ## 10. Frontend publishing and immutable releases
 
-1. `WebRelease` tells CloudFront where to look. `NOOK_RELEASE` tells the packager where to write. Both must use the same `RELEASE`. The current folder is already published. Never reuse `3cb6075` or `3cb6075-media1` for a new build. [14](#c14) uses a UTC timestamp to generate a new label.
+1. `WebRelease` tells CloudFront where to look. `NOOK_RELEASE` tells the packager where to write. Both must use the same `RELEASE`. The current folder is already published. Never reuse a published label such as `3cb6075`, `3cb6075-media1` or `ci-490a596-1` for a new build. [14](#c14) uses a UTC timestamp to generate a new label.
 2. [16](#c16) reads only stack outputs. In media mode it sets `NOOK_MEDIA_ORIGINS="${StageOrigin},${CleanOrigin}"` before the build. The browser's Content Security Policy (CSP) lists allowed network destinations. The hosting script writes it into each HTML document. A missing origin blocks browser uploads or reads even if S3 permissions are correct.
 3. **Do not run `.nook-local/host-core.sh` as-is.** It fixes the release at `3cb6075` and clears media origins. The original local media helper is also tied to a previous release. This guide needs neither.
 4. [17](#c17) checks the target S3 prefix is unused, runs `make hosted VENV=.nook-local/venv312`, adds the same tree favicon as the live release, then syncs artwork and web files. The package already contains the stage and release subdirectories. Sync to `art/` and `web/` exactly once. Never append a second stage or release to the destination. Do not add `--delete`.
 5. `scripts/hosting.py` refuses to overwrite an existing local package. It verifies artwork hashes and rejects fixture code. Keep older prefixes for rollback. If a sync is interrupted, keep the original release, rerun [16](#c16), set `base="dist/hosting/$NOOK_STAGE/$NOOK_RELEASE"` and retry only the two sync lines at the end of [17](#c17). If the files need rebuilding, choose a fresh release. A production Next build can change generated `apps/web/next-env.d.ts`. Inspect the diff before discarding only build-generated changes.
 
+<a id="auto-deploy"></a>
 ### Auto-deploy to Mumbai
 
+Open a PR from a branch and review **Nook checks** before merging. The deployment runs independently of that test workflow. A handoff-only change will not publish a release.
+
 1. A push to `main` affecting `apps/**`, `services/**`, `infra/**`, `scripts/**`, `contracts/**`, `Makefile`, `docs/patches/**` or [deploy.yml](../.github/workflows/deploy.yml) starts **Deploy Nook demo**. Pull requests do not deploy. To run manually, choose **Actions → Deploy Nook demo → Run workflow → main**, or run `gh workflow run deploy.yml --ref main`.
-2. GitHub OIDC obtains temporary AWS credentials for `arn:aws:iam::670523234718:role/nook-github-deploy`. The role has **AdministratorAccess**. Restrict writes to main and require review of workflows and build scripts. The job retrieves the budget recipient from SSM SecureString `/nook/demo/budget-email`. Never add AWS access keys to GitHub.
-3. The job publishes `ci-<short SHA>-<run number>` before updating the stack, then checks the live release. Read the previous prefix in the run summary. A failed post-deployment check does not automatically roll back. If upload already started, dispatch a new run for a fresh release number.
-4. For a website rollback, wait for any active deployment to finish, set `RELEASE` to a known-good media-compatible release from the previous prefix, and use [15](#c15) with the prepared media build. Skip packaging and sync. For a backend change, revert through a reviewed PR into main. The manual deployment steps remain available. Avoid running them concurrently with Actions.
+2. GitHub OIDC obtains temporary AWS credentials for `arn:aws:iam::670523234718:role/nook-github-deploy`. AWS accepts only this repository’s immutable main-branch subject and the `sts.amazonaws.com` audience. The role has **AdministratorAccess** and main was unprotected at the last check. Ask the owner to protect main and require reviews of workflow and build changes. The job retrieves the budget recipient from SSM SecureString `/nook/demo/budget-email`. Never add AWS access keys to GitHub.
+3. The job uploads artwork and the new `ci-<short SHA>-<run number>` website before switching CloudFront. Open [the deployment runs](https://github.com/armaan-choudhary/nook/actions/workflows/deploy.yml) and select the matching commit. A green deployment verifies the landing HTML, both CSP origins, bootstrap cache headers, feature flags, artwork and a JS or CSS asset. See §12 for authenticated tests. If upload already started, use **Run workflow** for a new number. **Re-run jobs** would reuse the same prefix.
+4. A failed live check does not automatically roll back the stack. Read the previous prefix in the run summary. For the first CI release the previous label was `3cb6075-media1`. For a website rollback, wait for any active deployment to finish, set `RELEASE` to the verified previous label and use [15](#c15) with the prepared media build. Skip packaging and sync. For backend changes, revert through a reviewed PR into main. Avoid running manual deployments concurrently with Actions.
 
 ## 11. How to change things
 
 **Golden rule.** Keep infrastructure changes in source. Console edits to managed resources cause drift, meaning reality no longer matches the template. Edit the source, prepare a clean deployment copy, validate, build, review a change set and update the **same stack**. CloudFormation updates affected resources. A small change can still cause a replacement.
 
-The copy commands take committed files from `HEAD`. For a reviewed branch, check out the intended commit first. For uncommitted work, copy just the reviewed changed files into the matching prepared paths and preserve any patch changes. Never copy secrets. Use a fresh workspace for another deployment copy. Existing directory checks deliberately stop accidental reapplication.
+For a routine update, submit changes through a PR, then follow [Auto-deploy](#auto-deploy). The examples below describe the manual fallback. The copy commands take committed files from `HEAD`. For a reviewed branch, check out the intended commit first. For uncommitted work, copy just the reviewed changed files into the matching prepared paths and preserve any patch changes. Never copy secrets. Use a fresh workspace for another deployment copy. Existing directory checks deliberately stop accidental reapplication.
 
 | Change | Worked example |
 |---|---|
 | Infrastructure | In `infra/template.yaml`, review an increase to API log retention. This template already exposes `LogDays`. Change the deployment override from 14 to 30, keep the current release, run [13](#c13) and [15](#c15), and check the change set for `ApiLogs`. Check retention in CloudWatch. No website rebuild is needed. |
-| Backend | For a reviewed change to the health handler in `services/api/app.py`, rebuild the media deployment copy containing that file. With unchanged frontend settings, set `export RELEASE=3cb6075-media1` only if that is still the live release. Use [13](#c13) and [15](#c15), then test `GET /v1/health` for 200. Do not republish an existing release. |
+| Backend | For a reviewed change to the health handler in `services/api/app.py`, rebuild the media deployment copy containing that file. With unchanged frontend settings, set `export RELEASE=ci-490a596-1` only if that is still the live release. Use [13](#c13) and [15](#c15), then test `GET /v1/health` for 200. Do not republish an existing release. |
 | Frontend | Change the page metadata in `apps/web/src/app/layout.tsx`. Prepare the matching media build, choose a new release and follow §9 step 4. Verify the new page title and active prefix. |
 | Data | To investigate a missing test record, choose **DynamoDB → Tables → State's physical table → Explore table items → Query**. Use the approved synthetic partition key `PK` and sort key `SK`. Prefer the application for writes. If a repair needs the console or SDK, get owner approval and use a conditional operation that checks the previous revision. Never modify the template to edit a row. |
 
 ## 12. Verify the deployment
+
+The first CI run passed the public checks. A separate browser check verified the Cognito redirect and 14 artwork requests with no landing errors. The earlier manual media run verified two WebP derivatives, one WAV and HTTP 423 on all three sealed attachments. **Post-reveal playback is still pending.** The original deployment machine has a local check scheduled for December 25 at 00:05 IST. See [HANDOFF §5](../HANDOFF.md) before repeating it.
 
 ### AWS console and command line
 
@@ -233,6 +240,8 @@ Use synthetic data, authorized test accounts and a private browser window. These
 
 | Symptom | What to check or do |
 |---|---|
+| Deployment skipped | Confirm the push reached main and changed a watched path. Check the Deploy Nook demo workflow separately from Nook checks. |
+| OIDC or SSM access denied | Check the main branch, exact trust conditions in [HANDOFF §3](../HANDOFF.md), and parameter permissions with the account owner. Do not widen trust or add static credentials. |
 | Reserved concurrency failure | [05](#c05) reports 10 total and 10 unreserved here. Check the **built** template and remove the two active reservations with the patch. Leave live disabled. |
 | `ROLLBACK_*`, `UPDATE_ROLLBACK_*` or failed change set | Check Events or the failed change set's reason. Find the first failed resource. A failed initial stack in `ROLLBACK_COMPLETE` needs owner-approved cleanup before recreation. An update rollback can leave the prior stack live. Do not delete it blindly. |
 | Circular dependency on StagingBucket | Confirm the cleaner uses the patched deterministic name and you passed the correct built template. |
@@ -260,7 +269,7 @@ Use synthetic data, authorized test accounts and a private browser window. These
 
 Use Bash on Fedora or macOS. Open Bash with `bash` if your shell is zsh. Copy **one numbered block at a time** in the same terminal. Skip the other OS, the other deployment mode and the deletion block. Stop on errors, including a failed check with no output.
 
-**Current demo with new web files:** 01 or 02 → 03 → 04 if needed → 05 → 06 → 07 → 08 → 09 → 11 → 12 → 13 → 14 → 16 → 17 → 15 → 06 → 18.
+**Manual fallback with new web files:** 01 or 02 → 03 → 04 if needed → 05 → 06 → 07 → 08 → 09 → 11 → 12 → 13 → 14 → 16 → 17 → 15 → 06 → 18.
 
 **First core installation only:** 01 or 02 → 03 → 04 if needed → 05 → 07 → 09 → 10 → 13 → 14 → 15 → 16 → 17 → 06 → 18 with the newly assigned IDs.
 
@@ -346,7 +355,7 @@ aws cloudformation list-stack-resources --stack-name nook-demo --region ap-south
 ```bash
 git clone https://github.com/armaan-choudhary/nook.git
 cd nook
-git checkout 3cb6075
+git checkout 490a596
 git rev-parse --short HEAD
 git status --short
 make setup VENV=.nook-local/venv312
@@ -569,7 +578,8 @@ aws cloudformation delete-stack --stack-name nook-demo --region ap-south-1
 
 ### Repository and handoff files
 
-- [HANDOFF.md](../HANDOFF.md) §§1–3 cover prerequisites and original core steps. §4 covers media. §5 contains T07/T08. Use the GET and staging-retention corrections above.
+- [HANDOFF.md](../HANDOFF.md) §§1–3 cover the current deployment, GitHub Actions and the manual fallback. §4 covers media. §5 records verification and the pending playback check.
+- [Deployment workflow](../.github/workflows/deploy.yml), [publish script](../scripts/deploy-demo.sh) and [live verifier](../scripts/verify-deployment.py).
 - [infra/template.yaml](../infra/template.yaml) defines resources, conditions, output names and retention. The deployment patch supplies changes absent from this commit.
 - [services/](../services/) contains the Lambda code. [Media requirements](../services/media_requirements.txt) lists the native dependencies.
 - [apps/web/](../apps/web/) contains the website. [scripts/hosting.py](../scripts/hosting.py) packages it and writes the CSP. [Makefile](../Makefile) defines setup and hosted targets.
