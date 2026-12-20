@@ -97,14 +97,14 @@ Two related items live outside this resource list. The cleaner writes to `/aws/l
 2. **Dependency loop.** S3 needs permission to invoke the cleaner before it can install its notification. The cleaner previously needed the bucket to exist first. The patch gives the cleaner the same predictable staging name using account, region and stage, removing that loop.
 3. **Regional signing.** A signed S3 URL must use a hostname the browser permits. The patch sets the API's S3 endpoint to Mumbai and uses bucket-specific regional hostnames for uploads and reads. Review this before changing regions.
 4. **Decoder imports.** The decoder runs Python in isolated mode. The patch adds `/opt/python` to its import path so it can find the layer. It keeps isolation enabled.
-5. **The patch is local.** Git does not include `.nook-local/media-deploy.patch`. It changes a copy of `infra/template.yaml`, `services/api/entry.py` and `services/api/media_worker.py`. [08](#c08) verifies the supplied file and [11](#c11) applies it to an isolated directory. The relative layer path depends on that exact layout. Applying it directly at the repository root would point at the wrong directory.
+5. **The patch is in the repository.** [docs/patches/media-deploy.patch](patches/media-deploy.patch) is the source for the ignored working copy at `.nook-local/media-deploy.patch`. It changes a copy of `infra/template.yaml`, `services/api/entry.py` and `services/api/media_worker.py`. [08](#c08) copies and verifies the repository patch and [11](#c11) applies it to an isolated directory. The relative layer path depends on that exact layout. Applying it directly at the repository root would point at the wrong directory.
 
 For a permanent fix, propose a reviewed change that makes reservations optional, uses the deployment region for S3, packages the layer and includes the dependency and decoder fixes. Until then, always deploy the prepared copy.
 
 ## 5. What the owner must provide
 
 - [ ] GitHub access to `armaan-choudhary/nook` at commit `3cb6075`, or a clean source archive at that commit. Prefer Git because the commands use Git history. An archive alone needs the adjustments in §7.
-- [ ] This guide and the reviewed `.nook-local/media-deploy.patch` as a separate file. No other private helper scripts are required. Never transfer the entire local directory.
+- [ ] This guide and [the deployment patch](patches/media-deploy.patch) from the same repository revision. For ZIP delivery, include both under `docs/` with the patch in `docs/patches/`. No other private helper scripts are required. Never transfer the entire local directory.
 - [ ] Authorized AWS access. The existing deployer is IAM user `nook-deploy` with `AdministratorAccess`. This grants broad account control. Prefer individual temporary role credentials. If the owner requires the existing IAM workflow, have the administrator issue a dedicated key for this operator through an approved secret manager. Never share an existing personal key or use root. Arrange revocation when the work ends.
 - [ ] The monitored budget recipient through a secure channel. Enter it only at the hidden SAM prompt. Confirm the intended AWS account, region and change window with the owner.
 - [ ] Optional separate console read access for verification. A CLI access key alone does not sign you into the console.
@@ -121,7 +121,7 @@ For a permanent fix, propose a reviewed change that makes reservations optional,
 
 1. Start in a parent folder and run [07](#c07). The checkout is pinned to a commit. `make setup VENV=.nook-local/venv312` creates a separate Python 3.12 environment and runs `npm ci` in `apps/web`, which refreshes `apps/web/node_modules`. Leave any unrelated `.venv` alone.
 2. From now on, run commands from the repository root in **Bash**, keeping the same terminal open. If using a clean ZIP, extract it, enter the directory containing `Makefile` and `infra/`, verify the commit with the owner, and run only the two setup lines at the end of [07](#c07). In [10](#c10) or [11](#c11), replace the archive pipeline with `cp -R infra services .nook-local/core-deploy/` or `cp -R infra services .nook-local/media-deploy/` respectively. Use a clean source tree with no credentials, local databases or caches. Replace the Git substitution in [14](#c14) with the literal `3cb6075`.
-3. Save the supplied patch as `media-deploy.patch` in Downloads, then run [08](#c08). The checksum identifies the exact patch used for this release. Stop if the checksum differs.
+3. The pinned commit `3cb6075` predates both handoff files. After [07](#c07), restore just the guide and patch from the revision containing this guide. After merge, run `git restore --source=origin/main --worktree -- docs/COWORKER-HANDOFF.md docs/patches/media-deploy.patch`. Before merge, use `origin/docs/coworker-handoff` as the source. For a ZIP, check that both files are present. Run [08](#c08) to copy the repository patch into `.nook-local/` and verify it. The checksum identifies the exact patch used for this release. Stop if the checksum differs.
 4. Run [09](#c09) for a baseline check. It builds the original code in `.aws-sam/build/`. **Do not deploy that baseline here.** It still contains the reservations and lacks the layer. A successful build does not test AWS quotas. SAM may print “requirements.txt file not found” while copying services. The native media packages are installed separately in §9.
 
 ## 8. Build and deploy the core stack
@@ -351,7 +351,7 @@ make setup VENV=.nook-local/venv312
 
 ```bash
 mkdir -p .nook-local
-cp "$HOME/Downloads/media-deploy.patch" .nook-local/media-deploy.patch
+cp docs/patches/media-deploy.patch .nook-local/media-deploy.patch
 python3.12 - <<'PY'
 from pathlib import Path
 import hashlib
@@ -566,7 +566,7 @@ aws cloudformation delete-stack --stack-name nook-demo --region ap-south-1
 - [infra/template.yaml](../infra/template.yaml) defines resources, conditions, output names and retention. The deployment patch supplies changes absent from this commit.
 - [services/](../services/) contains the Lambda code. [Media requirements](../services/media_requirements.txt) lists the native dependencies.
 - [apps/web/](../apps/web/) contains the website. [scripts/hosting.py](../scripts/hosting.py) packages it and writes the CSP. [Makefile](../Makefile) defines setup and hosted targets.
-- `.nook-local/media-deploy.patch` is delivered separately. It is intentionally absent from a Git checkout.
+- [docs/patches/media-deploy.patch](patches/media-deploy.patch) is tracked in Git. Its working copy at `.nook-local/media-deploy.patch` stays local.
 
 ### Vendor documentation
 

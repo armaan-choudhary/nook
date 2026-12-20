@@ -1,0 +1,76 @@
+--- a/infra/template.yaml
++++ b/infra/template.yaml
+@@ -280,7 +280,6 @@
+       Runtime: python3.12
+       MemorySize: 512
+       Timeout: 10
+-      ReservedConcurrentExecutions: 10
+       LoggingConfig:
+         LogGroup: !Ref ApiLogs
+         LogFormat: JSON
+@@ -692,6 +691,13 @@
+             Resource: [!GetAtt CleanMediaBucket.Arn, !Sub '${CleanMediaBucket.Arn}/*']
+             Condition:
+               Bool: {aws:SecureTransport: 'false'}
++  MediaDependencies:
++    Type: AWS::Serverless::LayerVersion
++    Condition: MediaEnabled
++    Properties:
++      ContentUri: ../../layers/media/
++      CompatibleRuntimes: [python3.12]
++      CompatibleArchitectures: [x86_64]
+   MediaCleaner:
+     Type: AWS::Serverless::Function
+     Condition: MediaEnabled
+@@ -702,11 +708,11 @@
+       Runtime: python3.12
+       MemorySize: 1024
+       Timeout: 30
+-      ReservedConcurrentExecutions: 4
++      Layers: [!Ref MediaDependencies]
+       Environment:
+         Variables:
+           TABLE_NAME: !Ref State
+-          STAGE_BUCKET: !Ref StagingBucket
++          STAGE_BUCKET: !Sub 'nook-stage-${AWS::AccountId}-${AWS::Region}-${Stage}'
+           CLEAN_BUCKET: !Ref CleanMediaBucket
+       Policies:
+         - Version: '2012-10-17'
+--- a/services/api/entry.py
++++ b/services/api/entry.py
+@@ -2,6 +2,8 @@
+ 
+ import boto3  # type: ignore[import-untyped]
+ 
++from botocore.config import Config
++
+ from api.app import Json, configure
+ from api.storage import Dynamo
+ 
+@@ -11,7 +13,13 @@
+     secret = boto3.client("secretsmanager").get_secret_value(
+         SecretId=os.environ["LINK_KEY_REF"]
+     )["SecretString"]
+-    s3 = boto3.client("s3") if os.environ.get("STAGE_BUCKET") else None
++    s3 = None
++    if os.environ.get("STAGE_BUCKET"):
++        s3 = boto3.client(
++            "s3",
++            endpoint_url="https://s3.ap-south-1.amazonaws.com",
++            config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
++        )
+     handle = configure(
+         os.environ,
+         store=Dynamo(
+--- a/services/api/media_worker.py
++++ b/services/api/media_worker.py
+@@ -5,6 +5,9 @@
+ import sys
+ import wave
+ 
++# Isolated decoder ignores PYTHONPATH. Include only the deployed layer.
++sys.path.append("/opt/python")
++
+ 
+ def image(raw: bytes, mime: str) -> bytes:
+     from PIL import Image, ImageOps
