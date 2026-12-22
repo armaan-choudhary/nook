@@ -201,10 +201,10 @@ const PORTRAIT_PROP_LAYOUT: Record<string, { x: number; bottomOffset: number; si
 };
 
 const PORTRAIT_DECOR_SLOTS: readonly { x: number; bottomOffset: number; scale: number; zIndex: number }[] = [
-  { x: 0.14, bottomOffset: 56, scale: 0.78, zIndex: 25 }, // leftOuter (e.g. sled / signpost)
-  { x: 0.12, bottomOffset: 16, scale: 0.78, zIndex: 14 }, // leftInner (e.g. wishing well / bench)
-  { x: 0.89, bottomOffset: 24, scale: 0.8, zIndex: 20 },  // rightInner (e.g. little pine)
-  { x: 0.9, bottomOffset: 64, scale: 0.78, zIndex: 26 },  // rightOuter
+  { x: 0.08, bottomOffset: 48, scale: 0.66, zIndex: 25 }, // leftOuter (e.g. sled — clear of mailbox)
+  { x: 0.12, bottomOffset: 14, scale: 0.76, zIndex: 14 }, // leftInner (e.g. wishing well)
+  { x: 0.91, bottomOffset: 10, scale: 0.7, zIndex: 17 },  // rightInner (e.g. little pine — beside lantern)
+  { x: 0.92, bottomOffset: 48, scale: 0.66, zIndex: 26 }, // rightOuter
 ];
 
 // Gifts sit on the front/side planks of the round wooden tree deck.
@@ -1020,138 +1020,223 @@ export function TreeScene({
 
   const clearingContents = (
     <>
-      {isPortraitScene && metrics && !fitContainer && (
-        <>
-          {/* Portrait snow clearing overlay with S-curved footpath & bunny paw prints */}
-          <img
-            src={`${SCENERY_BASE}/winter-dusk-ground-overlay.png`}
-            alt=""
-            aria-hidden="true"
-            className="nook-portrait-ground-overlay"
-            style={{
-              left: 0,
-              top: snapToPhysicalPixel(ground - 56 * unit, metrics.dpr),
-              width: metrics.frameWidth,
-              height: Math.max(
-                snapToPhysicalPixel(metrics.frameWidth * (323 / 360), metrics.dpr),
-                metrics.frameHeight - (ground - 56 * unit)
-              ),
-            }}
-          />
-
-          {/* Back arc fences framing the clearing */}
-          <img
-            src={`${SCENERY_BASE}/fence-back-left.png`}
-            alt=""
-            aria-hidden="true"
-            className="nook-yard-prop nook-yard-prop--fence"
-            style={{
-              left: snapToPhysicalPixel(metrics.frameWidth * 0.02, metrics.dpr),
-              top: snapToPhysicalPixel(ground + 24 * unit - 68 * unit, metrics.dpr),
-              width: snapToPhysicalPixel(82 * unit, metrics.dpr),
-              zIndex: 6,
-            }}
-          />
-          <img
-            src={`${SCENERY_BASE}/fence-back-right.png`}
-            alt=""
-            aria-hidden="true"
-            className="nook-yard-prop nook-yard-prop--fence"
-            style={{
-              left: snapToPhysicalPixel(metrics.frameWidth - 82 * unit - metrics.frameWidth * 0.02, metrics.dpr),
-              top: snapToPhysicalPixel(ground + 24 * unit - 68 * unit, metrics.dpr),
-              width: snapToPhysicalPixel(82 * unit, metrics.dpr),
-              zIndex: 6,
-            }}
-          />
-
-          {/* Round wooden deck anchoring the tree trunk and presents */}
-          <div
-            className="nook-tree-deck"
-            aria-hidden="true"
-            style={{
-              left: snapToPhysicalPixel(metrics.frameWidth * 0.5 - 102 * unit, metrics.dpr),
-              top: snapToPhysicalPixel(ground + 28 * unit - 112 * unit, metrics.dpr),
-              width: snapToPhysicalPixel(204 * unit, metrics.dpr),
-              zIndex: 16,
-            }}
-          >
-            <span className="nook-deck-contact-shadow" />
+      {metrics && !fitContainer && (
+        isPortraitScene ? (
+          <>
+            {/* Portrait snow clearing overlay with S-curved footpath & bunny paw prints */}
             <img
-              src={`${SCENERY_BASE}/tree-deck.png`}
+              src={`${SCENERY_BASE}/winter-dusk-ground-overlay.png`}
               alt=""
-              className="nook-world-prop__image"
+              aria-hidden="true"
+              className="nook-portrait-ground-overlay"
+              style={{
+                left: 0,
+                top: snapToPhysicalPixel(ground - 56 * unit, metrics.dpr),
+                width: metrics.frameWidth,
+                height: Math.max(
+                  snapToPhysicalPixel(metrics.frameWidth * (323 / 360), metrics.dpr),
+                  metrics.frameHeight - (ground - 56 * unit)
+                ),
+              }}
             />
-            {DECK_SPARKLES.map((s, idx) => (
-              <span
-                key={idx}
-                className="nook-deck-sparkle"
-                style={{
-                  left: s.left,
-                  top: s.top,
-                  animationDelay: s.delay,
-                  animationDuration: s.dur,
-                }}
-              />
-            ))}
-          </div>
 
-          {/* Foreground corner fences framing the mailbox & pet corner */}
-          <img
-            src={`${SCENERY_BASE}/fence-front-left.png`}
-            alt=""
-            aria-hidden="true"
-            className="nook-yard-prop nook-yard-prop--fence"
-            style={{
-              left: snapToPhysicalPixel(-6 * unit, metrics.dpr),
-              top: snapToPhysicalPixel(ground + 104 * unit - 78 * unit, metrics.dpr),
-              width: snapToPhysicalPixel(94 * unit, metrics.dpr),
-              zIndex: 31,
-            }}
-          />
-          <img
-            src={`${SCENERY_BASE}/fence-front-right.png`}
-            alt=""
-            aria-hidden="true"
-            className="nook-yard-prop nook-yard-prop--fence"
-            style={{
-              left: snapToPhysicalPixel(metrics.frameWidth - 88 * unit, metrics.dpr),
-              top: snapToPhysicalPixel(ground + 104 * unit - 78 * unit, metrics.dpr),
-              width: snapToPhysicalPixel(94 * unit, metrics.dpr),
-              zIndex: 31,
-            }}
-          />
-
-          {/* Tiny wooden MAIL signpost tucked beside the mailbox */}
-          <img
-            src={`${CUSTOM_DECOR_BASE}/mail-sign.png`}
-            alt=""
-            aria-hidden="true"
-            className="nook-yard-prop"
-            style={{
-              left: snapToPhysicalPixel(metrics.frameWidth * 0.245, metrics.dpr),
-              top: snapToPhysicalPixel(ground + 79 * unit - 40 * unit, metrics.dpr),
-              width: snapToPhysicalPixel(32 * unit, metrics.dpr),
-              zIndex: 33,
-            }}
-          />
-
-          {/* Cozy hollow-log shelter behind the companion on the lower-right */}
-          {look.pet !== "none" && (
+            {/* Back arc fences framing the clearing */}
             <img
-              src={`${CUSTOM_DECOR_BASE}/log-shelter.png`}
+              src={`${SCENERY_BASE}/fence-back-left.png`}
+              alt=""
+              aria-hidden="true"
+              className="nook-yard-prop nook-yard-prop--fence"
+              style={{
+                left: snapToPhysicalPixel(metrics.frameWidth * 0.02, metrics.dpr),
+                top: snapToPhysicalPixel(ground + 24 * unit - 68 * unit, metrics.dpr),
+                width: snapToPhysicalPixel(82 * unit, metrics.dpr),
+                zIndex: 6,
+              }}
+            />
+            <img
+              src={`${SCENERY_BASE}/fence-back-right.png`}
+              alt=""
+              aria-hidden="true"
+              className="nook-yard-prop nook-yard-prop--fence"
+              style={{
+                left: snapToPhysicalPixel(metrics.frameWidth - 82 * unit - metrics.frameWidth * 0.02, metrics.dpr),
+                top: snapToPhysicalPixel(ground + 24 * unit - 68 * unit, metrics.dpr),
+                width: snapToPhysicalPixel(82 * unit, metrics.dpr),
+                zIndex: 6,
+              }}
+            />
+
+            {/* Round wooden deck anchoring the tree trunk and presents */}
+            <div
+              className="nook-tree-deck"
+              aria-hidden="true"
+              style={{
+                left: snapToPhysicalPixel(metrics.frameWidth * 0.5 - 102 * unit, metrics.dpr),
+                top: snapToPhysicalPixel(ground + 28 * unit - 112 * unit, metrics.dpr),
+                width: snapToPhysicalPixel(204 * unit, metrics.dpr),
+                zIndex: 16,
+              }}
+            >
+              <span className="nook-deck-contact-shadow" />
+              <img
+                src={`${SCENERY_BASE}/tree-deck.png`}
+                alt=""
+                className="nook-world-prop__image"
+              />
+              {DECK_SPARKLES.map((s, idx) => (
+                <span
+                  key={idx}
+                  className="nook-deck-sparkle"
+                  style={{
+                    left: s.left,
+                    top: s.top,
+                    animationDelay: s.delay,
+                    animationDuration: s.dur,
+                  }}
+                />
+              ))}
+            </div>
+
+            {/* Foreground corner fences framing the mailbox & pet corner */}
+            <img
+              src={`${SCENERY_BASE}/fence-front-left.png`}
+              alt=""
+              aria-hidden="true"
+              className="nook-yard-prop nook-yard-prop--fence"
+              style={{
+                left: snapToPhysicalPixel(-6 * unit, metrics.dpr),
+                top: snapToPhysicalPixel(ground + 104 * unit - 78 * unit, metrics.dpr),
+                width: snapToPhysicalPixel(94 * unit, metrics.dpr),
+                zIndex: 31,
+              }}
+            />
+            <img
+              src={`${SCENERY_BASE}/fence-front-right.png`}
+              alt=""
+              aria-hidden="true"
+              className="nook-yard-prop nook-yard-prop--fence"
+              style={{
+                left: snapToPhysicalPixel(metrics.frameWidth - 88 * unit, metrics.dpr),
+                top: snapToPhysicalPixel(ground + 104 * unit - 78 * unit, metrics.dpr),
+                width: snapToPhysicalPixel(94 * unit, metrics.dpr),
+                zIndex: 31,
+              }}
+            />
+
+            {/* Tiny wooden MAIL signpost tucked beside the mailbox */}
+            <img
+              src={`${CUSTOM_DECOR_BASE}/mail-sign.png`}
               alt=""
               aria-hidden="true"
               className="nook-yard-prop"
               style={{
-                left: snapToPhysicalPixel(metrics.frameWidth * 0.75, metrics.dpr),
-                top: snapToPhysicalPixel(ground + 68 * unit - 52 * unit, metrics.dpr),
-                width: snapToPhysicalPixel(68 * unit, metrics.dpr),
-                zIndex: 32,
+                left: snapToPhysicalPixel(metrics.frameWidth * 0.245, metrics.dpr),
+                top: snapToPhysicalPixel(ground + 79 * unit - 40 * unit, metrics.dpr),
+                width: snapToPhysicalPixel(32 * unit, metrics.dpr),
+                zIndex: 33,
               }}
             />
-          )}
-        </>
+
+            {/* Cozy hollow-log shelter behind the companion on the lower-right */}
+            {look.pet !== "none" && (
+              <img
+                src={`${CUSTOM_DECOR_BASE}/log-shelter.png`}
+                alt=""
+                aria-hidden="true"
+                className="nook-yard-prop"
+                style={{
+                  left: snapToPhysicalPixel(metrics.frameWidth * 0.75, metrics.dpr),
+                  top: snapToPhysicalPixel(ground + 68 * unit - 52 * unit, metrics.dpr),
+                  width: snapToPhysicalPixel(68 * unit, metrics.dpr),
+                  zIndex: 32,
+                }}
+              />
+            )}
+          </>
+        ) : (
+          <>
+            {/* Desktop matching yard architecture: deck, fences, mail sign & log shelter */}
+            <img
+              src={`${SCENERY_BASE}/fence-back-left.png`}
+              alt=""
+              aria-hidden="true"
+              className="nook-yard-prop nook-yard-prop--fence"
+              style={{
+                left: snapToPhysicalPixel(52 * metrics.scale, metrics.dpr),
+                top: snapToPhysicalPixel(216 * metrics.scale, metrics.dpr),
+                width: snapToPhysicalPixel(76 * metrics.scale, metrics.dpr),
+                zIndex: 6,
+              }}
+            />
+            <img
+              src={`${SCENERY_BASE}/fence-back-right.png`}
+              alt=""
+              aria-hidden="true"
+              className="nook-yard-prop nook-yard-prop--fence"
+              style={{
+                left: snapToPhysicalPixel(512 * metrics.scale, metrics.dpr),
+                top: snapToPhysicalPixel(216 * metrics.scale, metrics.dpr),
+                width: snapToPhysicalPixel(76 * metrics.scale, metrics.dpr),
+                zIndex: 6,
+              }}
+            />
+            <div
+              className="nook-tree-deck"
+              aria-hidden="true"
+              style={{
+                left: snapToPhysicalPixel((320 - 110) * metrics.scale, metrics.dpr),
+                top: snapToPhysicalPixel(248 * metrics.scale, metrics.dpr),
+                width: snapToPhysicalPixel(220 * metrics.scale, metrics.dpr),
+                zIndex: 16,
+              }}
+            >
+              <span className="nook-deck-contact-shadow" />
+              <img
+                src={`${SCENERY_BASE}/tree-deck.png`}
+                alt=""
+                className="nook-world-prop__image"
+              />
+              {DECK_SPARKLES.map((s, idx) => (
+                <span
+                  key={idx}
+                  className="nook-deck-sparkle"
+                  style={{
+                    left: s.left,
+                    top: s.top,
+                    animationDelay: s.delay,
+                    animationDuration: s.dur,
+                  }}
+                />
+              ))}
+            </div>
+            <img
+              src={`${CUSTOM_DECOR_BASE}/mail-sign.png`}
+              alt=""
+              aria-hidden="true"
+              className="nook-yard-prop"
+              style={{
+                left: snapToPhysicalPixel(152 * metrics.scale, metrics.dpr),
+                top: snapToPhysicalPixel(286 * metrics.scale, metrics.dpr),
+                width: snapToPhysicalPixel(28 * metrics.scale, metrics.dpr),
+                zIndex: 29,
+              }}
+            />
+            {look.pet !== "none" && (
+              <img
+                src={`${CUSTOM_DECOR_BASE}/log-shelter.png`}
+                alt=""
+                aria-hidden="true"
+                className="nook-yard-prop"
+                style={{
+                  left: snapToPhysicalPixel((visibleGifts.length >= 3 ? 498 : 408) * metrics.scale, metrics.dpr),
+                  top: snapToPhysicalPixel(274 * metrics.scale, metrics.dpr),
+                  width: snapToPhysicalPixel(68 * metrics.scale, metrics.dpr),
+                  zIndex: 28,
+                }}
+              />
+            )}
+          </>
+        )
       )}
 
       {metrics && slots.map((slot, index) => {
@@ -1177,7 +1262,7 @@ export function TreeScene({
         return <img key={slot} data-slot={slot} className="custom-decor" alt="" src={thumbnail(id)} style={style} />;
       })}
       {groundProps.map((prop) => {
-        if (isPortraitScene && !fitContainer && (prop.id === "fence-left" || prop.id === "fence-right" || prop.id === "cardinal" || prop.id === "holly-left" || prop.id === "holly-right")) {
+        if (!fitContainer && (prop.id === "fence-left" || prop.id === "fence-right" || prop.id === "cardinal" || (isPortraitScene && (prop.id === "holly-left" || prop.id === "holly-right")))) {
           return null;
         }
         if (look.decor.leftInner && prop.id === "fence-left") return null;

@@ -509,7 +509,7 @@ export class HttpNookApiClient implements NookApiClient {
 
   deleteOrnament(treeId: string, ornamentId: string, treeVersion: number) {
     return this.request<void>(
-      `/trees/${encodeURIComponent(treeId)}/ornaments/${encodeURIComponent(ornamentId)}`,
+      `/trees/${encodeURIComponent(treeId)}/ornaments/${encodeURIComponent(ornamentId)}?expectedVersion=${encodeURIComponent(String(treeVersion))}`,
       {
         method: "DELETE",
         auth: true,

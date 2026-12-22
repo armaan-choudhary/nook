@@ -518,7 +518,7 @@ export class Trees {
           return await this.wishes.remove(
             await this.owned(uid, removalMatch[1]!),
             removalMatch[2]!,
-            ifMatch
+            ifMatch || String(query.expectedVersion ?? "")
           );
         }
         const treeMatch = path.match(
