@@ -4,7 +4,7 @@ test("local winter controls, audio and exchange header", async ({page}, info) =>
   await page.goto("/");
   await page.locator("main").getByLabel("Development account").selectOption("u_aarav");
   await page.locator("main").getByRole("button", {name:"Sign in"}).click();
-  await page.getByRole("button", { name: "Customize", exact: true }).click();
+  await page.getByRole("button", { name: "Customise", exact: true }).click();
   const weatherBtn = page.getByRole("button", {name:"Weather settings"});
   await weatherBtn.click();
   const weatherPanel = page.getByRole("dialog", { name: "Weather settings" });
@@ -26,7 +26,7 @@ test("local winter controls, audio and exchange header", async ({page}, info) =>
   await page.reload();
   await expect(page.locator("[data-sky=Night]")).toBeVisible();
   await expect(page.locator(".nook-snowfall")).toHaveCount(0);
-  await page.getByRole("button", { name: "Customize", exact: true }).click();
+  await page.getByRole("button", { name: "Customise", exact: true }).click();
   await expect(radio).toBeVisible();
   await page.keyboard.press("Escape");
   await page.locator(".nook-scene-gift").first().click();

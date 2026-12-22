@@ -409,9 +409,8 @@ function HomeScene() {
         type="button"
         id="customize-tree"
         className="nook-hud-pill"
-        aria-label="Customize"
-        title="Customize tree"
-        data-short-label="Edit"
+        aria-label="Customise"
+        title="Customise"
         onClick={() => {
           setWishesDrawerOpen(false);
           setSecretSantaDrawerOpen(false);
@@ -419,7 +418,7 @@ function HomeScene() {
         }}
       >
         <PixelIcon name="edit" />
-        <span className="nook-hud-pill__label-hide-mobile">Customize</span>
+        <span className="nook-hud-pill__label-hide-mobile">Customise</span>
       </button>
 
       <button
@@ -427,7 +426,6 @@ function HomeScene() {
         className={`nook-hud-pill ${wishesDrawerOpen ? "nook-hud-pill--active" : ""}`}
         aria-label={`Wishes (${ornaments.length})`}
         title={`Wishes (${ornaments.length})`}
-        data-short-label="Wishes"
         onClick={() => {
           setSecretSantaDrawerOpen(false);
           setWishesDrawerOpen((prev) => !prev);
@@ -450,7 +448,6 @@ function HomeScene() {
           }`}
         aria-label={`${messages.tree.giftsHeading} (${exchanges.length})`}
         title={`${messages.tree.giftsHeading} (${exchanges.length})`}
-        data-short-label="Gifts"
         onClick={() => {
           setWishesDrawerOpen(false);
           setSelectedExchangeId(null);
@@ -475,7 +472,6 @@ function HomeScene() {
         className="nook-hud-cta"
         aria-label={messages.tree.shareTreeAction}
         title={shareJustCopied ? messages.share.copied : messages.tree.shareTreeAction}
-        data-short-label={shareJustCopied ? "Copied" : "Share"}
         onClick={handleShareClick}
       >
         {shareJustCopied ? <PixelIcon name="check" /> : <PixelIcon name="share" />}

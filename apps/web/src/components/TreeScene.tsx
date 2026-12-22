@@ -167,9 +167,50 @@ const GIFT_SLOTS = [
 ] as const;
 
 const DECOR_PARCELS = [
-  { id: "parcel-kraft", assetId: "gift.kraft", x: 264, y: 275, size: 35, mobileX: 0.27, mobileYOffset: 10, mobileSize: 42, depth: 26 },
-  { id: "parcel-pine", assetId: "gift.pine", x: 340, y: 279, size: 32, mobileX: 0.48, mobileYOffset: 12, mobileSize: 38, depth: 25 },
+  { id: "parcel-kraft", assetId: "gift.kraft", x: 256, y: 278, size: 35, mobileX: 0.36, mobileYOffset: 22, mobileSize: 40, depth: 26, bottomPad: 0.047 },
+  { id: "parcel-pine", assetId: "gift.pine", x: 348, y: 279, size: 32, mobileX: 0.62, mobileYOffset: 22, mobileSize: 36, depth: 25, bottomPad: 0.031 },
 ] as const;
+
+/**
+ * Measured transparent bottom padding per default sprite so ground props
+ * align by their visible footprint rather than their raw image box.
+ */
+const DEFAULT_BOTTOM_PAD = {
+  mailbox: 0.031,
+  fence: 0.146,
+  lantern: 0.038,
+  holly: 0.125,
+  catSleeping: 0.141,
+  catSitting: 0.038,
+  gift: 0.031,
+} as const;
+
+/**
+ * Balanced portrait ground-plane clusters around the tree trunk (0.50).
+ * Keeps the centre trunk base clear while framing left (utility/arrival),
+ * centre (presents flanking the trunk), and right (companion + lantern).
+ */
+const PORTRAIT_PROP_LAYOUT: Record<string, { x: number; bottomOffset: number; size: number; bottomPad: number }> = {
+  mailbox: { x: 0.12, bottomOffset: 22, size: 58, bottomPad: DEFAULT_BOTTOM_PAD.mailbox },
+  "fence-left": { x: 0.21, bottomOffset: -2, size: 56, bottomPad: DEFAULT_BOTTOM_PAD.fence },
+  "fence-right": { x: 0.79, bottomOffset: -2, size: 56, bottomPad: DEFAULT_BOTTOM_PAD.fence },
+  cat: { x: 0.72, bottomOffset: 24, size: 60, bottomPad: DEFAULT_BOTTOM_PAD.catSleeping },
+  lantern: { x: 0.87, bottomOffset: 22, size: 56, bottomPad: DEFAULT_BOTTOM_PAD.lantern },
+  "holly-left": { x: 0.09, bottomOffset: 76, size: 60, bottomPad: DEFAULT_BOTTOM_PAD.holly },
+  "holly-right": { x: 0.91, bottomOffset: 76, size: 60, bottomPad: DEFAULT_BOTTOM_PAD.holly },
+};
+
+const PORTRAIT_DECOR_SLOTS: readonly { x: number; bottomOffset: number; scale: number }[] = [
+  { x: 0.09, bottomOffset: 54, scale: 0.84 }, // leftOuter
+  { x: 0.25, bottomOffset: 24, scale: 0.86 }, // leftInner
+  { x: 0.86, bottomOffset: 14, scale: 0.86 }, // rightInner
+  { x: 0.91, bottomOffset: 54, scale: 0.84 }, // rightOuter
+];
+
+// Flank the tree trunk so the centre base stays open and clear.
+const PORTRAIT_GIFT_X = [0.37, 0.61, 0.29, 0.71] as const;
+const PORTRAIT_GIFT_BOTTOM_OFFSET = 22;
+const PORTRAIT_GIFT_SIZE = 50;
 
 const TWINKLE_STARS = [
   { left: "9%", top: "14%", size: 2, delay: "0s", dur: "4.2s" },
@@ -689,38 +730,30 @@ export function TreeScene({
         top: snapToPhysicalPixel(moonTop, dpr),
       };
     }
-    const hollyBottom = fitContainer ? 54 : compactBottomClearance ? 56 : 86;
-    const points: Record<string, [number, number, number]> = {
-      mailbox: [0.11, 14, 62],
-      "fence-left": [0.24, -10, 58],
-      lantern: [0.8, 22, 60],
-      "fence-right": [0.86, -10, 58],
-      cat: [0.64, 24, 64],
-      "holly-left": [0.08, hollyBottom, 64],
-      "holly-right": [0.92, hollyBottom - 2, 64],
-    };
+    const hollyBottom = fitContainer ? 54 : compactBottomClearance ? 52 : PORTRAIT_PROP_LAYOUT["holly-left"]!.bottomOffset;
     if (prop.id === "cardinal") {
-      const [fenceX, fenceBottomOffset, fenceBaseSize] = points["fence-right"]!;
-      const fenceSize = snapToPhysicalPixel(fenceBaseSize * unit, dpr);
-      const fenceLeft = fenceX * w - fenceSize / 2;
-      const fenceTop = ground + fenceBottomOffset * unit - fenceSize;
+      const fence = PORTRAIT_PROP_LAYOUT["fence-right"]!;
+      const fenceSize = snapToPhysicalPixel(fence.size * unit, dpr);
+      const fenceLeft = fence.x * w - fenceSize / 2;
+      const fenceTop = ground + fence.bottomOffset * unit - fenceSize * (1 - fence.bottomPad);
       const cardinalSize = snapToPhysicalPixel(fenceSize * (24 / 68), dpr);
       return {
         ...base,
         width: cardinalSize,
         left: snapToPhysicalPixel(fenceLeft + fenceSize * 0.78 - cardinalSize / 2, dpr),
-        top: snapToPhysicalPixel(fenceTop + fenceSize * 0.2 - cardinalSize, dpr),
+        top: snapToPhysicalPixel(fenceTop + fenceSize * 0.16 - cardinalSize * (1 - 0.025), dpr),
       };
     }
-    const point = points[prop.id];
-    if (!point) return base;
-    const [x, bottomOffset, size] = point;
-    const pxSize = snapToPhysicalPixel(size * unit, dpr);
+    const spec = PORTRAIT_PROP_LAYOUT[prop.id];
+    if (!spec) return base;
+    const bottomOffset = prop.id === "holly-left" || prop.id === "holly-right" ? hollyBottom : spec.bottomOffset;
+    const bottomPad = prop.id === "cat" && catAwake ? DEFAULT_BOTTOM_PAD.catSitting : spec.bottomPad;
+    const pxSize = snapToPhysicalPixel(spec.size * unit, dpr);
     return {
       ...base,
       width: pxSize,
-      left: snapToPhysicalPixel(x * w - pxSize / 2, dpr),
-      top: snapToPhysicalPixel(ground + bottomOffset * unit - pxSize, dpr),
+      left: snapToPhysicalPixel(spec.x * w - pxSize / 2, dpr),
+      top: snapToPhysicalPixel(ground + bottomOffset * unit - pxSize * (1 - bottomPad), dpr),
     };
   }
   const worldStyle: CSSProperties = metrics
@@ -981,10 +1014,16 @@ export function TreeScene({
         const asset = id && sprite(id);
         if (!asset) return null;
         const [x, y] = layers.decor.anchors[slot];
-        const scale = metrics.portrait ? unit * 0.9 : metrics.scale * Math.min(1, 54 / asset.sceneSize);
+        const portraitSlot = PORTRAIT_DECOR_SLOTS[index]!;
+        const scale = metrics.portrait ? unit * portraitSlot.scale : metrics.scale * Math.min(1, 54 / asset.sceneSize);
         const style = metrics.portrait
-          ? anchored(asset, [0.09, 0.25, 0.75, 0.91][index]! * metrics.frameWidth,
-            ground + 56 * unit, scale, metrics.dpr)
+          ? anchored(
+              asset,
+              portraitSlot.x * metrics.frameWidth,
+              ground + portraitSlot.bottomOffset * unit,
+              scale,
+              metrics.dpr
+            )
           : anchored(asset, (x! + [-19, -10, 5, 19][index]!) * metrics.scale,
             y! * metrics.scale, scale, metrics.dpr);
         return <img key={slot} data-slot={slot} className="custom-decor" alt="" src={thumbnail(id)} style={style} />;
@@ -997,9 +1036,9 @@ export function TreeScene({
         if (prop.id === "cat") {
           if (look.pet === "none") return null;
           const petStyle = pet && metrics ? anchored(pet,
-            metrics.portrait ? metrics.frameWidth * 0.65 : (visibleGifts.length >= 3 ? 480 : layers.pets.bottomCenter[0]!) * metrics.scale,
-            metrics.portrait ? ground + 22 * unit : layers.pets.bottomCenter[1]! * metrics.scale,
-            metrics.portrait ? unit * 1.06 : metrics.scale, metrics.dpr) : {};
+            metrics.portrait ? metrics.frameWidth * PORTRAIT_PROP_LAYOUT.cat!.x : (visibleGifts.length >= 3 ? 480 : layers.pets.bottomCenter[0]!) * metrics.scale,
+            metrics.portrait ? ground + PORTRAIT_PROP_LAYOUT.cat!.bottomOffset * unit : layers.pets.bottomCenter[1]! * metrics.scale,
+            metrics.portrait ? unit * 1.02 : metrics.scale, metrics.dpr) : {};
           const catAssetId = catAwake ? "prop.catSitting" : "prop.catSleeping";
           const catAsset = findAsset(manifest, catAssetId);
           if (!catAsset) return null;
@@ -1109,7 +1148,7 @@ export function TreeScene({
           ? {
             width: Math.round(parcel.mobileSize * unit),
             left: Math.round(metrics.frameWidth * parcel.mobileX - (parcel.mobileSize * unit) / 2),
-            top: Math.round(ground + parcel.mobileYOffset * unit - parcel.mobileSize * unit),
+            top: Math.round(ground + parcel.mobileYOffset * unit - parcel.mobileSize * unit * (1 - parcel.bottomPad)),
             zIndex: parcel.depth,
           }
           : metrics
@@ -1145,9 +1184,9 @@ export function TreeScene({
           type="button"
           className="nook-scene-gift"
           style={isPortraitScene && metrics ? {
-            width: Math.round(56 * unit),
-            left: Math.round(metrics.frameWidth * [0.35, 0.56, 0.24, 0.73][index]! - 28 * unit),
-            top: Math.round(ground + 18 * unit - 56 * unit),
+            width: Math.round(PORTRAIT_GIFT_SIZE * unit),
+            left: Math.round(metrics.frameWidth * PORTRAIT_GIFT_X[index]! - (PORTRAIT_GIFT_SIZE * unit) / 2),
+            top: Math.round(ground + PORTRAIT_GIFT_BOTTOM_OFFSET * unit - PORTRAIT_GIFT_SIZE * unit * (1 - DEFAULT_BOTTOM_PAD.gift)),
           } : giftPositionStyle(index, metrics)}
           aria-label={`${item.name}, ${resolveArtLabel(asset.labelKey, messages)}${item.statusLabel ? `, ${item.statusLabel}` : ""}`}
           onClick={() => {

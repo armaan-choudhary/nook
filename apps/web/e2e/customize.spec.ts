@@ -18,7 +18,7 @@ test("live editor, capture and saved guest design", async ({ page }, info) => {
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width: width!, height: height! });
     await shot("before-" + width);
-    await click("Customize");
+    await click("Customise");
     for (const preset of presets) {
       await click(preset.name);
       await expect(scene.locator('img[src$="/' + preset.tree + '.png"]')).toBeVisible();
@@ -45,11 +45,11 @@ test("live editor, capture and saved guest design", async ({ page }, info) => {
     await expect(scene.getByLabel("Juniper")).toBeVisible();
     await click("Retry");
     await expect(editor).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Customize" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Customise" })).toBeFocused();
     await page.reload();
     await expect(scene.getByLabel("Juniper")).toBeVisible();
     await shot("saved-" + width);
-    await click("Customize");
+    await click("Customise");
     await click("Toggle tree lights");
     await expect(scene.locator('img[src*="/lights/"]')).toHaveCount(0);
     await click("Toggle tree lights");
@@ -60,16 +60,16 @@ test("live editor, capture and saved guest design", async ({ page }, info) => {
     await expect(scene.getByLabel("Juniper")).toBeVisible();
     await page.keyboard.press("Escape");
   }
-  await click("Customize");
+  await click("Customise");
   await click("Blue Hour");
   const guest = await page.context().newPage();
   await guest.goto("/visit#token=tok_tree_aarav");
   await expect(guest.locator('img[src$="/glacier-fir.png"]')).toBeVisible();
-  await expect(guest.getByRole("button", { name: "Customize" })).toHaveCount(0);
+  await expect(guest.getByRole("button", { name: "Customise" })).toHaveCount(0);
   await guest.close();
   await click("Cancel");
   await expect(scene.getByLabel("Juniper")).toBeVisible();
-  await click("Customize");
+  await click("Customise");
   for (const [category, group] of Object.entries({Tree:"trees",Topper:"toppers",Pet:"pets",Lights:"lights",Decor:"decor"})) {
     await selectTab(category);
     const choices = editor.locator(".custom-grid button:has(img)");
