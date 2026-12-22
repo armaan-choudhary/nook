@@ -138,6 +138,10 @@ export interface TreeSceneProps {
   highlightedOrnamentId?: string | null;
   emptyPrompt?: string | null;
   revealLabel?: string;
+  revealableWishCount?: number;
+  inviteCopied?: boolean;
+  inviteBusy?: boolean;
+  onCopyInviteLink?: () => void;
   onSelectOrnament: (id: string) => void;
   onSelectGift?: (id: string) => void;
   onOpenWishes?: () => void;
@@ -178,6 +182,22 @@ const TWINKLE_STARS = [
   { left: "73%", top: "8%", size: 2, delay: "-2.8s", dur: "6.4s" },
   { left: "81%", top: "17%", size: 2, delay: "-1.9s", dur: "3.7s" },
   { left: "89%", top: "13%", size: 3, delay: "-0.9s", dur: "5.7s" },
+] as const;
+
+const TREE_LIGHT_TWINKLES = [
+  { left: "48%", top: "22%", size: 3, delay: "0s", dur: "3.8s", color: "#fff4c6" },
+  { left: "41%", top: "33%", size: 3, delay: "-1.4s", dur: "4.7s", color: "#ffd578" },
+  { left: "57%", top: "31%", size: 2, delay: "-2.6s", dur: "5.2s", color: "#fff6dc" },
+  { left: "35%", top: "46%", size: 3, delay: "-0.8s", dur: "4.1s", color: "#ffc963" },
+  { left: "51%", top: "44%", size: 4, delay: "-3.1s", dur: "5.9s", color: "#fff2c2" },
+  { left: "63%", top: "49%", size: 3, delay: "-1.9s", dur: "3.5s", color: "#ffd98a" },
+  { left: "30%", top: "62%", size: 3, delay: "-2.2s", dur: "4.9s", color: "#fff5d2" },
+  { left: "44%", top: "60%", size: 2, delay: "-0.5s", dur: "6.3s", color: "#ffcb6b" },
+  { left: "58%", top: "63%", size: 3, delay: "-2.9s", dur: "4.4s", color: "#fff3c8" },
+  { left: "69%", top: "66%", size: 2, delay: "-1.2s", dur: "5.1s", color: "#ffd682" },
+  { left: "36%", top: "76%", size: 3, delay: "-3.5s", dur: "4.6s", color: "#fff6dc" },
+  { left: "53%", top: "77%", size: 3, delay: "-1.7s", dur: "3.9s", color: "#ffc75c" },
+  { left: "64%", top: "75%", size: 2, delay: "-0.3s", dur: "5.6s", color: "#ffe9a8" },
 ] as const;
 
 interface SceneMetrics {
@@ -438,6 +458,10 @@ export function TreeScene({
   highlightedOrnamentId,
   emptyPrompt,
   revealLabel,
+  revealableWishCount = 0,
+  inviteCopied = false,
+  inviteBusy = false,
+  onCopyInviteLink,
   onSelectOrnament,
   onSelectGift,
   onOpenWishes,
@@ -468,6 +492,40 @@ export function TreeScene({
       observer?.disconnect();
       window.removeEventListener("resize", update);
       window.visualViewport?.removeEventListener("resize", update);
+    };
+  }, [fitContainer]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || fitContainer) return;
+    const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const pointerQuery = window.matchMedia?.("(pointer: fine)");
+    if (motionQuery?.matches || !pointerQuery?.matches) return;
+
+    let rafId = 0;
+    let targetX = 0;
+    let targetY = 0;
+    const handleMove = (event: PointerEvent) => {
+      if (motionQuery?.matches) return;
+      targetX = ((event.clientX / Math.max(1, window.innerWidth)) - 0.5) * 2;
+      targetY = ((event.clientY / Math.max(1, window.innerHeight)) - 0.5) * 2;
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        stage.style.setProperty("--px", targetX.toFixed(3));
+        stage.style.setProperty("--py", targetY.toFixed(3));
+      });
+    };
+    const handleLeave = () => {
+      stage.style.setProperty("--px", "0");
+      stage.style.setProperty("--py", "0");
+    };
+    window.addEventListener("pointermove", handleMove, { passive: true });
+    document.addEventListener("pointerleave", handleLeave);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("pointermove", handleMove);
+      document.removeEventListener("pointerleave", handleLeave);
     };
   }, [fitContainer]);
 
@@ -736,6 +794,26 @@ export function TreeScene({
         ) : null}
 
         {lit && !legacy && <img className="nook-scene-tree-img" src={thumbnail(palette)} alt="" />}
+        {lit && isActive && (
+          <span className="nook-tree-twinkles" aria-hidden="true">
+            {TREE_LIGHT_TWINKLES.map((light, idx) => (
+              <span
+                key={idx}
+                className="nook-tree-twinkle"
+                style={{
+                  left: light.left,
+                  top: light.top,
+                  width: `${light.size}px`,
+                  height: `${light.size}px`,
+                  background: light.color,
+                  boxShadow: `0 0 ${light.size * 2}px ${light.color}`,
+                  animationDelay: light.delay,
+                  animationDuration: light.dur,
+                }}
+              />
+            ))}
+          </span>
+        )}
         {topper && look.topper !== "none" ? (
           <button
             type="button"
@@ -763,6 +841,7 @@ export function TreeScene({
           >
             {customTopper ? <img src={thumbnail(look.topper)} alt="" /> : propImage({ id: "topper", assetId: "topper.star", x: 0, y: 0, size: 0, mobileX: 0, mobileY: 0, mobileSize: 0, depth: 0 })}
             <span className="nook-topper-halo" aria-hidden="true" />
+            <span className="nook-topper-glint" aria-hidden="true" />
             {topperSpark > 0 && <span key={topperSpark} className="nook-topper-pixel-spark" aria-hidden="true" />}
           </button>
         ) : null}
@@ -948,7 +1027,14 @@ export function TreeScene({
                   <span className="nook-cat-z nook-cat-z--2">z</span>
                 </span>
               )}
-              {named && look.petName && <span className="pet-name">{look.petName}</span>}
+              {named && look.petName ? (
+                <span className="pet-name">{look.petName}</span>
+              ) : (
+                <span className="nook-scene-hint" aria-hidden="true">
+                  <span>{catAwake ? "Awake" : "Sleeping"}</span>
+                  <span className="nook-scene-hint__sub">Tap to {catAwake ? "let sleep" : "pet"}</span>
+                </span>
+              )}
             </button>
           );
         }
@@ -958,13 +1044,18 @@ export function TreeScene({
         const content = propImage(prop);
         const propStyle = position(prop);
         if (prop.action === "wishes" && !isGuestView && onOpenWishes) {
+          const hasReadyWish = revealableWishCount > 0;
+          const readyLabel =
+            revealableWishCount === 1
+              ? "1 wish ready to open"
+              : `${revealableWishCount} wishes ready to open`;
           return (
             <button
               key={prop.id}
               type="button"
-              className="nook-world-prop nook-world-prop--mailbox"
+              className={`nook-world-prop nook-world-prop--mailbox${hasReadyWish ? " has-new-wish" : ""}`}
               style={propStyle}
-              aria-label={messages.tree.listHeading}
+              aria-label={hasReadyWish ? `${messages.tree.listHeading} — ${readyLabel}` : messages.tree.listHeading}
               onClick={() => {
                 onPropInteract?.("mailbox");
                 onOpenWishes();
@@ -972,9 +1063,15 @@ export function TreeScene({
             >
               <span className="nook-world-prop__contact-shadow" aria-hidden="true" />
               {content}
+              {hasReadyWish && (
+                <span className="nook-mailbox-badge" aria-hidden="true">
+                  <PixelIcon name="sparkle" />
+                </span>
+              )}
               <span className="nook-scene-hint" aria-hidden="true">
                 <PixelIcon name="wish-sealed" />
                 <span>{messages.tree.listHeading}</span>
+                {hasReadyWish && <span className="nook-scene-hint__sub">{readyLabel}</span>}
               </span>
             </button>
           );
@@ -1137,7 +1234,26 @@ export function TreeScene({
           {clearingContents}
 
           {!editing && !drawerOpen && !isGuestView && placed.length === 0 && emptyPrompt && (
-            <p className="nook-scene-empty-prompt">{emptyPrompt}</p>
+            <div className="nook-scene-invite" role="region" aria-label="Invite friends">
+              <p className="nook-scene-invite__text">{emptyPrompt}</p>
+              {onCopyInviteLink && (
+                <button
+                  type="button"
+                  className="nook-scene-invite__btn"
+                  disabled={inviteBusy}
+                  onClick={onCopyInviteLink}
+                >
+                  <PixelIcon name={inviteCopied ? "check" : "copy"} />
+                  <span>
+                    {inviteBusy
+                      ? messages.app.loading
+                      : inviteCopied
+                        ? "Link copied!"
+                        : "Copy invite link"}
+                  </span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

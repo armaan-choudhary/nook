@@ -12,6 +12,8 @@ img[data-art-missing="true"] {
 }
 
 .nook-scene-stage {
+  --px: 0;
+  --py: 0;
   position: relative;
   width: 100%;
   height: 100svh;
@@ -37,12 +39,14 @@ img[data-art-missing="true"] {
   object-fit: fill;
   image-rendering: pixelated;
   pointer-events: none;
+  transform: translate3d(calc(var(--px) * -4px), calc(var(--py) * -2px), 0) scale(1.015);
+  transition: transform 280ms ease-out;
 }
 
 .nook-snowfall {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 18;
+  z-index: 5;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -110,19 +114,71 @@ img[data-art-missing="true"] {
   z-index: 35;
 }
 
+.nook-world-prop--mailbox:active {
+  transform: translateY(-1px) scale(0.97);
+}
+
 .nook-world-prop--cat:hover {
   transform: scale(1.045);
   filter: drop-shadow(0 0 10px rgba(255, 198, 120, 0.45));
 }
 
+.nook-world-prop--cat:active {
+  transform: scale(0.97);
+}
+
 .nook-world-prop--mailbox:focus-visible,
 .nook-world-prop--cat:focus-visible {
-  outline: 2px solid rgba(255, 230, 154, 0.85);
+  outline: 2px solid rgba(255, 230, 154, 0.9);
   outline-offset: 3px;
 }
 
-.nook-world-prop--mailbox:is(:hover, :focus-visible) .nook-scene-hint {
+.nook-world-prop--mailbox:is(:hover, :focus-visible) .nook-scene-hint,
+.nook-world-prop--cat:is(:hover, :focus-visible) .nook-scene-hint {
   display: flex;
+}
+
+.nook-mailbox-badge {
+  position: absolute;
+  top: -4%;
+  right: 2%;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  background: url("/art/nook-ui/runtime/trims/badge-gold.png") center / 20px 20px no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 3;
+  animation: nook-flag-bob 3.6s ease-in-out infinite;
+}
+
+.nook-mailbox-badge .pixel-icon {
+  width: 12px;
+  height: 12px;
+}
+
+@keyframes nook-flag-bob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.nook-world-prop--cat .nook-world-prop__image {
+  animation: nook-cat-breathe 5.4s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+@keyframes nook-cat-breathe {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.022);
+  }
 }
 
 .nook-shooting-star {
@@ -413,8 +469,13 @@ img[data-art-missing="true"] {
   z-index: 6;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 84% 78% at 50% 48%, rgba(255, 224, 170, 0.04) 0%, rgba(16, 12, 40, 0) 58%, rgba(12, 10, 34, 0.34) 100%),
-    linear-gradient(180deg, rgba(16, 12, 40, 0.16) 0%, transparent 18%, transparent 86%, rgba(18, 13, 44, 0.28) 100%);
+    radial-gradient(ellipse 84% 78% at 50% 48%, rgba(255, 224, 170, 0.03) 0%, rgba(16, 12, 40, 0) 56%, rgba(12, 10, 34, 0.38) 100%),
+    linear-gradient(180deg, rgba(16, 12, 40, 0.22) 0%, transparent 20%, transparent 84%, rgba(18, 13, 44, 0.32) 100%);
+}
+
+.nook-world-prop--moon {
+  transform: translate3d(calc(var(--px) * -7px), calc(var(--py) * -4px), 0);
+  transition: transform 320ms ease-out;
 }
 
 .nook-snow-drifts {
@@ -711,6 +772,35 @@ img[data-art-missing="true"] {
   z-index: 1;
 }
 
+.nook-tree-twinkles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.nook-tree-twinkle {
+  position: absolute;
+  border-radius: 1px;
+  opacity: 0.28;
+  animation: nook-tree-light-twinkle ease-in-out infinite;
+}
+
+@keyframes nook-tree-light-twinkle {
+  0%, 100% {
+    opacity: 0.18;
+    transform: scale(0.85);
+  }
+  45% {
+    opacity: 0.92;
+    transform: scale(1.2);
+  }
+  70% {
+    opacity: 0.52;
+    transform: scale(1);
+  }
+}
+
 .nook-scene-topper {
   position: absolute;
   left: 50.5%;
@@ -723,6 +813,45 @@ img[data-art-missing="true"] {
   background: transparent;
   z-index: 4;
   pointer-events: auto;
+  overflow: visible;
+}
+
+.nook-scene-topper:active {
+  transform: scale(0.94);
+}
+
+.nook-scene-topper:focus-visible {
+  outline: 2px solid #ffe39a;
+  outline-offset: 4px;
+}
+
+.nook-topper-glint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24%;
+  height: 150%;
+  transform: translate(-50%, -50%) rotate(32deg) scaleY(0);
+  background: linear-gradient(180deg, rgba(255, 250, 224, 0) 0%, rgba(255, 246, 198, 0.92) 50%, rgba(255, 250, 224, 0) 100%);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  animation: nook-topper-glint 9.5s ease-in-out infinite;
+}
+
+@keyframes nook-topper-glint {
+  0%, 84%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(32deg) scaleY(0.1);
+  }
+  90% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) rotate(32deg) scaleY(1);
+  }
+  95% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(32deg) scaleY(0.2);
+  }
 }
 
 .nook-scene-topper::before {
@@ -923,6 +1052,10 @@ img[data-art-missing="true"] {
   animation: nook-gift-wiggle 480ms var(--ease-out);
 }
 
+.nook-scene-gift:active {
+  transform: scale(0.95);
+}
+
 @keyframes nook-gift-wiggle {
   0% {
     transform: translateY(0) rotate(0deg);
@@ -1024,31 +1157,78 @@ img[data-art-missing="true"] {
   border: 2px solid #fff0cf;
 }
 
-.nook-scene-empty-prompt {
+.nook-scene-invite {
   position: fixed;
   left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   z-index: 29;
-  width: max-content;
-  max-width: min(440px, calc(100vw - 32px));
-  margin: 0;
-  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: min(320px, calc(100vw - 28px));
+  padding: 9px 12px;
   transform: translateX(-50%);
   color: #fff4dc;
-  background: var(--surface-drawer);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 2px solid rgba(255, 224, 168, 0.35);
-  box-shadow: 3px 3px 0 rgba(17, 15, 42, 0.45);
-  font: 500 13px/1.5 var(--font-sans);
+  background: rgba(34, 21, 70, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 2px solid rgba(255, 214, 120, 0.56);
+  box-shadow: 0 0 0 2px rgba(20, 12, 46, 0.85), 4px 4px 0 rgba(12, 8, 30, 0.55);
   text-align: center;
+  pointer-events: auto;
+}
+
+.nook-scene-invite__text {
+  margin: 0;
+  font: 500 12.5px/1.38 var(--font-sans);
+  color: #f4ecff;
   text-wrap: balance;
-  pointer-events: none;
+}
+
+.nook-scene-invite__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 2px solid #ffe49c;
+  background: #b5213d;
+  color: #fff8e8;
+  box-shadow: 2px 2px 0 rgba(14, 9, 34, 0.72);
+  font: 600 12.5px/1 var(--font-body);
+  cursor: pointer;
+  transition: filter 120ms steps(2, end), transform 120ms steps(2, end), box-shadow 120ms steps(2, end);
+}
+
+.nook-scene-invite__btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.nook-scene-invite__btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 1px 1px 0 rgba(14, 9, 34, 0.72);
+}
+
+.nook-scene-invite__btn:focus-visible {
+  outline: 3px solid #ffe39a;
+  outline-offset: 2px;
+}
+
+.nook-scene-invite__btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.nook-scene-invite__btn .pixel-icon {
+  width: 16px;
+  height: 16px;
 }
 
 @media (max-width: 1199px) {
-  .nook-scene-empty-prompt {
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  .nook-scene-invite {
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -1133,9 +1313,10 @@ img[data-art-missing="true"] {
     height: 14px;
   }
 
-  .nook-scene-empty-prompt {
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    max-width: calc(100vw - 32px);
+  .nook-scene-invite {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 24px);
+    padding: 9px 12px;
   }
 
   .nook-scene-overflow {
@@ -1150,12 +1331,16 @@ img[data-art-missing="true"] {
 
   .nook-topper-pixel-spark,
   .nook-topper-halo,
+  .nook-topper-glint,
+  .nook-tree-twinkle,
   .nook-lantern-snow-pool,
   .nook-lantern-pixel-glow,
   .nook-sky-twinkle,
   .nook-shooting-star,
   .nook-cocoa-puff,
   .nook-cat-z,
+  .nook-mailbox-badge,
+  .nook-world-prop--cat .nook-world-prop__image,
   .nook-ornament-ready-halo,
   .nook-ready-spark,
   .nook-empty-hook-dot,
@@ -1167,10 +1352,17 @@ img[data-art-missing="true"] {
     animation: none;
   }
 
+  .nook-scene-backdrop,
+  .nook-world-prop--moon {
+    transform: none;
+    transition: none;
+  }
+
   .nook-world-prop,
   .nook-scene-ornament,
   .nook-ornament-sprite,
-  .nook-scene-gift-img {
+  .nook-scene-gift-img,
+  .nook-scene-invite__btn {
     transition: none;
   }
 }

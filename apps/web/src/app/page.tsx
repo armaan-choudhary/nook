@@ -102,6 +102,8 @@ function HomeScene() {
   const [shareOpen, setShareOpen] = useState(false);
   const [latestShareUrl, setLatestShareUrl] = useState<string | null>(null);
   const [shareJustCopied, setShareJustCopied] = useState(false);
+  const [inviteCopying, setInviteCopying] = useState(false);
+  const shareCopyTimerRef = useRef<number | null>(null);
 
   const [wishesDrawerOpen, setWishesDrawerOpen] = useState(false);
   const [secretSantaDrawerOpen, setSecretSantaDrawerOpen] = useState(false);
@@ -302,11 +304,67 @@ function HomeScene() {
     setShareOpen(true);
   };
 
+  useEffect(() => {
+    return () => {
+      if (shareCopyTimerRef.current !== null) {
+        window.clearTimeout(shareCopyTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleShareCopied = () => {
     setShareJustCopied(true);
-    window.setTimeout(() => setShareJustCopied(false), 2600);
+    if (shareCopyTimerRef.current !== null) {
+      window.clearTimeout(shareCopyTimerRef.current);
+    }
+    shareCopyTimerRef.current = window.setTimeout(() => {
+      setShareJustCopied(false);
+      shareCopyTimerRef.current = null;
+    }, 2600);
   };
 
+  const handleQuickCopyInviteLink = useCallback(async () => {
+    if (!tree || inviteCopying) return;
+    setInviteCopying(true);
+    try {
+      let url = latestShareUrl;
+      if (!url) {
+        const res = await client.issueTreeLink(tree.id, {
+          expectedVersion: tree.version,
+          idempotencyKey: createIdempotencyKey(),
+        });
+        url = res.shareUrl;
+        setLatestShareUrl(res.shareUrl);
+        setTree((prev) =>
+          prev
+            ? {
+                ...prev,
+                shareActive: true,
+                shareExpiresAt: res.expiresAt,
+                version: res.version,
+              }
+            : prev
+        );
+      }
+      const absoluteUrl =
+        url.startsWith("/") && typeof window !== "undefined"
+          ? `${window.location.origin}${url}`
+          : url;
+      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+        setShareOpen(true);
+        return;
+      }
+      await navigator.clipboard.writeText(absoluteUrl);
+      handleShareCopied();
+    } catch {
+      // Fall back to ShareTreeModal so the user can manually select/copy or retry.
+      setShareOpen(true);
+    } finally {
+      setInviteCopying(false);
+    }
+  }, [client, inviteCopying, latestShareUrl, tree]);
+
+  const revealableWishCount = ornaments.filter((o) => o.state === "revealable").length;
   const readyOrnament = ornaments.find((o) => o.state === "revealable") ?? null;
   const anyWishRevealable = Boolean(readyOrnament);
   const anyExchangeNeedsReview = exchanges.some(
@@ -352,6 +410,8 @@ function HomeScene() {
         id="customize-tree"
         className="nook-hud-pill"
         aria-label="Customize"
+        title="Customize tree"
+        data-short-label="Edit"
         onClick={() => {
           setWishesDrawerOpen(false);
           setSecretSantaDrawerOpen(false);
@@ -366,6 +426,8 @@ function HomeScene() {
         type="button"
         className={`nook-hud-pill ${wishesDrawerOpen ? "nook-hud-pill--active" : ""}`}
         aria-label={`Wishes (${ornaments.length})`}
+        title={`Wishes (${ornaments.length})`}
+        data-short-label="Wishes"
         onClick={() => {
           setSecretSantaDrawerOpen(false);
           setWishesDrawerOpen((prev) => !prev);
@@ -387,6 +449,8 @@ function HomeScene() {
         className={`nook-hud-pill ${secretSantaDrawerOpen ? "nook-hud-pill--active" : ""
           }`}
         aria-label={`${messages.tree.giftsHeading} (${exchanges.length})`}
+        title={`${messages.tree.giftsHeading} (${exchanges.length})`}
+        data-short-label="Gifts"
         onClick={() => {
           setWishesDrawerOpen(false);
           setSelectedExchangeId(null);
@@ -410,6 +474,8 @@ function HomeScene() {
         type="button"
         className="nook-hud-cta"
         aria-label={messages.tree.shareTreeAction}
+        title={shareJustCopied ? messages.share.copied : messages.tree.shareTreeAction}
+        data-short-label={shareJustCopied ? "Copied" : "Share"}
         onClick={handleShareClick}
       >
         {shareJustCopied ? <PixelIcon name="check" /> : <PixelIcon name="share" />}
@@ -674,6 +740,10 @@ function HomeScene() {
                   highlightedOrnamentId={hoveredOrnamentId}
                   emptyPrompt={messages.tree.emptyOwnerHint}
                   revealLabel={seasonRevealDate}
+                  revealableWishCount={revealableWishCount}
+                  inviteCopied={shareJustCopied}
+                  inviteBusy={inviteCopying}
+                  onCopyInviteLink={() => void handleQuickCopyInviteLink()}
                   onSelectOrnament={handleSelectOrnamentById}
                   onSelectGift={handleSelectGiftById}
                   onOpenWishes={() => {

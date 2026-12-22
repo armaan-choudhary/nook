@@ -10,10 +10,10 @@ interface SnowfallProps {
 // Draw each depth in one colour to avoid parsing a new CSS colour per flake.
 // Larger integer-sized square and pixel-cross flakes match the pixel-art scene.
 const layers = [
-  { count: 14, size: 4, alpha: 0.34, speed: 14, spread: 10, drift: 4, sway: 6, frequency: 0.4, cross: false },
-  { count: 18, size: 5, alpha: 0.62, speed: 24, spread: 14, drift: 6, sway: 11, frequency: 0.55, cross: false },
-  { count: 7, size: 7, alpha: 0.74, speed: 34, spread: 18, drift: 8, sway: 15, frequency: 0.48, cross: false },
-  { count: 4, size: 10, alpha: 0.42, speed: 28, spread: 14, drift: 6, sway: 13, frequency: 0.35, cross: true },
+  { count: 10, size: 3, alpha: 0.24, speed: 12, spread: 8, drift: 3, sway: 5, frequency: 0.36, cross: false },
+  { count: 12, size: 4, alpha: 0.44, speed: 20, spread: 12, drift: 5, sway: 9, frequency: 0.48, cross: false },
+  { count: 5, size: 6, alpha: 0.56, speed: 30, spread: 15, drift: 7, sway: 12, frequency: 0.44, cross: false },
+  { count: 3, size: 9, alpha: 0.3, speed: 24, spread: 12, drift: 5, sway: 11, frequency: 0.32, cross: true },
 ];
 
 function createLayers(width: number, height: number, flurry: boolean) {

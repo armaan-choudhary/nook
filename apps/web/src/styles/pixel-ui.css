@@ -660,21 +660,22 @@ header.nook-hud .nook-hud__tree-meta {
   text-shadow: 0 1px 4px rgba(16, 10, 40, 0.9), 1px 1px 0 rgba(22, 14, 50, 0.85);
 }
 header.nook-hud .nook-hud__countdown-badge {
-  min-height: 32px;
-  padding: 3px 9px 3px 5px;
+  min-height: 26px;
+  padding: 2px 8px 2px 5px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  border: 10px solid transparent;
-  border-image: url("/art/nook-ui/double/surfaces/honey.png") 10 fill / 10px / 0 stretch;
-  background-color: #fcad1a;
-  background-clip: padding-box;
-  color: #342244;
-  box-shadow: 2px 2px 0 rgba(13, 9, 34, 0.5);
-  font: 700 11px/1.2 var(--font-body);
-  text-shadow: none;
+  gap: 5px;
+  border: 2px solid #ffc95c;
+  border-image: none;
+  border-radius: 0;
+  background-color: rgba(34, 21, 70, 0.88);
+  color: #ffe9aa;
+  box-shadow: 2px 2px 0 rgba(13, 9, 34, 0.65);
+  font: 600 11.5px/1.2 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(12, 8, 30, 0.8);
 }
-header.nook-hud .nook-hud__countdown-badge .pixel-icon { width: 20px; height: 20px; }
+header.nook-hud .nook-hud__countdown-badge .pixel-icon { width: 16px; height: 16px; }
 header.nook-hud .nook-hud__actions { align-items: center; gap: 8px; }
 header.nook-hud .nook-hud-pill,
 header.nook-hud .nook-hud-cta {
