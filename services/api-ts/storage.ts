@@ -218,13 +218,29 @@ export class PostgresStore implements Store {
       const isLocal =
         options.connectionString.includes("127.0.0.1") ||
         options.connectionString.includes("localhost");
+      const isSupabasePooler =
+        options.connectionString.includes(".pooler.supabase.com") ||
+        options.connectionString.includes(".supabase.co");
+      // Strip sslmode from the URL when we supply an explicit ssl config so pg doesn't override it.
+      let connectionString = options.connectionString;
+      if (!isLocal && isSupabasePooler && options.ssl === undefined) {
+        try {
+          const parsed = new URL(connectionString);
+          parsed.searchParams.delete("sslmode");
+          connectionString = parsed.toString();
+        } catch {
+          // Leave connectionString as-is if URL parsing fails.
+        }
+      }
       this.pool = new pg.Pool({
-        connectionString: options.connectionString,
+        connectionString,
         max: options.maxPoolSize ?? 5,
         idleTimeoutMillis: 10_000,
         connectionTimeoutMillis: 5_000,
         statement_timeout: 10_000,
-        ssl: options.ssl ?? (isLocal ? false : { rejectUnauthorized: true }),
+        ssl:
+          options.ssl ??
+          (isLocal ? false : isSupabasePooler ? { rejectUnauthorized: false } : { rejectUnauthorized: true }),
       });
     }
   }
