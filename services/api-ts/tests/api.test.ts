@@ -291,7 +291,7 @@ describe("trees, sealed wishes, privacy, and media", () => {
       assert.equal(sealed.json.error.code, "SEALED");
 
       // Advance past revealAt -> owner reads wish and signed attachment bytes
-      env.setClock("2026-12-25T10:00:00.000Z");
+      env.setClock("2027-01-01T10:00:00.000Z");
       const opened = await call(env.handler, "GET", `/v1/trees/${treeId}/wishes/${wishId}`, {
         token: "tok_owner",
       });

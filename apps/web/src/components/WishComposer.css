@@ -83,7 +83,7 @@
 }
 .wish-modal h2, .wish-success h2 {
   color: var(--ink);
-  font: 400 20px/1.55 var(--font-display);
+  font: 400 20px/1.6 var(--font-display);
   margin: 6px 0;
   outline: none;
   text-wrap: balance;

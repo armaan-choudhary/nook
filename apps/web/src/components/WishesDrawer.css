@@ -8,7 +8,7 @@
 .nook-wish-eyebrow {
   margin: 0;
   color: var(--text-secondary);
-  font: 400 13px/1.35 var(--font-display);
+  font: 400 13px/1.5 var(--font-display);
   letter-spacing: 0;
 }
 .nook-wish-eyebrow--gold { color: var(--accent-gold); }
@@ -71,21 +71,21 @@
 .nook-wish-row__sender {
   min-width: 0;
   color: var(--text-primary);
-  font: 600 14px/1.3 var(--font-body);
+  font: 600 14px/1.4 var(--font-body);
   overflow-wrap: anywhere;
 }
-.nook-wish-row__date { color: var(--text-secondary); font: 400 12px/1.35 var(--font-body); }
+.nook-wish-row__date { color: var(--text-secondary); font: 400 12px/1.4 var(--font-body); }
 .nook-wish-row__status { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px; color: var(--text-secondary); }
 .nook-wish-row__status .pixel-icon { width: 24px; height: 24px; }
 .nook-wish-row--ready .pixel-badge { flex: 0 0 auto; }
 
 .pixel-panel.nook-wishes-empty {
   min-height: 0;
-  padding: 18px;
+  padding: 22px 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   text-align: center;
 }
-.nook-wishes-empty__text { max-width: 30ch; margin: 0; color: var(--text-secondary); font: 400 14px/1.55 var(--font-body); }
+.nook-wishes-empty__text { max-width: 30ch; margin: 0; color: var(--text-secondary); font: 400 14px/1.6 var(--font-body); text-wrap: balance; }

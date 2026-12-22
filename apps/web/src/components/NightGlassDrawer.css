@@ -4,6 +4,8 @@
   inset: 0;
   z-index: var(--z-scrim);
   background: var(--surface-scrim);
+  overscroll-behavior: none;
+  touch-action: none;
   animation: pixel-fade-in 180ms ease-out both;
 }
 
@@ -63,13 +65,13 @@
 .nook-drawer__header {
   position: relative;
   z-index: 1;
-  min-height: 82px;
+  min-height: 76px;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 24px 24px 12px;
+  padding: 22px 24px 12px;
 }
 
 .nook-drawer__title-group {
@@ -95,9 +97,10 @@
   min-width: 0;
   margin: 0;
   color: var(--text-primary);
-  font: 400 17px/1.25 var(--font-display);
+  font: 400 17px/1.5 var(--font-display);
   letter-spacing: 0;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .nook-drawer__header-right {
@@ -114,7 +117,8 @@
   flex: 1 1 auto;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 8px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 24px calc(24px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -154,6 +158,10 @@
   width: min(420px, 100%);
   max-height: min(88dvh, 760px);
   overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   padding: 30px;
   border: 26px solid transparent;
   border-image: url("/art/nook-ui/double/panels/starlight-frame.png") 26 fill / 26px / 0 stretch;
@@ -222,23 +230,24 @@
   }
 }
 
-@media (min-width: 768px) and (max-width: 900px) {
-  .nook-drawer:not(.is-customize) {
-    width: min(370px, 48vw);
+@media (min-width: 768px) and (max-width: 1024px) and (min-aspect-ratio: 4 / 5) {
+  .nook-drawer {
+    width: min(392px, 41vw);
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 900px) and (max-aspect-ratio: 4 / 5) {
   .nook-drawer {
     top: auto;
     right: 0;
     bottom: 0;
     left: 0;
-    width: min(100%, 540px);
-    height: min(58dvh, 620px);
-    min-height: min(360px, 44dvh);
+    margin-inline: auto;
+    width: min(100%, 640px);
+    height: auto;
+    min-height: 0;
     max-width: none;
-    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px);
+    max-height: min(64dvh, 600px, calc(100dvh - env(safe-area-inset-top, 0px) - 8px));
     border-radius: 0;
     animation-name: pixel-sheet-in;
   }
@@ -272,16 +281,17 @@
   }
 
   .nook-drawer__header {
-    min-height: 76px;
-    padding: 22px 24px 10px;
+    min-height: 70px;
+    padding: 20px 24px 10px;
   }
 
   .nook-drawer__title {
     font-size: 15px;
+    line-height: 1.5;
   }
 
   .nook-drawer__body {
-    padding: 8px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 24px calc(22px + env(safe-area-inset-bottom, 0px));
   }
 
   .nook-drawer__body::before {
@@ -290,7 +300,14 @@
   }
 
   .pixel-modal {
-    padding: 26px 22px;
+    padding: 26px 24px;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 767px) {
+  .nook-drawer {
+    width: min(100%, 540px);
   }
 }
 

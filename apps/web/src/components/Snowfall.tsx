@@ -8,36 +8,21 @@ interface SnowfallProps {
 }
 
 // Draw each depth in one colour to avoid parsing a new CSS colour per flake.
+// Larger integer-sized square and pixel-cross flakes match the pixel-art scene.
 const layers = [
-  { count: 35, size: 2, alpha: 0.37, speed: 14, spread: 12, drift: 4, sway: 6, frequency: 0.4, bokeh: false },
-  { count: 45, size: 2, alpha: 0.68, speed: 26, spread: 18, drift: 6, sway: 12, frequency: 0.6, bokeh: false },
-  { count: 14, size: 3, alpha: 0.46, speed: 40, spread: 20, drift: 8, sway: 18, frequency: 0.5, bokeh: false },
-  { count: 7, size: 10, alpha: 0.2, speed: 32, spread: 16, drift: 6, sway: 14, frequency: 0.35, bokeh: true },
+  { count: 14, size: 4, alpha: 0.34, speed: 14, spread: 10, drift: 4, sway: 6, frequency: 0.4, cross: false },
+  { count: 18, size: 5, alpha: 0.62, speed: 24, spread: 14, drift: 6, sway: 11, frequency: 0.55, cross: false },
+  { count: 7, size: 7, alpha: 0.74, speed: 34, spread: 18, drift: 8, sway: 15, frequency: 0.48, cross: false },
+  { count: 4, size: 10, alpha: 0.42, speed: 28, spread: 14, drift: 6, sway: 13, frequency: 0.35, cross: true },
 ];
-
-function createBokehSprite(): HTMLCanvasElement {
-  const sprite = document.createElement("canvas");
-  sprite.width = 16;
-  sprite.height = 16;
-  const g = sprite.getContext("2d");
-  if (g) {
-    const grad = g.createRadialGradient(8, 8, 1, 8, 8, 8);
-    grad.addColorStop(0, "rgba(255, 240, 207, 1)");
-    grad.addColorStop(0.5, "rgba(255, 232, 186, 0.45)");
-    grad.addColorStop(1, "rgba(255, 232, 186, 0)");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 16, 16);
-  }
-  return sprite;
-}
 
 function createLayers(width: number, height: number, flurry: boolean) {
   // Keep small screens snowy and bound the cost on ultrawide monitors.
-  const density = Math.min(5, Math.max(1.5, width * height / 450_000)) * (flurry ? 2 : 1);
+  const density = Math.min(4.2, Math.max(1.25, width * height / 480_000)) * (flurry ? 1.8 : 1);
   return layers.map(layer => ({
     size: layer.size,
     alpha: layer.alpha,
-    bokeh: layer.bokeh,
+    cross: layer.cross,
     particles: Array.from({ length: Math.round(layer.count * density) }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
@@ -64,13 +49,14 @@ export function Snowfall({ enabled = true, flurry = false }: SnowfallProps) {
     let width = canvas.width = window.innerWidth;
     let height = canvas.height = window.innerHeight;
     let planes = createLayers(width, height, flurry);
-    const bokehSprite = createBokehSprite();
+    ctx.imageSmoothingEnabled = false;
 
     const resize = () => {
       if (width === window.innerWidth && height === window.innerHeight) return;
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
       planes = createLayers(width, height, flurry);
+      ctx.imageSmoothingEnabled = false;
     };
 
     let rafId = 0;
@@ -88,8 +74,10 @@ export function Snowfall({ enabled = true, flurry = false }: SnowfallProps) {
 
       const wind = Math.sin(elapsed * 0.45) * (flurry ? 22 : 6);
       ctx.fillStyle = "#fff0cf";
-      for (const { particles, size, alpha, bokeh } of planes) {
+      for (const { particles, size, alpha, cross } of planes) {
         ctx.globalAlpha = alpha;
+        const arm = cross ? Math.max(2, Math.round(size / 3)) : 0;
+        const offset = cross ? Math.round((size - arm) / 2) : 0;
         for (const p of particles) {
           p.y += p.vy * dt;
           const sway = Math.sin(elapsed * p.frequency + p.phase) * p.sway;
@@ -100,10 +88,13 @@ export function Snowfall({ enabled = true, flurry = false }: SnowfallProps) {
           }
           if (p.x < -size) p.x = width;
           if (p.x > width + size) p.x = -size;
-          if (bokeh) {
-            ctx.drawImage(bokehSprite, Math.round(p.x - size / 2), Math.round(p.y - size / 2), size, size);
+          const rx = Math.round(p.x);
+          const ry = Math.round(p.y);
+          if (cross) {
+            ctx.fillRect(rx + offset, ry, arm, size);
+            ctx.fillRect(rx, ry + offset, size, arm);
           } else {
-            ctx.fillRect(Math.round(p.x), Math.round(p.y), size, size);
+            ctx.fillRect(rx, ry, size, size);
           }
         }
       }

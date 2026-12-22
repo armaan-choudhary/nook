@@ -103,6 +103,12 @@
   --z-letter: 60;
 }
 
+@media (max-width: 1024px) {
+  :root {
+    --glass-blur: blur(10px) saturate(1.2);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
   --ink-on-night: #fff4d8;

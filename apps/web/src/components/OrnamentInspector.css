@@ -396,8 +396,9 @@
 .pixel-modal.nook-letter-shell .nook-envelope-card__from {
   max-width: 100%;
   color: var(--text-primary);
-  font: 400 18px/1.4 var(--font-display);
+  font: 400 18px/1.55 var(--font-display);
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .pixel-modal.nook-letter-shell .nook-envelope-card__meta,
 .pixel-modal.nook-letter-shell .nook-stationery-card__date {

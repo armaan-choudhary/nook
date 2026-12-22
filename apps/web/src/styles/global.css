@@ -12,7 +12,7 @@ body {
   background: var(--color-sky-deep);
   color: var(--text-primary);
   font-family: var(--font-body);
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: auto;
 }
 
@@ -359,6 +359,8 @@ body:has(.nook-page-shell) {
 .nook-page-shell h3 {
   font-family: var(--font-display);
   letter-spacing: 0;
+  line-height: 1.5;
+  text-wrap: balance;
 }
 
 @media (max-width: 767px) {

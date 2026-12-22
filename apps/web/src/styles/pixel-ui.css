@@ -407,64 +407,12 @@ header.nook-hud .nook-hud-cta--crimson {
 }
 
 @media (max-width: 767px) {
-  header.nook-hud {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-  }
-  header.nook-hud .nook-hud__left {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-  }
-  header.nook-hud .nook-hud__identity {
-    grid-column: 2;
-    min-width: 0;
-    gap: 2px;
-  }
-  header.nook-hud .nook-hud__tree-title {
-    max-width: 100%;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-    white-space: normal;
-    font-size: 19px;
-    letter-spacing: 0;
-  }
-  header.nook-hud .nook-hud__tree-meta { font-size: 11px; gap: 4px; }
-  header.nook-hud .nook-hud__actions {
-    width: 100%;
-    justify-content: flex-end;
-    gap: 5px;
-  }
-  header.nook-hud .nook-hud-cta > span { display: none; }
   .nook-drawer {
     border-width: 0;
     max-height: none;
     padding-bottom: 0;
   }
 
-  header.nook-hud .nook-hud__wordmark { font-size: 27px; }
-  header.nook-hud .nook-hud__tree-title {
-    max-width: 100%;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
-    white-space: normal;
-    font-size: 19px;
-    letter-spacing: 0;
-  }
-  .nook-hud__countdown-badge .pixel-icon { width: 24px; height: 24px; }
-  .nook-hud .nook-hud__countdown-badge {
-    position: static;
-    max-width: 100%;
-    overflow: visible;
-    text-overflow: clip;
-    white-space: normal;
-    font-size: 10px;
-  }
   .nook-ambient-controls {
     left: max(12px, env(safe-area-inset-left, 0px));
     bottom: calc(72px + env(safe-area-inset-bottom, 0px));
@@ -593,7 +541,7 @@ header.nook-hud .nook-hud-cta--crimson {
   gap: 12px;
 }
 .pixel-section-header__title { min-width: 0; display: flex; align-items: center; gap: 8px; }
-.pixel-section-header h2 { margin: 0; color: var(--text-primary); font: 400 16px/1.3 var(--font-display); }
+.pixel-section-header h2 { margin: 0; color: var(--text-primary); font: 400 16px/1.55 var(--font-display); }
 .pixel-section-header__trailing { flex: 0 0 auto; }
 
 .pixel-card {
@@ -687,7 +635,7 @@ header.nook-hud .nook-hud-cta--crimson {
 .pixel-tooltip:hover::after, .pixel-tooltip:focus-within::after { opacity: 1; transform: translateX(-50%); }
 
 .pixel-modal__close { position: absolute; top: 12px; right: 12px; z-index: 5; }
-.pixel-modal__title { margin: 0; font: 400 18px/1.35 var(--font-display); color: var(--text-primary); }
+.pixel-modal__title { margin: 0; font: 400 18px/1.6 var(--font-display); color: var(--text-primary); text-wrap: balance; }
 
 html body .nook-drawer {
   border: 0;
@@ -700,9 +648,9 @@ html body .nook-drawer {
 html body .nook-drawer__title { font-family: var(--font-display); }
 html body .nook-drawer__body { color: var(--text-primary); }
 
-.nook-hud__identity { gap: 4px; }
-header.nook-hud .nook-hud__wordmark { font: 400 25px/1.05 var(--font-display); letter-spacing: 0; }
-header.nook-hud .nook-hud__tree-title { font: 400 21px/1.25 var(--font-display); letter-spacing: 0; }
+.nook-hud__identity { gap: 6px; }
+header.nook-hud .nook-hud__wordmark { font: 400 25px/1.2 var(--font-display); letter-spacing: 0; }
+header.nook-hud .nook-hud__tree-title { font: 400 21px/1.45 var(--font-display); letter-spacing: 0; }
 header.nook-hud .nook-hud__tree-meta {
   display: flex;
   align-items: center;
@@ -881,19 +829,14 @@ header.nook-hud .nook-hud-pill__dot--crimson { background: #dd3752; }
 .nook-pill--warning { border-image-source: url("/art/nook-ui/double/surfaces/honey.png"); background-color: #fcad1a; color: #342244; }
 .nook-pill--danger { border-image-source: url("/art/nook-ui/double/surfaces/cranberry.png"); background-color: #ab1433; color: #fff4d8; }
 
-.pixel-modal__header { margin: 0 0 6px; padding: 0; border: 0; }
-.pixel-modal__title { font: 400 18px/1.35 var(--font-display); letter-spacing: 0; }
-.nook-label { color: var(--text-secondary); font: 600 13px/1.4 var(--font-body); }
+.pixel-modal__header { margin: 0; padding: 0; border: 0; }
+.pixel-modal__title { font: 400 18px/1.6 var(--font-display); letter-spacing: 0; text-wrap: balance; }
+.nook-label { color: var(--text-secondary); font: 600 13px/1.45 var(--font-body); }
 .nook-input, .nook-textarea, .nook-select { color: var(--text-primary); font: 400 16px/1.45 var(--font-body); }
-.nook-page-shell h1, .nook-page-shell h2, .nook-page-shell h3 { font-family: var(--font-display) !important; letter-spacing: 0; }
-.nook-drawer h3, .nook-drawer h4 { font-family: var(--font-display); letter-spacing: 0; }
+.nook-page-shell h1, .nook-page-shell h2, .nook-page-shell h3 { font-family: var(--font-display) !important; letter-spacing: 0; line-height: 1.5; text-wrap: balance; }
+.nook-drawer h3, .nook-drawer h4 { font-family: var(--font-display); letter-spacing: 0; line-height: 1.5; }
 
 @media (max-width: 767px) {
-  header.nook-hud .nook-hud__wordmark { font-size: 24px; }
-  header.nook-hud .nook-hud__tree-title { font-size: 18px; }
-  header.nook-hud .nook-hud__actions { gap: 5px; }
-  header.nook-hud .nook-hud-pill,
-  header.nook-hud .nook-hud-cta { padding: 0 6px; }
   .nook-unwrap-toast {
     bottom: calc(64px + env(safe-area-inset-bottom, 0px));
     max-width: calc(100vw - 28px);

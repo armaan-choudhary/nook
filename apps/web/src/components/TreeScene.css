@@ -7,6 +7,10 @@ img[data-art-missing="true"] {
   width: 100%;
 }
 
+.nook-scene-wrapper--container {
+  height: 100%;
+}
+
 .nook-scene-stage {
   position: relative;
   width: 100%;
@@ -15,6 +19,11 @@ img[data-art-missing="true"] {
   overflow: hidden;
   background: #28265f;
   isolation: isolate;
+}
+
+.nook-scene-stage--container {
+  height: 100%;
+  min-height: 0;
 }
 
 .nook-scene-backdrop {
@@ -1031,8 +1040,9 @@ img[data-art-missing="true"] {
   -webkit-backdrop-filter: var(--glass-blur);
   border: 2px solid rgba(255, 224, 168, 0.35);
   box-shadow: 3px 3px 0 rgba(17, 15, 42, 0.45);
-  font: 500 13px/1.4 var(--font-sans);
+  font: 500 13px/1.5 var(--font-sans);
   text-align: center;
+  text-wrap: balance;
   pointer-events: none;
 }
 
@@ -1101,7 +1111,7 @@ img[data-art-missing="true"] {
 }
 
 @media (max-aspect-ratio: 4 / 5) {
-  .nook-scene-stage {
+  .nook-scene-stage:not(.nook-scene-stage--container) {
     min-height: 100svh;
     height: 100svh;
   }

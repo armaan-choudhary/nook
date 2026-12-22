@@ -69,28 +69,12 @@ export function LandingPage({
         </nav>
       </header>
 
-      <section className="nook-landing-hero" aria-labelledby="landing-hero-title">
-        <div className="nook-landing-hero__scene" aria-hidden="true" inert>
-          <TreeScene
-            manifest={manifest}
-            treeStyleId="spruce"
-            ornaments={[
-              { id: "preview-1", styleId: "penguin", placementKey: "slot_01", label: "Penguin", badge: "sealed" },
-              { id: "preview-2", styleId: "cocoa", placementKey: "slot_02", label: "Cocoa", badge: "sealed" },
-              { id: "preview-3", styleId: "heart", placementKey: "slot_03", label: "Heart", badge: "revealable" },
-            ]}
-            gifts={[]}
-            isGuestView={true}
-            snowEnabled={snowEnabled}
-            sky={sky}
-            flurry={flurry}
-            lightsEnabled={true}
-            emptyPrompt={null}
-            onSelectOrnament={() => {}}
-          />
-        </div>
-        <div className="nook-landing-hero__scrim" aria-hidden="true" />
-
+      <section
+        className="nook-landing-hero"
+        data-sky={sky}
+        aria-labelledby="landing-hero-title"
+      >
+        <div className="nook-landing-hero__sky-tint" aria-hidden="true" />
         <div className="nook-landing-hero__content">
           <span className="nook-landing-eyebrow">
             <PixelIcon name="star" />
@@ -122,10 +106,30 @@ export function LandingPage({
           </div>
         </div>
 
-        <a href="#how-it-works" className="nook-landing-scroll-hint">
-          <span>See how it works</span>
-          <span aria-hidden="true">↓</span>
-        </a>
+        <div className="nook-landing-hero__scene" aria-hidden="true" inert>
+          <TreeScene
+            fitContainer={true}
+            manifest={manifest}
+            treeStyleId="spruce"
+            ornaments={[
+              { id: "preview-1", styleId: "penguin", placementKey: "slot_01", label: "Penguin", badge: "sealed" },
+              { id: "preview-2", styleId: "cocoa", placementKey: "slot_02", label: "Cocoa", badge: "sealed" },
+              { id: "preview-3", styleId: "heart", placementKey: "slot_03", label: "Heart", badge: "revealable" },
+            ]}
+            gifts={[]}
+            isGuestView={true}
+            snowEnabled={snowEnabled}
+            sky={sky}
+            flurry={flurry}
+            lightsEnabled={true}
+            emptyPrompt={null}
+            onSelectOrnament={() => {}}
+          />
+          <a href="#how-it-works" className="nook-landing-scroll-hint">
+            <span>See how it works</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        </div>
       </section>
 
       <div className="nook-landing-body">
@@ -174,7 +178,7 @@ export function LandingPage({
               </div>
               <h3 className="nook-landing-card__title">Unwrap on reveal day</h3>
               <p className="nook-landing-card__body">
-                Every note stays sealed as a keepsake envelope until Dec 25, then opens on warm stationery with sparkles.
+                Every note stays sealed as a keepsake envelope until Jan 1, then opens on warm stationery with sparkles.
               </p>
             </article>
           </div>

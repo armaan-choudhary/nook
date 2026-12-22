@@ -1,18 +1,20 @@
 .share-tree-modal .pixel-modal__header {
   min-width: 0;
-  padding-right: 40px;
+  padding-right: 48px;
 }
 
 .share-tree-modal .pixel-modal__title {
   max-width: 100%;
+  font-size: clamp(14px, 3.8vw, 17px);
+  line-height: 1.65;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .share-tree-modal__link-group {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 12px;
 }
 
 .share-tree-modal__actions {
@@ -22,27 +24,27 @@
 }
 
 .share-tree-modal__expiry {
-  margin: 12px 0 0;
+  margin: 0;
   font-size: 12.5px;
+  line-height: 1.45;
   color: var(--text-muted);
 }
 
 .share-tree-modal__footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-  padding-top: 12px;
+  gap: 10px;
+  padding-top: 14px;
   border-top: 1px solid var(--border-subtle);
 }
 
 @media (max-width: 767px) {
   .share-tree-modal .pixel-modal__header {
-    padding-right: 44px;
+    padding-right: 48px;
   }
 
   .share-tree-modal .pixel-modal__title {
-    font-size: clamp(11px, 4vw, 16px);
-    line-height: 1.5;
+    font-size: clamp(13px, 4vw, 16px);
+    line-height: 1.65;
   }
 }

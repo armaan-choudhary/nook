@@ -122,6 +122,7 @@ export interface SceneGiftItem {
 export interface TreeSceneProps {
   appearance?: Appearance;
   editing?: boolean;
+  fitContainer?: boolean;
   manifest: SceneManifest;
   treeStyleId: string;
   ornaments: SceneOrnamentItem[];
@@ -211,12 +212,11 @@ function anchored(asset: Sprite, x: number, y: number, scale: number, dpr: numbe
   };
 }
 
-function measureScene(editing: boolean): SceneMetrics {
-  const sheet = editing && window.innerWidth <= 767;
-  const viewportWidth = window.innerWidth;
-  const viewportHeight = window.innerHeight * (sheet ? 0.5 : 1);
+function measureScene(fitContainer: boolean, container?: HTMLElement | null): SceneMetrics {
+  const viewportWidth = fitContainer && container ? Math.max(1, container.clientWidth) : window.innerWidth;
+  const viewportHeight = fitContainer && container ? Math.max(1, container.clientHeight) : window.innerHeight;
   const dpr = window.devicePixelRatio || 1;
-  const portrait = editing ? sheet && viewportWidth < viewportHeight * 1.4 : viewportWidth / viewportHeight <= 0.9;
+  const portrait = fitContainer ? viewportWidth / viewportHeight <= 1.25 : viewportWidth / viewportHeight <= 0.9;
 
   const frameWidth = snapToPhysicalPixel(
     portrait ? viewportWidth : Math.min(viewportWidth, viewportHeight * (16 / 9)),
@@ -229,27 +229,55 @@ function measureScene(editing: boolean): SceneMetrics {
   const frameLeft = snapToPhysicalPixel((viewportWidth - frameWidth) / 2, dpr);
   const frameTop = snapToPhysicalPixel((viewportHeight - frameHeight) / 2, dpr);
   const scale = frameWidth / 640;
-  const treeSize = snapToPhysicalPixel(
-    portrait
-      ? Math.min(
-        viewportWidth * (editing || viewportHeight < 680 ? 0.87 : 0.94),
-        viewportHeight * (editing ? 0.75 : viewportHeight < 680 ? 0.43 : 0.48)
-      )
-      : 256 * scale,
+
+  const backdropScale = Math.max(viewportWidth / 640, viewportHeight / 360);
+  const backdropWidth = snapToPhysicalPixel(640 * backdropScale, dpr);
+  const backdropHeight = snapToPhysicalPixel(360 * backdropScale, dpr);
+  const backdropLeft = snapToPhysicalPixel((viewportWidth - backdropWidth) / 2, dpr);
+  const backdropTop = snapToPhysicalPixel(
+    fitContainer && !portrait && backdropHeight > viewportHeight
+      ? (viewportHeight - backdropHeight) * 0.38
+      : (viewportHeight - backdropHeight) / 2,
     dpr
   );
+
+  let treeSize: number;
+  let treeTop: number;
+  if (portrait) {
+    if (fitContainer) {
+      const heroGround = backdropTop + backdropHeight * 0.77;
+      treeSize = snapToPhysicalPixel(
+        Math.min(viewportWidth * 0.86, viewportHeight * 0.78, Math.max(160, (heroGround - 12) / 0.97)),
+        dpr
+      );
+      treeTop = snapToPhysicalPixel(heroGround - treeSize * 0.97, dpr);
+    } else {
+      const isCompact = viewportHeight < 680;
+      const isTabletPortrait = viewportWidth >= 600;
+      const snowLine = backdropTop + backdropHeight * 0.72;
+      const maxSafeGround = viewportHeight - (viewportWidth <= 360 ? 132 : 128);
+      const groundFactor = isTabletPortrait ? 0.735 : viewportHeight >= 860 ? 0.735 : 0.755;
+      const groundY = Math.max(snowLine, Math.min(backdropTop + backdropHeight * groundFactor, maxSafeGround));
+      const safeHeaderTop = isTabletPortrait ? 132 : isCompact ? 148 : 210;
+      const maxByHeader = Math.max(180, (groundY - safeHeaderTop) / 0.97);
+      treeSize = snapToPhysicalPixel(
+        Math.min(
+          viewportWidth * (isCompact ? 0.9 : 0.98),
+          viewportHeight * (isCompact ? 0.48 : 0.56),
+          maxByHeader
+        ),
+        dpr
+      );
+      treeTop = snapToPhysicalPixel(groundY - treeSize * 0.97, dpr);
+    }
+  } else {
+    treeSize = snapToPhysicalPixel(256 * scale, dpr);
+    treeTop = snapToPhysicalPixel(61 * scale, dpr);
+  }
   const treeLeft = snapToPhysicalPixel(
     portrait ? (viewportWidth - treeSize) / 2 : 192 * scale,
     dpr
   );
-  const treeTop = snapToPhysicalPixel(
-    portrait ? (editing ? viewportHeight * 0.085 : Math.max(134, viewportHeight * 0.21)) : 61 * scale,
-    dpr
-  );
-
-  const backdropScale = Math.max(window.innerWidth / 640, window.innerHeight / 360);
-  const backdropWidth = snapToPhysicalPixel(640 * backdropScale, dpr);
-  const backdropHeight = snapToPhysicalPixel(360 * backdropScale, dpr);
 
   return {
     viewportWidth,
@@ -264,8 +292,8 @@ function measureScene(editing: boolean): SceneMetrics {
     treeLeft,
     treeTop,
     treeSize,
-    backdropLeft: snapToPhysicalPixel((window.innerWidth - backdropWidth) / 2, dpr),
-    backdropTop: snapToPhysicalPixel((window.innerHeight - backdropHeight) / 2, dpr),
+    backdropLeft,
+    backdropTop,
     backdropWidth,
     backdropHeight,
   };
@@ -394,6 +422,7 @@ function giftPositionStyle(index: number, metrics: SceneMetrics | null): CSSProp
 export function TreeScene({
   appearance,
   editing = false,
+  fitContainer = false,
   manifest,
   treeStyleId,
   ornaments,
@@ -424,17 +453,23 @@ export function TreeScene({
   const [catAwake, setCatAwake] = useState(false);
   const [topperSpark, setTopperSpark] = useState(0);
   const [metrics, setMetrics] = useState<SceneMetrics | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    const update = () => setMetrics(measureScene(editing));
+    const update = () => setMetrics(measureScene(fitContainer, stageRef.current));
     update();
     window.addEventListener("resize", update);
     window.visualViewport?.addEventListener("resize", update);
+    const observer = fitContainer && typeof ResizeObserver !== "undefined" && stageRef.current
+      ? new ResizeObserver(update)
+      : null;
+    if (observer && stageRef.current) observer.observe(stageRef.current);
     return () => {
+      observer?.disconnect();
       window.removeEventListener("resize", update);
       window.visualViewport?.removeEventListener("resize", update);
     };
-  }, [editing]);
+  }, [fitContainer]);
 
   const background = findAsset(manifest, "environment.winterDusk");
   const lit = lightsEnabled && look.lights !== "off";
@@ -565,14 +600,9 @@ export function TreeScene({
     );
   };
 
-  const snowLine = metrics ? metrics.backdropTop + metrics.backdropHeight * 0.725 : 0;
-  const maxSafeGround = metrics ? metrics.frameHeight - (metrics.frameWidth <= 360 ? 156 : 148) : 0;
-  const portraitGround = metrics && isPortraitScene && !editing
-    ? Math.max(snowLine, Math.min(metrics.backdropTop + metrics.backdropHeight * 0.765, maxSafeGround))
-    : 0;
   const ground = metrics
-    ? isPortraitScene && !editing
-      ? portraitGround
+    ? isPortraitScene
+      ? metrics.treeTop + metrics.treeSize * 0.97
       : metrics.treeTop + metrics.treeSize * 0.97
     : 0;
   const unit = metrics ? Math.min(metrics.frameWidth / 390, metrics.frameHeight / 400) : 1;
@@ -584,38 +614,34 @@ export function TreeScene({
     if (prop.id === "moon") {
       const moonSize = snapToPhysicalPixel(Math.min(54, Math.max(36, 44 * unit)), dpr);
       const treeTopY = ground - metrics.treeSize * 0.97;
-      const moonTop = editing
-        ? Math.max(10, treeTopY - moonSize * 0.15)
-        : Math.max(122, Math.min(treeTopY - moonSize * 0.35, Math.max(122, treeTopY - moonSize * 0.9)));
+      const safeMoonTop = fitContainer
+        ? 14
+        : w >= 600
+          ? 124
+          : metrics.frameHeight < 680
+            ? 146
+            : 204;
+      const moonTop = fitContainer
+        ? Math.max(safeMoonTop, treeTopY + moonSize * 0.1)
+        : Math.max(safeMoonTop, Math.min(treeTopY - moonSize * 0.2, treeTopY + moonSize * 0.15));
       return {
         ...base,
         width: moonSize,
-        left: snapToPhysicalPixel(w * 0.08, dpr),
+        left: snapToPhysicalPixel(w * 0.09, dpr),
         top: snapToPhysicalPixel(moonTop, dpr),
       };
     }
     const hollyBottom = compactBottomClearance ? 20 : 32;
-    const points: Record<string, [number, number, number]> = editing
-      ? {
-        mailbox: [0.1, 0, 64],
-        lantern: [0.9, 0, 54],
-        "fence-left": [0.26, 56, 58],
-        "fence-right": [0.74, 56, 58],
-        cardinal: [0.76, 12, 22],
-        cat: [0.57, 53, 52],
-        "holly-left": [0.08, 56, 48],
-        "holly-right": [0.92, 56, 48],
-      }
-      : {
-        mailbox: [0.1, 4, 52],
-        "fence-left": [0.24, -6, 46],
-        lantern: [0.76, 16, 50],
-        "fence-right": [0.89, -6, 46],
-        cardinal: [0.9, -39, 18],
-        cat: [0.63, 20, 50],
-        "holly-left": [0.09, hollyBottom + 16, 52],
-        "holly-right": [0.91, hollyBottom + 14, 52],
-      };
+    const points: Record<string, [number, number, number]> = {
+      mailbox: [0.1, 4, 52],
+      "fence-left": [0.24, -6, 46],
+      lantern: [0.76, 16, 50],
+      "fence-right": [0.89, -6, 46],
+      cardinal: [0.9, -39, 18],
+      cat: [0.63, 20, 50],
+      "holly-left": [0.09, hollyBottom + 16, 52],
+      "holly-right": [0.91, hollyBottom + 14, 52],
+    };
     const point = points[prop.id];
     if (!point) return base;
     const [x, bottomOffset, size] = point;
@@ -881,7 +907,7 @@ export function TreeScene({
           if (look.pet === "none") return null;
           const petStyle = pet && metrics ? anchored(pet,
             metrics.portrait ? metrics.frameWidth * 0.63 : (visibleGifts.length >= 3 ? 480 : layers.pets.bottomCenter[0]!) * metrics.scale,
-            metrics.portrait ? ground + (editing ? 54 : 14) * unit : layers.pets.bottomCenter[1]! * metrics.scale,
+            metrics.portrait ? ground + 14 * unit : layers.pets.bottomCenter[1]! * metrics.scale,
             metrics.portrait ? unit * 0.84 : metrics.scale, metrics.dpr) : {};
           const catAssetId = catAwake ? "prop.catSitting" : "prop.catSleeping";
           const catAsset = findAsset(manifest, catAssetId);
@@ -1011,8 +1037,8 @@ export function TreeScene({
           className="nook-scene-gift"
           style={isPortraitScene && metrics ? {
             width: Math.round(46 * unit),
-            left: Math.round(metrics.frameWidth * (editing ? [0.42, 0.58, 0.28, 0.72][index]! : [0.34, 0.66, 0.24, 0.76][index]!) - 23 * unit),
-            top: Math.round(ground + (editing ? 0 : 12) * unit - 46 * unit),
+            left: Math.round(metrics.frameWidth * [0.34, 0.66, 0.24, 0.76][index]! - 23 * unit),
+            top: Math.round(ground + 12 * unit - 46 * unit),
           } : giftPositionStyle(index, metrics)}
           aria-label={`${item.name}, ${resolveArtLabel(asset.labelKey, messages)}${item.statusLabel ? `, ${item.statusLabel}` : ""}`}
           onClick={() => {
@@ -1039,9 +1065,10 @@ export function TreeScene({
   );
 
   return (
-    <div className="nook-scene-wrapper">
+    <div className={`nook-scene-wrapper${fitContainer ? " nook-scene-wrapper--container" : ""}`}>
       <div
-        className={`nook-scene-stage${drawerOpen ? " nook-scene-stage--drawer-open" : ""}`}
+        ref={stageRef}
+        className={`nook-scene-stage${drawerOpen ? " nook-scene-stage--drawer-open" : ""}${fitContainer ? " nook-scene-stage--container" : ""}`}
         data-sky={sky}
         role="region"
         aria-label={messages.art.environmentTwilight}

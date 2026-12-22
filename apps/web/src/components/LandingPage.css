@@ -47,6 +47,7 @@
   padding: 0 12px;
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
   color: var(--text-primary);
   text-decoration: none;
   font: 600 13.5px/1 var(--font-body);
@@ -59,54 +60,126 @@
   color: var(--accent-gold);
 }
 
-/* Hero Section */
+/* Hero Section: two-zone layout keeps copy & tree unobstructed on all viewports */
 .nook-landing-hero {
   position: relative;
-  min-height: 100svh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
   overflow: hidden;
-  background: #1a1138;
+  background: #2c297a;
 }
 
-.nook-landing-hero__scene {
+.nook-landing-hero__sky-tint {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   pointer-events: none;
+  opacity: 0;
 }
 
-.nook-landing-hero__scene .nook-scene-stage {
-  height: 100%;
-  min-height: 100svh;
+.nook-landing-hero[data-sky="Morning"] .nook-landing-hero__sky-tint {
+  background: linear-gradient(#ffa868, transparent 58%);
+  opacity: 0.22;
 }
 
-.nook-landing-hero__scene .nook-scene-world {
-  transform: translateY(6%) scale(0.86);
-  transform-origin: center bottom;
+.nook-landing-hero[data-sky="Day"] .nook-landing-hero__sky-tint {
+  background: linear-gradient(#67caff, rgba(145, 202, 255, 0.35) 62%, transparent);
+  opacity: 0.34;
 }
 
-.nook-landing-hero__scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(16, 10, 40, 0.72) 0%, rgba(18, 12, 46, 0.34) 28%, rgba(18, 12, 46, 0.02) 60%, rgba(21, 14, 46, 0.78) 100%);
+.nook-landing-hero[data-sky="Night"] .nook-landing-hero__sky-tint {
+  background: linear-gradient(#04072f, #16184d 72%, rgba(54, 40, 99, 0.6));
+  opacity: 0.48;
 }
 
 .nook-landing-hero__content {
   position: relative;
   z-index: 25;
-  width: min(100%, 880px);
-  padding: calc(74px + env(safe-area-inset-top, 0px)) 24px 16px;
+  width: 100%;
+  padding: calc(76px + env(safe-area-inset-top, 0px)) max(24px, calc((100% - 880px) / 2)) 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 11px;
+  gap: 14px;
+  background: linear-gradient(180deg, #1b123c 0%, #231855 52%, #2c297a 100%);
+}
+
+.nook-landing-hero[data-sky="Night"] .nook-landing-hero__content {
+  background: linear-gradient(180deg, #070a2b 0%, #101342 52%, #16184d 100%);
+}
+
+.nook-landing-hero__scene {
+  position: relative;
+  width: 100%;
+  height: clamp(390px, calc(100svh - 260px), 560px);
+  z-index: 2;
+  overflow: hidden;
+}
+
+.nook-landing-hero__scene::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 76px;
+  z-index: 15;
+  pointer-events: none;
+  background: linear-gradient(180deg, #2c297a 0%, rgba(44, 41, 122, 0.55) 45%, transparent 100%);
+}
+
+.nook-landing-hero[data-sky="Night"] .nook-landing-hero__scene::before {
+  background: linear-gradient(180deg, #16184d 0%, rgba(22, 24, 77, 0.55) 45%, transparent 100%);
+}
+
+@media (min-width: 768px) and (min-aspect-ratio: 1 / 1) {
+  .nook-landing-hero {
+    height: 100svh;
+    min-height: 660px;
+    max-height: 920px;
+  }
+
+  .nook-landing-hero__content {
+    flex: 0 0 auto;
+    padding-top: calc(62px + env(safe-area-inset-top, 0px));
+    padding-bottom: 10px;
+    gap: 10px;
+  }
+
+  .nook-landing-hero__scene {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 360px;
+  }
+}
+
+.nook-landing-hero__scene::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 56px;
+  z-index: 15;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, rgba(27, 18, 60, 0.72) 100%);
+}
+
+.nook-landing-hero__scene .nook-scene-wrapper,
+.nook-landing-hero__scene .nook-scene-stage {
+  height: 100%;
+  min-height: 0;
+}
+
+.nook-landing-hero__scene .nook-scene-stage {
+  pointer-events: none;
+}
+
+.nook-landing-hero__scene .nook-landing-scroll-hint {
+  pointer-events: auto;
 }
 
 .nook-landing-eyebrow {
@@ -132,18 +205,20 @@
 .nook-landing-hero__title {
   margin: 0;
   color: #fff8eb;
-  font: 400 clamp(22px, 2.5vw, 32px)/1.34 var(--font-display);
+  font: 400 clamp(20px, 2.3vw, 28px)/1.6 var(--font-display);
   letter-spacing: 0;
   text-shadow: 0 4px 18px rgba(10, 6, 28, 0.9), 3px 3px 0 #1f143e;
-  max-width: 24ch;
+  max-width: 26ch;
+  text-wrap: balance;
 }
 
 .nook-landing-hero__subtitle {
   margin: 0;
   color: #ede4fa;
-  font: 500 clamp(14px, 1.25vw, 15.5px)/1.5 var(--font-body);
+  font: 500 clamp(14px, 1.2vw, 15.5px)/1.6 var(--font-body);
   max-width: 54ch;
   text-shadow: 0 2px 10px rgba(10, 6, 28, 0.95);
+  text-wrap: balance;
 }
 
 .nook-landing-hero__ctas {
@@ -152,7 +227,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .nook-landing-btn-lg {
@@ -164,21 +239,23 @@
 .nook-landing-scroll-hint {
   position: absolute;
   left: 50%;
-  bottom: 20px;
+  bottom: 16px;
   transform: translateX(-50%);
   z-index: 25;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
+  min-height: 36px;
+  padding: 7px 15px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 232, 184, 0.28);
-  background: rgba(24, 15, 54, 0.56);
+  border: 1px solid rgba(255, 232, 184, 0.34);
+  background: rgba(24, 15, 54, 0.72);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #fff0d0;
   text-decoration: none;
   font: 600 12px/1 var(--font-body);
+  white-space: nowrap;
   transition: border-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
 }
@@ -226,14 +303,16 @@
 .nook-landing-heading {
   margin: 0;
   color: #fff8eb;
-  font: 400 clamp(20px, 2.6vw, 28px)/1.35 var(--font-display);
+  font: 400 clamp(18px, 2.4vw, 26px)/1.55 var(--font-display);
+  text-wrap: balance;
 }
 
 .nook-landing-lead {
   margin: 0;
   color: var(--text-secondary);
-  font: 400 15.5px/1.55 var(--font-body);
+  font: 400 15.5px/1.65 var(--font-body);
   max-width: 56ch;
+  text-wrap: balance;
 }
 
 /* 3-step cards */
@@ -249,8 +328,8 @@
   border-image: url("/art/nook-ui/double/surfaces/midnight-frame.png") 10 fill / 10px / 0 stretch;
   border-radius: 4px;
   background: var(--surface-card);
-  backdrop-filter: blur(12px) saturate(1.2);
-  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-pixel);
   display: flex;
   flex-direction: column;
@@ -272,7 +351,7 @@
 .nook-landing-card__title {
   margin: 0;
   color: #fff8eb;
-  font: 400 15.5px/1.38 var(--font-display);
+  font: 400 15px/1.55 var(--font-display);
 }
 
 .nook-landing-card__body {
@@ -450,6 +529,10 @@
 }
 
 @media (max-width: 900px) {
+  .nook-landing-hero__scene {
+    height: clamp(380px, 54vw, 520px);
+  }
+
   .nook-landing-steps {
     grid-template-columns: 1fr;
   }
@@ -482,32 +565,43 @@
   }
 
   .nook-landing-hero__content {
-    padding: calc(68px + env(safe-area-inset-top, 0px)) 16px 12px;
-    gap: 10px;
+    padding: calc(70px + env(safe-area-inset-top, 0px)) 18px 16px;
+    gap: 12px;
   }
 
-  .nook-landing-hero__scene .nook-scene-world {
-    transform: translateY(8%) scale(0.86);
-    transform-origin: center bottom;
+  .nook-landing-hero__scene {
+    height: clamp(360px, 96vw, 460px);
   }
 
   .nook-landing-hero__title {
-    font-size: clamp(17px, 4.8vw, 22px);
-    max-width: 22ch;
+    font-size: clamp(16px, 4.5vw, 21px);
+    line-height: 1.65;
+    max-width: 24ch;
   }
 
   .nook-landing-hero__subtitle {
-    font-size: 13px;
-    max-width: 34ch;
+    font-size: 13.5px;
+    line-height: 1.6;
+    max-width: 38ch;
+  }
+
+  .nook-landing-hero__ctas {
+    gap: 10px;
+  }
+
+  .nook-landing-btn-lg {
+    min-height: 46px;
+    padding: 0 15px;
+    font-size: 13.5px;
   }
 
   .nook-landing-scroll-hint {
-    bottom: 14px;
+    bottom: 12px;
   }
 
   .nook-landing-body {
-    padding: 48px 16px 40px;
-    gap: 52px;
+    padding: 40px 16px 40px;
+    gap: 48px;
   }
 
   .nook-landing-feature-card,
@@ -516,7 +610,8 @@
   }
 
   .nook-landing-gallery {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .nook-landing-dev-strip__form {
@@ -527,5 +622,26 @@
     flex: 1 1 100%;
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+@media (max-width: 420px) {
+  .nook-landing-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  .nook-landing-nav {
+    padding-inline: 10px;
+  }
+
+  .nook-landing-nav__brand {
+    font-size: 16px;
+  }
+
+  .nook-landing-nav__link {
+    padding: 0 5px;
+    font-size: 12px;
   }
 }

@@ -32,7 +32,7 @@ export interface OrnamentInspectorProps {
 
 const SHAKE_HINTS = [
   "You hear the faint crinkle of ribbon and pine needles inside.",
-  "It feels warm in your hands — like a quiet memory waiting for Christmas.",
+  "It feels warm in your hands — like a quiet memory waiting for New Year.",
   "A soft chime echoes from beneath the wax seal.",
   "Smells faintly of cedarwood and winter cocoa.",
 ] as const;
