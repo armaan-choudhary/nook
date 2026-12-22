@@ -2,18 +2,13 @@
  * Shared public API handler for Netlify Functions v2 and local loopback server.
  */
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import policyJson from "./policy.json" with { type: "json" };
 import { createSupabaseTokenVerifier, type TokenVerifier } from "./auth.js";
 import { LocalFeed, SupabaseRealtimeBroadcaster } from "./live.js";
 import { MEDIA_LIMITS, Media, SupabaseMediaStorage, type MediaBlobStorage } from "./media.js";
 import { Conflict, SQLiteStore, type RecordData, type Store } from "./storage.js";
 import { Trees, sha256Hex } from "./trees.js";
 import { Problem, fields, isPlainObject, isStrictInt, parseInstant, requireCondition } from "./validation.js";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const POLICY_PATH = join(__dirname, "policy.json");
 
 export interface ApiRequest {
   method: string;
@@ -157,7 +152,7 @@ export function configure(
     throw new Error("Invalid WEB_ORIGIN");
   }
 
-  const policy = JSON.parse(readFileSync(POLICY_PATH, "utf8")) as RecordData;
+  const policy = structuredClone(policyJson) as RecordData;
   validatePolicy(policy);
   if (!local) {
     policy.manifestUrl = `${origin}/art/manifest.json`;

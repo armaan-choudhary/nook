@@ -30,3 +30,6 @@ test-results/
 .vscode/
 .nook-local/
 demo/
+
+# Local Netlify folder
+.netlify

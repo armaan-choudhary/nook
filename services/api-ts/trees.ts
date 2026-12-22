@@ -2,9 +2,7 @@
  * Profile, seasonal tree, and invitation use cases.
  */
 import { createHash, createHmac, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import catalogueJson from "./catalogue.json" with { type: "json" };
 import { Exchanges } from "./exchanges.js";
 import { Conflict, setWrite, type RecordData, type Store, type Writes } from "./storage.js";
 import { conversation, mailbox } from "./threads.js";
@@ -22,8 +20,7 @@ import {
 } from "./validation.js";
 import { Wishes } from "./wishes.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const CATALOGUE = JSON.parse(readFileSync(join(__dirname, "catalogue.json"), "utf8")) as {
+const CATALOGUE = catalogueJson as {
   trees: string[];
   pets: string[];
   toppers: string[];

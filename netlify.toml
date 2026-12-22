@@ -11,12 +11,7 @@
   node_bundler = "esbuild"
   external_node_modules = ["sharp", "pg"]
 
-# Same-origin API routing to Netlify Functions v2
-[[redirects]]
-  from = "/v1/*"
-  to = "/.netlify/functions/api"
-  status = 200
-  force = true
+# /v1/* is routed directly by `export const config = { path: "/v1/*" }` in netlify/functions/api.ts.
 
 # Dynamic exchange hub shell route (static export fallback)
 [[redirects]]
