@@ -259,14 +259,22 @@ export class Trees {
           id: newId,
           owner: uid,
           revision: 1,
-          active: false,
-          epoch: 0,
+          active: true,
+          epoch: 1,
           count: 0,
           nextSlot: 1,
           cutoff: this.season.acceptingWishesUntil,
           reveal: this.season.wishRevealAt,
-          expiresAt: null,
+          expiresAt: this.season.acceptingWishesUntil,
         };
+        const token = this.digest("tree-invite", newId, "1");
+        const expiryMs = Date.parse(tree.expiresAt as string);
+        setWrite(writes, [`LINK#${this.digest("link", token)}`, "META"], 0, {
+          purpose: "tree",
+          treeId: newId,
+          epoch: 1,
+          expiresAtEpoch: Math.floor(expiryMs / 1000),
+        });
         setWrite(writes, pointerKey, 0, { id: newId });
         setWrite(writes, [`TREE#${newId}`, "META"], 0, tree);
       }
@@ -288,35 +296,66 @@ export class Trees {
         throw new Problem(409, "VERSION_CONFLICT");
       }
       effectiveReceipt = replay;
-    } else {
-      version(body, tree);
-      tree.epoch = (tree.epoch as number) + 1;
-      tree.active = !revoke;
-      tree.expiresAt = revoke ? null : tree.cutoff;
-      effectiveReceipt.epoch = tree.epoch;
-      effectiveReceipt.version = (tree.revision as number) + 1;
-      setWrite(writes, [`TREE#${tid}`, "META"], tree.revision as number, tree);
     }
 
     let result: RecordData;
     if (revoke) {
+      if (!replay) {
+        version(body, tree);
+        tree.epoch = (tree.epoch as number) + 1;
+        tree.active = false;
+        tree.expiresAt = null;
+        effectiveReceipt.epoch = tree.epoch;
+        effectiveReceipt.version = (tree.revision as number) + 1;
+        setWrite(writes, [`TREE#${tid}`, "META"], tree.revision as number, tree);
+      }
       result = { shareActive: false, version: effectiveReceipt.version };
     } else {
-      const expiryMs = Date.parse(tree.expiresAt as string);
+      const stillActive =
+        Boolean(tree.active) &&
+        typeof tree.expiresAt === "string" &&
+        now.getTime() < Date.parse(tree.expiresAt);
+      let nextExpiresAt = stillActive ? (tree.expiresAt as string) : (tree.cutoff as string);
+      const expiryMs = Date.parse(nextExpiresAt);
       if (now.getTime() >= expiryMs) {
         throw new Problem();
       }
-      const token = this.digest("tree-invite", tid, String(tree.epoch), scope);
-      setWrite(writes, [`LINK#${this.digest("link", token)}`, "META"], 0, {
-        purpose: "tree",
-        treeId: tid,
-        epoch: tree.epoch,
-        expiresAtEpoch: Math.floor(expiryMs / 1000),
-      });
+      let nextEpoch = tree.epoch as number;
+      let nextVersion = effectiveReceipt.version as number | undefined;
+      if (!replay) {
+        version(body, tree);
+        if (!stillActive) {
+          nextEpoch += 1;
+          tree.epoch = nextEpoch;
+          tree.active = true;
+          tree.expiresAt = nextExpiresAt;
+          nextVersion = (tree.revision as number) + 1;
+          setWrite(writes, [`TREE#${tid}`, "META"], tree.revision as number, tree);
+        } else {
+          nextVersion = tree.revision as number;
+        }
+        effectiveReceipt.epoch = nextEpoch;
+        effectiveReceipt.version = nextVersion;
+      } else {
+        nextEpoch = effectiveReceipt.epoch as number;
+        nextVersion = effectiveReceipt.version as number;
+        nextExpiresAt = typeof tree.expiresAt === "string" ? tree.expiresAt : (tree.cutoff as string);
+      }
+      const token = this.digest("tree-invite", tid, String(nextEpoch));
+      const linkKey = [`LINK#${this.digest("link", token)}`, "META"] as const;
+      const existingLink = await this.db.get(linkKey);
+      if (!existingLink) {
+        setWrite(writes, linkKey, 0, {
+          purpose: "tree",
+          treeId: tid,
+          epoch: nextEpoch,
+          expiresAtEpoch: Math.floor(expiryMs / 1000),
+        });
+      }
       result = {
         shareUrl: `${this.origin}/visit#token=${token}`,
-        expiresAt: tree.expiresAt,
-        version: effectiveReceipt.version,
+        expiresAt: nextExpiresAt,
+        version: nextVersion,
       };
     }
     if (!replay) {

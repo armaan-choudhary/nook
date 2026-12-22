@@ -81,6 +81,7 @@ function HomeScene() {
   const {
     userId,
     isAuthenticated,
+    authLoading,
   } = useAuth();
   const { client, bootstrap, bootstrapLoading, bootstrapError, refreshBootstrap } =
     useApi();
@@ -514,7 +515,24 @@ function HomeScene() {
           </div>
         )}
 
-        {!isAuthenticated ? (
+        {authLoading && !isAuthenticated ? (
+          <div
+            style={{
+              minHeight: "100dvh",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "var(--space-4)",
+              background: "linear-gradient(180deg, #1b123c 0%, #241958 56%, #2c297a 100%)",
+            }}
+          >
+            <section className="nook-card" role="status">
+              <p style={{ margin: 0, color: "var(--text-secondary)" }}>
+                {messages.app.loading}
+              </p>
+            </section>
+          </div>
+        ) : !isAuthenticated ? (
           <LandingPage
             manifest={manifest}
             snowEnabled={snowEnabled}

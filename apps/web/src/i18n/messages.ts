@@ -254,8 +254,8 @@ const EN_MESSAGES: MessageCatalogue = {
     noExchangesYet: "No Secret Santa exchanges yet. Create one or open an invite link from a friend.",
   },
   share: {
-    title: "Invite friends to your tree",
-    description: "Anyone with this link can hang a sealed wish without creating an account. They will never see your Secret Santa groups.",
+    title: "Share your tree",
+    description: "Friends can hang a sealed wish — no account needed.",
     copyLink: "Copy link",
     copied: "Link copied",
     nativeShare: "Share…",

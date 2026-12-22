@@ -912,6 +912,18 @@ export function createFixtureApiClient(getUserId: () => string | null): NookApiC
           if (tree.version !== input.expectedVersion) {
             throw new ApiError(409, "VERSION_CONFLICT", nextReqId(), false);
           }
+          if (
+            tree.shareActive &&
+            tree.shareToken &&
+            tree.shareExpiresAt &&
+            currentMs() < Date.parse(tree.shareExpiresAt)
+          ) {
+            return {
+              shareUrl: `/visit#token=${encodeURIComponent(tree.shareToken)}`,
+              expiresAt: tree.shareExpiresAt,
+              version: tree.version,
+            };
+          }
           const token = nextEntityId("tok_tree");
           const expiresAt = new Date(currentMs() + 30 * DAY_MS).toISOString();
           tree.shareActive = true;

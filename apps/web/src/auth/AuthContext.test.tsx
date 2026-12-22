@@ -44,10 +44,11 @@ function makeJwt(payload: Record<string, unknown>): string {
 }
 
 function Probe() {
-  const { isAuthenticated, hasSupabaseAuth, authError, signInWithPassword, signUpWithPassword, signOut } = useAuth();
+  const { isAuthenticated, authLoading, hasSupabaseAuth, authError, signInWithPassword, signUpWithPassword, signOut } = useAuth();
   return (
     <div>
       <span data-testid="auth">{String(isAuthenticated)}</span>
+      <span data-testid="loading">{String(authLoading)}</span>
       <span data-testid="supa">{String(hasSupabaseAuth)}</span>
       {authError && <p role="alert">{authError}</p>}
       <button type="button" onClick={() => void signInWithPassword("a@b.co", "secret123")}>
@@ -145,4 +146,26 @@ it("surfaces Supabase authError when email/password sign-in fails", async () => 
   fireEvent.click(screen.getByRole("button", { name: "Email sign in" }));
   expect((await screen.findByRole("alert")).textContent).toContain("Invalid login credentials");
   expect(screen.getByTestId("auth").textContent).toBe("false");
+});
+
+it("keeps authLoading true while restoring a stored Supabase session", async () => {
+  mockConfig.supabaseUrl = "https://demo.supabase.co";
+  mockConfig.supabaseAnonKey = "anon-key";
+  window.localStorage.setItem("sb-demo-auth-token", "{}");
+  let resolveSession!: (value: unknown) => void;
+  mockGetSession.mockImplementationOnce(
+    () => new Promise((resolve) => { resolveSession = resolve; })
+  );
+
+  render(<AuthProvider><Probe /></AuthProvider>);
+  expect(screen.getByTestId("loading").textContent).toBe("true");
+  expect(screen.getByTestId("auth").textContent).toBe("false");
+
+  resolveSession({
+    data: { session: { access_token: "restored-token", user: { id: "u-restored" } } },
+    error: null,
+  });
+  await waitFor(() => expect(screen.getByTestId("loading").textContent).toBe("false"));
+  expect(screen.getByTestId("auth").textContent).toBe("true");
+  window.localStorage.removeItem("sb-demo-auth-token");
 });

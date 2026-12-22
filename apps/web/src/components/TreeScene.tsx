@@ -163,8 +163,8 @@ const GIFT_SLOTS = [
 ] as const;
 
 const DECOR_PARCELS = [
-  { id: "parcel-kraft", assetId: "gift.kraft", x: 264, y: 275, size: 35, mobileX: 0.23, mobileYOffset: 6, mobileSize: 34, depth: 26 },
-  { id: "parcel-pine", assetId: "gift.pine", x: 340, y: 279, size: 32, mobileX: 0.45, mobileYOffset: 8, mobileSize: 32, depth: 25 },
+  { id: "parcel-kraft", assetId: "gift.kraft", x: 264, y: 275, size: 35, mobileX: 0.27, mobileYOffset: 10, mobileSize: 42, depth: 26 },
+  { id: "parcel-pine", assetId: "gift.pine", x: 340, y: 279, size: 32, mobileX: 0.48, mobileYOffset: 12, mobileSize: 38, depth: 25 },
 ] as const;
 
 const TWINKLE_STARS = [
@@ -612,7 +612,7 @@ export function TreeScene({
     if (!metrics || !isPortraitScene) return base;
     const { frameWidth: w, dpr } = metrics;
     if (prop.id === "moon") {
-      const moonSize = snapToPhysicalPixel(Math.min(54, Math.max(36, 44 * unit)), dpr);
+      const moonSize = snapToPhysicalPixel(Math.min(72, Math.max(46, 56 * unit)), dpr);
       const treeTopY = ground - metrics.treeSize * 0.97;
       const safeMoonTop = fitContainer
         ? 14
@@ -622,26 +622,38 @@ export function TreeScene({
             ? 146
             : 204;
       const moonTop = fitContainer
-        ? Math.max(safeMoonTop, treeTopY + moonSize * 0.1)
-        : Math.max(safeMoonTop, Math.min(treeTopY - moonSize * 0.2, treeTopY + moonSize * 0.15));
+        ? Math.max(safeMoonTop, treeTopY + moonSize * 0.08)
+        : Math.max(safeMoonTop, Math.min(treeTopY - moonSize * 0.15, treeTopY + moonSize * 0.15));
       return {
         ...base,
         width: moonSize,
-        left: snapToPhysicalPixel(w * 0.09, dpr),
+        left: snapToPhysicalPixel(w * 0.08, dpr),
         top: snapToPhysicalPixel(moonTop, dpr),
       };
     }
-    const hollyBottom = compactBottomClearance ? 20 : 32;
+    const hollyBottom = fitContainer ? 54 : compactBottomClearance ? 56 : 86;
     const points: Record<string, [number, number, number]> = {
-      mailbox: [0.1, 4, 52],
-      "fence-left": [0.24, -6, 46],
-      lantern: [0.76, 16, 50],
-      "fence-right": [0.89, -6, 46],
-      cardinal: [0.9, -39, 18],
-      cat: [0.63, 20, 50],
-      "holly-left": [0.09, hollyBottom + 16, 52],
-      "holly-right": [0.91, hollyBottom + 14, 52],
+      mailbox: [0.11, 14, 62],
+      "fence-left": [0.24, -10, 58],
+      lantern: [0.8, 22, 60],
+      "fence-right": [0.86, -10, 58],
+      cat: [0.64, 24, 64],
+      "holly-left": [0.08, hollyBottom, 64],
+      "holly-right": [0.92, hollyBottom - 2, 64],
     };
+    if (prop.id === "cardinal") {
+      const [fenceX, fenceBottomOffset, fenceBaseSize] = points["fence-right"]!;
+      const fenceSize = snapToPhysicalPixel(fenceBaseSize * unit, dpr);
+      const fenceLeft = fenceX * w - fenceSize / 2;
+      const fenceTop = ground + fenceBottomOffset * unit - fenceSize;
+      const cardinalSize = snapToPhysicalPixel(fenceSize * (24 / 68), dpr);
+      return {
+        ...base,
+        width: cardinalSize,
+        left: snapToPhysicalPixel(fenceLeft + fenceSize * 0.78 - cardinalSize / 2, dpr),
+        top: snapToPhysicalPixel(fenceTop + fenceSize * 0.2 - cardinalSize, dpr),
+      };
+    }
     const point = points[prop.id];
     if (!point) return base;
     const [x, bottomOffset, size] = point;
@@ -890,10 +902,10 @@ export function TreeScene({
         const asset = id && sprite(id);
         if (!asset) return null;
         const [x, y] = layers.decor.anchors[slot];
-        const scale = metrics.portrait ? unit * 0.68 : metrics.scale * Math.min(1, 54 / asset.sceneSize);
+        const scale = metrics.portrait ? unit * 0.9 : metrics.scale * Math.min(1, 54 / asset.sceneSize);
         const style = metrics.portrait
           ? anchored(asset, [0.09, 0.25, 0.75, 0.91][index]! * metrics.frameWidth,
-            ground + 52 * unit, scale, metrics.dpr)
+            ground + 56 * unit, scale, metrics.dpr)
           : anchored(asset, (x! + [-19, -10, 5, 19][index]!) * metrics.scale,
             y! * metrics.scale, scale, metrics.dpr);
         return <img key={slot} data-slot={slot} className="custom-decor" alt="" src={thumbnail(id)} style={style} />;
@@ -906,9 +918,9 @@ export function TreeScene({
         if (prop.id === "cat") {
           if (look.pet === "none") return null;
           const petStyle = pet && metrics ? anchored(pet,
-            metrics.portrait ? metrics.frameWidth * 0.63 : (visibleGifts.length >= 3 ? 480 : layers.pets.bottomCenter[0]!) * metrics.scale,
-            metrics.portrait ? ground + 14 * unit : layers.pets.bottomCenter[1]! * metrics.scale,
-            metrics.portrait ? unit * 0.84 : metrics.scale, metrics.dpr) : {};
+            metrics.portrait ? metrics.frameWidth * 0.65 : (visibleGifts.length >= 3 ? 480 : layers.pets.bottomCenter[0]!) * metrics.scale,
+            metrics.portrait ? ground + 22 * unit : layers.pets.bottomCenter[1]! * metrics.scale,
+            metrics.portrait ? unit * 1.06 : metrics.scale, metrics.dpr) : {};
           const catAssetId = catAwake ? "prop.catSitting" : "prop.catSleeping";
           const catAsset = findAsset(manifest, catAssetId);
           if (!catAsset) return null;
@@ -1036,9 +1048,9 @@ export function TreeScene({
           type="button"
           className="nook-scene-gift"
           style={isPortraitScene && metrics ? {
-            width: Math.round(46 * unit),
-            left: Math.round(metrics.frameWidth * [0.34, 0.66, 0.24, 0.76][index]! - 23 * unit),
-            top: Math.round(ground + 12 * unit - 46 * unit),
+            width: Math.round(56 * unit),
+            left: Math.round(metrics.frameWidth * [0.35, 0.56, 0.24, 0.73][index]! - 28 * unit),
+            top: Math.round(ground + 18 * unit - 56 * unit),
           } : giftPositionStyle(index, metrics)}
           aria-label={`${item.name}, ${resolveArtLabel(asset.labelKey, messages)}${item.statusLabel ? `, ${item.statusLabel}` : ""}`}
           onClick={() => {

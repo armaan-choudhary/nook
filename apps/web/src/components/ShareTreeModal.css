@@ -23,6 +23,10 @@
   gap: 8px;
 }
 
+.share-tree-modal__actions > .nook-btn {
+  flex: 1 1 0;
+}
+
 .share-tree-modal__expiry {
   margin: 0;
   font-size: 12.5px;

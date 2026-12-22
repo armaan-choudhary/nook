@@ -28,6 +28,7 @@ export interface AuthContextValue {
   userId: string | null;
   token: string | null;
   isAuthenticated: boolean;
+  authLoading: boolean;
   isFixtureMode: boolean;
   hasSupabaseAuth: boolean;
   authError: string | null;
@@ -118,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [userId, setUserId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const clearAuthError = useCallback(() => setAuthError(null), []);
   // Even two opaque local tokens can share the same fallback user ID.
@@ -143,28 +145,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (savedUserId && devAccounts.some((acc) => acc.userId === savedUserId)) {
         setUserId(savedUserId);
       }
+      setAuthLoading(false);
       return;
     }
 
     if (supabase) {
       let active = true;
-      void supabase.auth.getSession().then(({ data, error }) => {
-        if (!active) return;
-        if (error) {
+      let hasStoredSession = false;
+      try {
+        hasStoredSession = Object.keys(window.localStorage).some(
+          (key) => key.startsWith("sb-") && key.endsWith("-auth-token")
+        );
+      } catch {
+        hasStoredSession = false;
+      }
+      if (!hasStoredSession) {
+        setAuthLoading(false);
+      }
+
+      void supabase.auth
+        .getSession()
+        .then(({ data, error }) => {
+          if (!active) return;
+          if (error) {
+            setAuthError("Your sign-in session could not be restored. Please sign in again.");
+            setToken(null);
+            setUserId(null);
+            return;
+          }
+          const session = data.session;
+          if (session?.access_token) {
+            setToken(session.access_token);
+            setUserId(session.user.id);
+          } else {
+            setToken(null);
+            setUserId(null);
+          }
+        })
+        .catch(() => {
+          if (!active) return;
           setAuthError("Your sign-in session could not be restored. Please sign in again.");
           setToken(null);
           setUserId(null);
-          return;
-        }
-        const session = data.session;
-        if (session?.access_token) {
-          setToken(session.access_token);
-          setUserId(session.user.id);
-        } else {
-          setToken(null);
-          setUserId(null);
-        }
-      });
+        })
+        .finally(() => {
+          if (active) setAuthLoading(false);
+        });
 
       const {
         data: { subscription },
@@ -177,6 +203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setToken(null);
           setUserId(null);
         }
+        setAuthLoading(false);
       });
 
       return () => {
@@ -189,11 +216,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (savedToken) {
       if (isJwtExpired(savedToken)) {
         window.sessionStorage.removeItem(LIVE_TOKEN_KEY);
-        return;
+      } else {
+        setToken(savedToken);
+        setUserId(decodeJwtSubject(savedToken) ?? "user");
       }
-      setToken(savedToken);
-      setUserId(decodeJwtSubject(savedToken) ?? "user");
     }
+    setAuthLoading(false);
   }, [devAccounts, fixtureMode, supabase]);
 
   const signIn = useCallback(
@@ -320,6 +348,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userId,
       token,
       isAuthenticated: fixtureMode ? Boolean(userId) : Boolean(token),
+      authLoading,
       isFixtureMode: fixtureMode,
       hasSupabaseAuth,
       authError,
@@ -334,6 +363,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }),
     [
       authError,
+      authLoading,
       clearAuthError,
       devAccounts,
       fixtureMode,

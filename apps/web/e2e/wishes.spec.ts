@@ -17,12 +17,12 @@ test.describe("Wishes & Tree Guest Flows", () => {
 
     const dialog = page.getByRole("dialog");
     await expect(
-      dialog.getByRole("heading", { name: "Invite friends to your tree" })
+      dialog.getByRole("heading", { name: "Share your tree" })
     ).toBeVisible();
 
-    await dialog.getByRole("button", { name: "Rotate link" }).click();
     const linkInput = dialog.locator("input[readonly]");
     await expect(linkInput).toHaveValue(/\/visit#token=tok_tree_/);
+    await expect(dialog.getByRole("button", { name: "Rotate link" })).toHaveCount(0);
 
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(dialog).toHaveCount(0);

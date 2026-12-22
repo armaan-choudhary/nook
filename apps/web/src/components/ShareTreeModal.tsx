@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useApi } from "@/api/ApiProvider";
 import { ApiError, createIdempotencyKey } from "@/api/client";
 import { PixelDivider, PixelIcon, PixelModal } from "@/components/PixelUI";
@@ -47,21 +47,9 @@ export function ShareTreeModal({
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const autoIssuedRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    setShareUrl(initialShareUrl);
-    setCopied(false);
-    setError(null);
-  }, [initialShareUrl, open, tree.id]);
-
-  if (!open) {
-    return null;
-  }
-
-  const canNativeShare =
-    typeof navigator !== "undefined" && typeof navigator.share === "function";
-
-  const handleRotate = async () => {
+  const ensureShareLink = useCallback(async () => {
     setBusy(true);
     setError(null);
     setCopied(false);
@@ -89,37 +77,28 @@ export function ShareTreeModal({
     } finally {
       setBusy(false);
     }
-  };
+  }, [client, messages.errors, onRefreshTree, onTreeUpdated, tree.id, tree.version]);
 
-  const handleRevoke = async () => {
-    setBusy(true);
-    setError(null);
+  useEffect(() => {
+    setShareUrl(initialShareUrl);
     setCopied(false);
-    try {
-      const res = await client.revokeTreeLink(tree.id, {
-        expectedVersion: tree.version,
-        idempotencyKey: createIdempotencyKey(),
-      });
-      setShareUrl(null);
-      onTreeUpdated({
-        shareActive: res.shareActive,
-        shareExpiresAt: null,
-        version: res.version,
-        shareUrl: null,
-      });
-    } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === "VERSION_CONFLICT") {
-          void onRefreshTree?.();
-        }
-        setError(messages.errors[err.code]);
-      } else {
-        setError(messages.errors.TEMPORARILY_UNAVAILABLE);
-      }
-    } finally {
-      setBusy(false);
+    setError(null);
+    if (!open) {
+      autoIssuedRef.current = null;
+      return;
     }
-  };
+    if (initialShareUrl) return;
+    if (autoIssuedRef.current === tree.id) return;
+    autoIssuedRef.current = tree.id;
+    void ensureShareLink();
+  }, [ensureShareLink, initialShareUrl, open, tree.id]);
+
+  if (!open) {
+    return null;
+  }
+
+  const canNativeShare =
+    typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const displayShareUrl = toAbsoluteShareUrl(shareUrl);
 
@@ -140,8 +119,8 @@ export function ShareTreeModal({
     if (!displayShareUrl || !canNativeShare) return;
     try {
       await navigator.share({
-        title: messages.share.title,
-        text: messages.share.description,
+        title: messages.app.name,
+        text: "Hang a wish on my Nook tree!",
         url: displayShareUrl,
       });
     } catch {
@@ -166,7 +145,7 @@ export function ShareTreeModal({
         </div>
         <PixelDivider />
 
-        <p style={{ margin: 0, fontSize: "14px", color: "var(--text-secondary)" }}>
+        <p style={{ margin: 0, fontSize: "14px", lineHeight: 1.55, color: "var(--text-secondary)" }}>
           {messages.share.description}
         </p>
 
@@ -176,51 +155,45 @@ export function ShareTreeModal({
           </div>
         )}
 
-        {!tree.shareActive ? (
-          <div className="nook-alert" role="status">
-            {messages.share.revokedNotice}
-          </div>
-        ) : (
+        {displayShareUrl ? (
           <>
-            {displayShareUrl && (
-              <div className="share-tree-modal__link-group">
-                <input
-                  type="text"
-                  readOnly
-                  className="nook-input"
-                  value={displayShareUrl}
-                  aria-label={messages.tree.shareTreeAction}
-                  onFocus={(e) => e.currentTarget.select()}
-                />
-                <div className="share-tree-modal__actions">
+            <div className="share-tree-modal__link-group">
+              <input
+                type="text"
+                readOnly
+                className="nook-input"
+                value={displayShareUrl}
+                aria-label={messages.tree.shareTreeAction}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <div className="share-tree-modal__actions">
+                <button
+                  type="button"
+                  className="nook-btn nook-btn-primary"
+                  onClick={() => void handleCopy()}
+                  disabled={busy}
+                >
+                  {copied ? (
+                    <>
+                      <PixelIcon name="check" />
+                      <span>{messages.share.copied}</span>
+                    </>
+                  ) : (
+                    messages.share.copyLink
+                  )}
+                </button>
+                {canNativeShare && (
                   <button
                     type="button"
-                    className="nook-btn nook-btn-primary"
-                    onClick={() => void handleCopy()}
+                    className="nook-btn"
+                    onClick={() => void handleNativeShare()}
                     disabled={busy}
                   >
-                    {copied ? (
-                      <>
-                        <PixelIcon name="check" />
-                        <span>{messages.share.copied}</span>
-                      </>
-                    ) : (
-                      messages.share.copyLink
-                    )}
+                    {messages.share.nativeShare}
                   </button>
-                  {canNativeShare && (
-                    <button
-                      type="button"
-                      className="nook-btn"
-                      onClick={() => void handleNativeShare()}
-                      disabled={busy}
-                    >
-                      {messages.share.nativeShare}
-                    </button>
-                  )}
-                </div>
+                )}
               </div>
-            )}
+            </div>
 
             {formattedExpiry && (
               <p className="share-tree-modal__expiry tabular-nums">
@@ -228,28 +201,21 @@ export function ShareTreeModal({
               </p>
             )}
           </>
-        )}
-
-        <div className="share-tree-modal__footer">
-          <button
-            type="button"
-            className="nook-btn"
-            onClick={() => void handleRotate()}
-            disabled={busy}
-          >
-            {messages.share.rotateLink}
-          </button>
-          {tree.shareActive && (
+        ) : busy ? (
+          <p style={{ margin: 0, fontSize: "14px", color: "var(--text-secondary)" }} role="status">
+            {messages.app.loading}
+          </p>
+        ) : (
+          <div className="share-tree-modal__actions">
             <button
               type="button"
-              className="nook-btn nook-btn-danger"
-              onClick={() => void handleRevoke()}
-              disabled={busy}
+              className="nook-btn nook-btn-primary"
+              onClick={() => void ensureShareLink()}
             >
-              {messages.share.revokeLink}
+              {messages.app.retry}
             </button>
-          )}
-        </div>
+          </div>
+        )}
     </PixelModal>
   );
 }
