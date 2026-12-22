@@ -190,27 +190,37 @@ const DEFAULT_BOTTOM_PAD = {
  * Keeps the centre trunk base clear while framing left (utility/arrival),
  * centre (presents flanking the trunk), and right (companion + lantern).
  */
-const PORTRAIT_PROP_LAYOUT: Record<string, { x: number; bottomOffset: number; size: number; bottomPad: number }> = {
-  mailbox: { x: 0.12, bottomOffset: 22, size: 58, bottomPad: DEFAULT_BOTTOM_PAD.mailbox },
-  "fence-left": { x: 0.21, bottomOffset: -2, size: 56, bottomPad: DEFAULT_BOTTOM_PAD.fence },
-  "fence-right": { x: 0.79, bottomOffset: -2, size: 56, bottomPad: DEFAULT_BOTTOM_PAD.fence },
-  cat: { x: 0.72, bottomOffset: 24, size: 60, bottomPad: DEFAULT_BOTTOM_PAD.catSleeping },
-  lantern: { x: 0.87, bottomOffset: 22, size: 56, bottomPad: DEFAULT_BOTTOM_PAD.lantern },
-  "holly-left": { x: 0.09, bottomOffset: 76, size: 60, bottomPad: DEFAULT_BOTTOM_PAD.holly },
-  "holly-right": { x: 0.91, bottomOffset: 76, size: 60, bottomPad: DEFAULT_BOTTOM_PAD.holly },
+const PORTRAIT_PROP_LAYOUT: Record<string, { x: number; bottomOffset: number; size: number; bottomPad: number; zIndex?: number }> = {
+  mailbox: { x: 0.19, bottomOffset: 68, size: 52, bottomPad: DEFAULT_BOTTOM_PAD.mailbox, zIndex: 35 },
+  "fence-left": { x: 0.21, bottomOffset: -2, size: 56, bottomPad: DEFAULT_BOTTOM_PAD.fence, zIndex: 6 },
+  "fence-right": { x: 0.79, bottomOffset: -2, size: 56, bottomPad: DEFAULT_BOTTOM_PAD.fence, zIndex: 6 },
+  cat: { x: 0.71, bottomOffset: 76, size: 56, bottomPad: DEFAULT_BOTTOM_PAD.catSleeping, zIndex: 35 },
+  lantern: { x: 0.82, bottomOffset: 12, size: 50, bottomPad: DEFAULT_BOTTOM_PAD.lantern, zIndex: 18 },
+  "holly-left": { x: 0.09, bottomOffset: 76, size: 54, bottomPad: DEFAULT_BOTTOM_PAD.holly, zIndex: 40 },
+  "holly-right": { x: 0.91, bottomOffset: 76, size: 54, bottomPad: DEFAULT_BOTTOM_PAD.holly, zIndex: 40 },
 };
 
-const PORTRAIT_DECOR_SLOTS: readonly { x: number; bottomOffset: number; scale: number }[] = [
-  { x: 0.09, bottomOffset: 54, scale: 0.84 }, // leftOuter
-  { x: 0.25, bottomOffset: 24, scale: 0.86 }, // leftInner
-  { x: 0.86, bottomOffset: 14, scale: 0.86 }, // rightInner
-  { x: 0.91, bottomOffset: 54, scale: 0.84 }, // rightOuter
+const PORTRAIT_DECOR_SLOTS: readonly { x: number; bottomOffset: number; scale: number; zIndex: number }[] = [
+  { x: 0.14, bottomOffset: 56, scale: 0.78, zIndex: 25 }, // leftOuter (e.g. sled / signpost)
+  { x: 0.12, bottomOffset: 16, scale: 0.78, zIndex: 14 }, // leftInner (e.g. wishing well / bench)
+  { x: 0.89, bottomOffset: 24, scale: 0.8, zIndex: 20 },  // rightInner (e.g. little pine)
+  { x: 0.9, bottomOffset: 64, scale: 0.78, zIndex: 26 },  // rightOuter
 ];
 
-// Flank the tree trunk so the centre base stays open and clear.
-const PORTRAIT_GIFT_X = [0.37, 0.61, 0.29, 0.71] as const;
-const PORTRAIT_GIFT_BOTTOM_OFFSET = 22;
-const PORTRAIT_GIFT_SIZE = 50;
+// Gifts sit on the front/side planks of the round wooden tree deck.
+const PORTRAIT_GIFT_X = [0.36, 0.64, 0.43, 0.57] as const;
+const PORTRAIT_GIFT_BOTTOM_OFFSET = 14;
+const PORTRAIT_GIFT_SIZE = 44;
+
+const DECK_SPARKLES = [
+  { left: "18%", top: "48%", delay: "0s", dur: "4.1s" },
+  { left: "34%", top: "76%", delay: "-1.6s", dur: "5.2s" },
+  { left: "68%", top: "74%", delay: "-0.8s", dur: "4.6s" },
+  { left: "82%", top: "46%", delay: "-2.4s", dur: "3.9s" },
+] as const;
+
+const SCENERY_BASE = "/art/nook/runtime/scenery";
+const CUSTOM_DECOR_BASE = "/art/Nook-Customization/runtime/decor";
 
 const TWINKLE_STARS = [
   { left: "9%", top: "14%", size: 2, delay: "0s", dur: "4.2s" },
@@ -754,6 +764,7 @@ export function TreeScene({
       width: pxSize,
       left: snapToPhysicalPixel(spec.x * w - pxSize / 2, dpr),
       top: snapToPhysicalPixel(ground + bottomOffset * unit - pxSize * (1 - bottomPad), dpr),
+      ...(spec.zIndex !== undefined ? { zIndex: spec.zIndex } : {}),
     };
   }
   const worldStyle: CSSProperties = metrics
@@ -1009,6 +1020,140 @@ export function TreeScene({
 
   const clearingContents = (
     <>
+      {isPortraitScene && metrics && !fitContainer && (
+        <>
+          {/* Portrait snow clearing overlay with S-curved footpath & bunny paw prints */}
+          <img
+            src={`${SCENERY_BASE}/winter-dusk-ground-overlay.png`}
+            alt=""
+            aria-hidden="true"
+            className="nook-portrait-ground-overlay"
+            style={{
+              left: 0,
+              top: snapToPhysicalPixel(ground - 56 * unit, metrics.dpr),
+              width: metrics.frameWidth,
+              height: Math.max(
+                snapToPhysicalPixel(metrics.frameWidth * (323 / 360), metrics.dpr),
+                metrics.frameHeight - (ground - 56 * unit)
+              ),
+            }}
+          />
+
+          {/* Back arc fences framing the clearing */}
+          <img
+            src={`${SCENERY_BASE}/fence-back-left.png`}
+            alt=""
+            aria-hidden="true"
+            className="nook-yard-prop nook-yard-prop--fence"
+            style={{
+              left: snapToPhysicalPixel(metrics.frameWidth * 0.02, metrics.dpr),
+              top: snapToPhysicalPixel(ground + 24 * unit - 68 * unit, metrics.dpr),
+              width: snapToPhysicalPixel(82 * unit, metrics.dpr),
+              zIndex: 6,
+            }}
+          />
+          <img
+            src={`${SCENERY_BASE}/fence-back-right.png`}
+            alt=""
+            aria-hidden="true"
+            className="nook-yard-prop nook-yard-prop--fence"
+            style={{
+              left: snapToPhysicalPixel(metrics.frameWidth - 82 * unit - metrics.frameWidth * 0.02, metrics.dpr),
+              top: snapToPhysicalPixel(ground + 24 * unit - 68 * unit, metrics.dpr),
+              width: snapToPhysicalPixel(82 * unit, metrics.dpr),
+              zIndex: 6,
+            }}
+          />
+
+          {/* Round wooden deck anchoring the tree trunk and presents */}
+          <div
+            className="nook-tree-deck"
+            aria-hidden="true"
+            style={{
+              left: snapToPhysicalPixel(metrics.frameWidth * 0.5 - 102 * unit, metrics.dpr),
+              top: snapToPhysicalPixel(ground + 28 * unit - 112 * unit, metrics.dpr),
+              width: snapToPhysicalPixel(204 * unit, metrics.dpr),
+              zIndex: 16,
+            }}
+          >
+            <span className="nook-deck-contact-shadow" />
+            <img
+              src={`${SCENERY_BASE}/tree-deck.png`}
+              alt=""
+              className="nook-world-prop__image"
+            />
+            {DECK_SPARKLES.map((s, idx) => (
+              <span
+                key={idx}
+                className="nook-deck-sparkle"
+                style={{
+                  left: s.left,
+                  top: s.top,
+                  animationDelay: s.delay,
+                  animationDuration: s.dur,
+                }}
+              />
+            ))}
+          </div>
+
+          {/* Foreground corner fences framing the mailbox & pet corner */}
+          <img
+            src={`${SCENERY_BASE}/fence-front-left.png`}
+            alt=""
+            aria-hidden="true"
+            className="nook-yard-prop nook-yard-prop--fence"
+            style={{
+              left: snapToPhysicalPixel(-6 * unit, metrics.dpr),
+              top: snapToPhysicalPixel(ground + 104 * unit - 78 * unit, metrics.dpr),
+              width: snapToPhysicalPixel(94 * unit, metrics.dpr),
+              zIndex: 31,
+            }}
+          />
+          <img
+            src={`${SCENERY_BASE}/fence-front-right.png`}
+            alt=""
+            aria-hidden="true"
+            className="nook-yard-prop nook-yard-prop--fence"
+            style={{
+              left: snapToPhysicalPixel(metrics.frameWidth - 88 * unit, metrics.dpr),
+              top: snapToPhysicalPixel(ground + 104 * unit - 78 * unit, metrics.dpr),
+              width: snapToPhysicalPixel(94 * unit, metrics.dpr),
+              zIndex: 31,
+            }}
+          />
+
+          {/* Tiny wooden MAIL signpost tucked beside the mailbox */}
+          <img
+            src={`${CUSTOM_DECOR_BASE}/mail-sign.png`}
+            alt=""
+            aria-hidden="true"
+            className="nook-yard-prop"
+            style={{
+              left: snapToPhysicalPixel(metrics.frameWidth * 0.245, metrics.dpr),
+              top: snapToPhysicalPixel(ground + 79 * unit - 40 * unit, metrics.dpr),
+              width: snapToPhysicalPixel(32 * unit, metrics.dpr),
+              zIndex: 33,
+            }}
+          />
+
+          {/* Cozy hollow-log shelter behind the companion on the lower-right */}
+          {look.pet !== "none" && (
+            <img
+              src={`${CUSTOM_DECOR_BASE}/log-shelter.png`}
+              alt=""
+              aria-hidden="true"
+              className="nook-yard-prop"
+              style={{
+                left: snapToPhysicalPixel(metrics.frameWidth * 0.75, metrics.dpr),
+                top: snapToPhysicalPixel(ground + 68 * unit - 52 * unit, metrics.dpr),
+                width: snapToPhysicalPixel(68 * unit, metrics.dpr),
+                zIndex: 32,
+              }}
+            />
+          )}
+        </>
+      )}
+
       {metrics && slots.map((slot, index) => {
         const id = look.decor[slot];
         const asset = id && sprite(id);
@@ -1017,28 +1162,37 @@ export function TreeScene({
         const portraitSlot = PORTRAIT_DECOR_SLOTS[index]!;
         const scale = metrics.portrait ? unit * portraitSlot.scale : metrics.scale * Math.min(1, 54 / asset.sceneSize);
         const style = metrics.portrait
-          ? anchored(
-              asset,
-              portraitSlot.x * metrics.frameWidth,
-              ground + portraitSlot.bottomOffset * unit,
-              scale,
-              metrics.dpr
-            )
+          ? {
+              ...anchored(
+                asset,
+                portraitSlot.x * metrics.frameWidth,
+                ground + portraitSlot.bottomOffset * unit,
+                scale,
+                metrics.dpr
+              ),
+              zIndex: portraitSlot.zIndex,
+            }
           : anchored(asset, (x! + [-19, -10, 5, 19][index]!) * metrics.scale,
             y! * metrics.scale, scale, metrics.dpr);
         return <img key={slot} data-slot={slot} className="custom-decor" alt="" src={thumbnail(id)} style={style} />;
       })}
       {groundProps.map((prop) => {
+        if (isPortraitScene && !fitContainer && (prop.id === "fence-left" || prop.id === "fence-right" || prop.id === "cardinal" || prop.id === "holly-left" || prop.id === "holly-right")) {
+          return null;
+        }
         if (look.decor.leftInner && prop.id === "fence-left") return null;
         if (look.decor.rightInner && ["fence-right", "cardinal"].includes(prop.id)) return null;
         if (look.decor.leftOuter && prop.id === "holly-left") return null;
         if (look.decor.rightOuter && prop.id === "holly-right") return null;
         if (prop.id === "cat") {
           if (look.pet === "none") return null;
-          const petStyle = pet && metrics ? anchored(pet,
-            metrics.portrait ? metrics.frameWidth * PORTRAIT_PROP_LAYOUT.cat!.x : (visibleGifts.length >= 3 ? 480 : layers.pets.bottomCenter[0]!) * metrics.scale,
-            metrics.portrait ? ground + PORTRAIT_PROP_LAYOUT.cat!.bottomOffset * unit : layers.pets.bottomCenter[1]! * metrics.scale,
-            metrics.portrait ? unit * 1.02 : metrics.scale, metrics.dpr) : {};
+          const petStyle = pet && metrics ? {
+            ...anchored(pet,
+              metrics.portrait ? metrics.frameWidth * PORTRAIT_PROP_LAYOUT.cat!.x : (visibleGifts.length >= 3 ? 480 : layers.pets.bottomCenter[0]!) * metrics.scale,
+              metrics.portrait ? ground + PORTRAIT_PROP_LAYOUT.cat!.bottomOffset * unit : layers.pets.bottomCenter[1]! * metrics.scale,
+              metrics.portrait ? unit * 0.96 : metrics.scale, metrics.dpr),
+            ...(metrics.portrait ? { zIndex: 35 } : {}),
+          } : {};
           const catAssetId = catAwake ? "prop.catSitting" : "prop.catSleeping";
           const catAsset = findAsset(manifest, catAssetId);
           if (!catAsset) return null;

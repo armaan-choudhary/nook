@@ -284,8 +284,9 @@ export class Wishes {
   }
 
   async remove(tree: RecordData, oid: string, match: string): Promise<RecordData> {
-    requireCondition(/^[0-9]+$/.test(match));
-    if (match !== String(tree.revision)) {
+    const normalized = match.trim().replace(/^W\//, "").replace(/^"(.*)"$/, "$1").trim();
+    requireCondition(/^[0-9]+$/.test(normalized));
+    if (normalized !== String(tree.revision)) {
       throw new Problem(409, "VERSION_CONFLICT");
     }
     const pk = `TREE#${tree.id as string}`;
