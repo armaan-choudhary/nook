@@ -213,11 +213,11 @@ const PORTRAIT_GIFT_BOTTOM_OFFSET = 14;
 const PORTRAIT_GIFT_SIZE = 44;
 
 const DESKTOP_DECOR_ANCHORS: readonly [number, number, number, number][] = [
-  // [x, y, maxSceneSize, zIndex] in 640x360 frame
-  [172, 304, 48, 24], // leftOuter (e.g. sled — tucked cleanly near mailbox & deck)
-  [136, 276, 56, 12], // leftInner (e.g. wishing well — in front of back-left fence)
-  [514, 276, 52, 12], // rightInner (e.g. little pine / snowballs — clear of back-right fence)
-  [516, 326, 46, 24], // rightOuter (e.g. snowballs — right snow clearing)
+  // [x, y, maxSceneSize, zIndex] in 640x360 frame — zero overlap with mailbox, mail-sign, deck, or shelter
+  [188, 326, 44, 24], // leftOuter (e.g. sled — clean snow right of mail-sign, beside deck)
+  [152, 268, 52, 12], // leftInner (e.g. wishing well — above mailbox, inside back-left fence)
+  [570, 274, 48, 12], // rightInner (e.g. little pine — right of lantern & log shelter)
+  [572, 328, 42, 24], // rightOuter (e.g. snowballs — lower right snow clearing)
 ];
 const DECK_SPARKLES = [
   { left: "18%", top: "48%", delay: "0s", dur: "4.1s" },
@@ -1162,17 +1162,20 @@ export function TreeScene({
           </>
         ) : (
           <>
-            {/* Desktop matching yard architecture: ground clearing, fences, deck, mail sign & log shelter */}
+            {/* Desktop matching yard architecture: full-width seamless ground overlay, fences, deck, mail sign & log shelter */}
             <img
               src={`${SCENERY_BASE}/winter-dusk-ground-overlay.png`}
               alt=""
               aria-hidden="true"
               className="nook-desktop-ground-overlay"
               style={{
-                left: 0,
+                left: snapToPhysicalPixel(-metrics.frameLeft, metrics.dpr),
                 top: snapToPhysicalPixel(248 * metrics.scale, metrics.dpr),
-                width: metrics.frameWidth,
-                height: snapToPhysicalPixel(112 * metrics.scale, metrics.dpr),
+                width: metrics.viewportWidth,
+                height: Math.max(
+                  snapToPhysicalPixel(112 * metrics.scale, metrics.dpr),
+                  metrics.viewportHeight - metrics.frameTop - 248 * metrics.scale
+                ),
               }}
             />
             <img
@@ -1181,9 +1184,9 @@ export function TreeScene({
               aria-hidden="true"
               className="nook-yard-prop nook-yard-prop--fence"
               style={{
-                left: snapToPhysicalPixel(94 * metrics.scale, metrics.dpr),
+                left: snapToPhysicalPixel(56 * metrics.scale, metrics.dpr),
                 top: snapToPhysicalPixel(214 * metrics.scale, metrics.dpr),
-                width: snapToPhysicalPixel(78 * metrics.scale, metrics.dpr),
+                width: snapToPhysicalPixel(74 * metrics.scale, metrics.dpr),
                 zIndex: 6,
               }}
             />
@@ -1193,9 +1196,9 @@ export function TreeScene({
               aria-hidden="true"
               className="nook-yard-prop nook-yard-prop--fence"
               style={{
-                left: snapToPhysicalPixel(468 * metrics.scale, metrics.dpr),
+                left: snapToPhysicalPixel(492 * metrics.scale, metrics.dpr),
                 top: snapToPhysicalPixel(214 * metrics.scale, metrics.dpr),
-                width: snapToPhysicalPixel(78 * metrics.scale, metrics.dpr),
+                width: snapToPhysicalPixel(74 * metrics.scale, metrics.dpr),
                 zIndex: 6,
               }}
             />
@@ -1234,9 +1237,9 @@ export function TreeScene({
               aria-hidden="true"
               className="nook-yard-prop nook-yard-prop--fence"
               style={{
-                left: snapToPhysicalPixel(12 * metrics.scale, metrics.dpr),
-                top: snapToPhysicalPixel(278 * metrics.scale, metrics.dpr),
-                width: snapToPhysicalPixel(90 * metrics.scale, metrics.dpr),
+                left: snapToPhysicalPixel(10 * metrics.scale, metrics.dpr),
+                top: snapToPhysicalPixel(280 * metrics.scale, metrics.dpr),
+                width: snapToPhysicalPixel(84 * metrics.scale, metrics.dpr),
                 zIndex: 30,
               }}
             />
@@ -1246,9 +1249,9 @@ export function TreeScene({
               aria-hidden="true"
               className="nook-yard-prop nook-yard-prop--fence"
               style={{
-                left: snapToPhysicalPixel(538 * metrics.scale, metrics.dpr),
-                top: snapToPhysicalPixel(278 * metrics.scale, metrics.dpr),
-                width: snapToPhysicalPixel(90 * metrics.scale, metrics.dpr),
+                left: snapToPhysicalPixel(548 * metrics.scale, metrics.dpr),
+                top: snapToPhysicalPixel(280 * metrics.scale, metrics.dpr),
+                width: snapToPhysicalPixel(84 * metrics.scale, metrics.dpr),
                 zIndex: 30,
               }}
             />
@@ -1258,9 +1261,9 @@ export function TreeScene({
               aria-hidden="true"
               className="nook-yard-prop"
               style={{
-                left: snapToPhysicalPixel(148 * metrics.scale, metrics.dpr),
+                left: snapToPhysicalPixel(140 * metrics.scale, metrics.dpr),
                 top: snapToPhysicalPixel(292 * metrics.scale, metrics.dpr),
-                width: snapToPhysicalPixel(28 * metrics.scale, metrics.dpr),
+                width: snapToPhysicalPixel(26 * metrics.scale, metrics.dpr),
                 zIndex: 33,
               }}
             />
@@ -1271,9 +1274,9 @@ export function TreeScene({
                 aria-hidden="true"
                 className="nook-yard-prop"
                 style={{
-                  left: snapToPhysicalPixel((visibleGifts.length >= 3 ? 470 : 448) * metrics.scale, metrics.dpr),
+                  left: snapToPhysicalPixel((visibleGifts.length >= 3 ? 484 : 472) * metrics.scale, metrics.dpr),
                   top: snapToPhysicalPixel(286 * metrics.scale, metrics.dpr),
-                  width: snapToPhysicalPixel(72 * metrics.scale, metrics.dpr),
+                  width: snapToPhysicalPixel(70 * metrics.scale, metrics.dpr),
                   zIndex: 32,
                 }}
               />
@@ -1322,11 +1325,11 @@ export function TreeScene({
             ...anchored(pet,
               metrics.portrait
                 ? metrics.frameWidth * PORTRAIT_PROP_LAYOUT.cat!.x
-                : (visibleGifts.length >= 3 ? 462 : 434) * metrics.scale,
+                : (visibleGifts.length >= 3 ? 472 : 454) * metrics.scale,
               metrics.portrait
                 ? ground + PORTRAIT_PROP_LAYOUT.cat!.bottomOffset * unit
                 : 336 * metrics.scale,
-              metrics.portrait ? unit * 0.96 : metrics.scale * 0.96, metrics.dpr),
+              metrics.portrait ? unit * 0.96 : metrics.scale * 0.94, metrics.dpr),
             zIndex: 34,
           } : {};
           const catAssetId = catAwake ? "prop.catSitting" : "prop.catSleeping";
@@ -1334,7 +1337,7 @@ export function TreeScene({
           if (!catAsset) return null;
           const desktopCatStyle: CSSProperties | undefined = !isPortraitScene && metrics && prop.id === "cat"
           ? {
-              left: snapToPhysicalPixel((visibleGifts.length >= 3 ? 438 : 408) * metrics.scale, metrics.dpr),
+              left: snapToPhysicalPixel((visibleGifts.length >= 3 ? 448 : 426) * metrics.scale, metrics.dpr),
               top: snapToPhysicalPixel(286 * metrics.scale, metrics.dpr),
               width: snapToPhysicalPixel(56 * metrics.scale, metrics.dpr),
               zIndex: 34,

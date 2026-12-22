@@ -557,9 +557,7 @@ img[data-art-missing="true"] {
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
-  opacity: 0.72;
-  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  opacity: 0.78;
 }
 
 .nook-yard-prop {
