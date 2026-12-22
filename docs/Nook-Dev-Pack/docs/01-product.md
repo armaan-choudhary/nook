@@ -30,7 +30,7 @@ Both should work if the other has zero activity. No streaks, coins, engagement q
 | --- | --- |
 | P0 · Social | Real sign-in, own tree, revocable guest link, text wishes, named or anonymous contributions, visible ornaments, owner-only timed reveal, moderation and a path to create a tree all work |
 | P0 · Exchange | Host, invite, join, basic wishlist, budget, date, exclusions, private assignment, gift lock, withdrawal, repair or safe pause, and private giver reveal work |
-| P0 · Integration | Each exchange appears only to its member on their own tree. Updates refresh, empty states work and two isolated browsers agree. At least one real AWS component is demonstrated |
+| P0 · Integration | Each exchange appears only to its member on their own tree. Updates refresh, empty states work and two isolated browsers agree. Deployed cleanly on Supabase + Netlify |
 | P1 · Personal | Optional images, voice notes and doodles attached to sealed wishes; simple anonymous questions between matched users, mailbox and live updates improve the same flows |
 | P2 · Later | Optional shared postcards, year browsing, advanced ornament editing and richer scenery |
 

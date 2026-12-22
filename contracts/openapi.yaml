@@ -988,7 +988,7 @@ paths:
   /visits/uploads:
     post:
       operationId: createWishUploadGrant
-      description: Issue a short-lived upload grant. Hosted deployments return a presigned S3 PUT URL; local loopback SQLite mode uses the local-only PUT /v1/staging/{mediaId} helper route.
+      description: Issue a short-lived same-origin upload grant (PUT /v1/staging/{mediaId}) for bounded raw media bytes validated and cleaned server-side into private derivative storage.
       x-capability: wishMedia
       security: []
       parameters:
@@ -1075,7 +1075,7 @@ paths:
   /trees/{t}/wishes/{w}/attachments/{m}:
     get:
       operationId: getWishAttachmentReadUrl
-      description: Issue a short-lived read URL after revealAt for the tree owner. Hosted deployments return a presigned S3 GET URL; local loopback SQLite mode uses the local-only GET .../content HMAC helper route.
+      description: Issue a short-lived same-origin signed read URL after revealAt for the tree owner, streaming cleaned derivatives from private storage after auth and ownership checks.
       x-capability: wishMedia
       parameters:
       - name: t

@@ -1,0 +1,33 @@
+{
+  "name": "nook",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "api": "STAGE=local WEB_ORIGIN=http://localhost:3000 node --import tsx services/api-ts/local.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:api": "node --import tsx --test services/api-ts/**/*.test.ts",
+    "catalogue:check": "node scripts/catalogue.mjs --check",
+    "catalogue:generate": "node scripts/catalogue.mjs",
+    "build:web": "npm --prefix apps/web run build",
+    "build:netlify": "NOOK_STATIC_EXPORT=1 npm --prefix apps/web run build && node scripts/apply-csp.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "ogg-opus-decoder": "^1.7.5",
+    "opus-decoder": "^0.7.12",
+    "pg": "^8.23.1",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@netlify/functions": "^3.1.0",
+    "@types/node": "^22.13.4",
+    "@types/pg": "^8.11.11",
+    "tsx": "^4.23.16",
+    "typescript": "^5.7.3",
+    "yaml": "^2.7.0"
+  }
+}

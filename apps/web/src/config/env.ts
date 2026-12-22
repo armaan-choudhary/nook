@@ -1,8 +1,7 @@
 export interface RuntimeConfig {
   apiOrigin: string;
-  authIssuer: string;
-  authClientId: string;
-  appSyncUrl: string;
+  supabaseUrl: string;
+  supabaseAnonKey: string;
   artBaseUrl: string;
   fixtureMode: boolean;
 }
@@ -25,14 +24,13 @@ function isValidUrl(value: string): boolean {
 
 /**
  * Validates deployment and development runtime configuration.
- * Never silently falls back to demo/fixture data if API_ORIGIN is missing.
+ * Never silently falls back to demo/fixture data if required origins are missing.
  */
 export function loadRuntimeConfig(
   source: Record<string, string | undefined> = {
     NEXT_PUBLIC_API_ORIGIN: process.env.NEXT_PUBLIC_API_ORIGIN,
-    NEXT_PUBLIC_AUTH_ISSUER: process.env.NEXT_PUBLIC_AUTH_ISSUER,
-    NEXT_PUBLIC_AUTH_CLIENT_ID: process.env.NEXT_PUBLIC_AUTH_CLIENT_ID,
-    NEXT_PUBLIC_APPSYNC_URL: process.env.NEXT_PUBLIC_APPSYNC_URL,
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     NEXT_PUBLIC_ART_BASE_URL: process.env.NEXT_PUBLIC_ART_BASE_URL,
     NEXT_PUBLIC_FIXTURE_MODE: process.env.NEXT_PUBLIC_FIXTURE_MODE,
     NODE_ENV: process.env.NODE_ENV,
@@ -45,42 +43,36 @@ export function loadRuntimeConfig(
     throw new ConfigError("NEXT_PUBLIC_FIXTURE_MODE=opt-in is forbidden in production builds.");
   }
 
-  const apiOrigin = source.NEXT_PUBLIC_API_ORIGIN?.trim() ?? "";
-  if (!fixtureMode) {
-    if (!apiOrigin) {
-      throw new ConfigError(
-        "Missing NEXT_PUBLIC_API_ORIGIN. Provide a valid API origin or explicitly set NEXT_PUBLIC_FIXTURE_MODE=opt-in in development."
-      );
-    }
-    if (!isValidUrl(apiOrigin)) {
-      throw new ConfigError(`Invalid NEXT_PUBLIC_API_ORIGIN: "${apiOrigin}". Expected http(s) URL.`);
-    }
+  const supabaseUrl = source.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
+  if (supabaseUrl && !isValidUrl(supabaseUrl)) {
+    throw new ConfigError(`Invalid NEXT_PUBLIC_SUPABASE_URL: "${supabaseUrl}". Expected http(s) URL.`);
   }
 
-  const authIssuer = source.NEXT_PUBLIC_AUTH_ISSUER?.trim() ?? "";
-  if (authIssuer && !isValidUrl(authIssuer)) {
-    throw new ConfigError(`Invalid NEXT_PUBLIC_AUTH_ISSUER: "${authIssuer}".`);
-  }
-
-  const authClientId = source.NEXT_PUBLIC_AUTH_CLIENT_ID?.trim() ?? "";
-  if (authIssuer && !fixtureMode && !authClientId) {
+  const supabaseAnonKey = source.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
+  if (supabaseUrl && !fixtureMode && !supabaseAnonKey) {
     throw new ConfigError(
-      "Missing NEXT_PUBLIC_AUTH_CLIENT_ID. Required when NEXT_PUBLIC_AUTH_ISSUER is set."
+      "Missing NEXT_PUBLIC_SUPABASE_ANON_KEY. Required when NEXT_PUBLIC_SUPABASE_URL is set."
     );
   }
 
-  const appSyncUrl = source.NEXT_PUBLIC_APPSYNC_URL?.trim() ?? "";
-  if (appSyncUrl && !isValidUrl(appSyncUrl)) {
-    throw new ConfigError(`Invalid NEXT_PUBLIC_APPSYNC_URL: "${appSyncUrl}". Expected http(s) URL.`);
+  const apiOrigin = source.NEXT_PUBLIC_API_ORIGIN?.trim() ?? "";
+  if (apiOrigin && !isValidUrl(apiOrigin)) {
+    throw new ConfigError(`Invalid NEXT_PUBLIC_API_ORIGIN: "${apiOrigin}". Expected http(s) URL.`);
+  }
+
+  // In Supabase mode, empty apiOrigin defaults to same-origin (/v1/* on Netlify).
+  if (!fixtureMode && !apiOrigin && !supabaseUrl) {
+    throw new ConfigError(
+      "Missing NEXT_PUBLIC_API_ORIGIN or NEXT_PUBLIC_SUPABASE_URL. Provide a valid API/Supabase configuration or explicitly set NEXT_PUBLIC_FIXTURE_MODE=opt-in in development."
+    );
   }
 
   const artBaseUrl = source.NEXT_PUBLIC_ART_BASE_URL?.trim() || "/art";
 
   return {
     apiOrigin: apiOrigin.replace(/\/+$/, ""),
-    authIssuer: authIssuer.replace(/\/+$/, ""),
-    authClientId,
-    appSyncUrl: appSyncUrl.replace(/\/+$/, ""),
+    supabaseUrl: supabaseUrl.replace(/\/+$/, ""),
+    supabaseAnonKey,
     artBaseUrl: artBaseUrl.replace(/\/+$/, ""),
     fixtureMode,
   };

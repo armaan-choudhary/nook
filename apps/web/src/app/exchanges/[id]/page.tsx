@@ -54,7 +54,6 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
   const {
     isAuthenticated,
     isFixtureMode,
-    hasAuthIssuer,
     authError,
     devAccounts,
     signIn,
@@ -405,7 +404,7 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
                   <button
                     type="button"
                     className="nook-btn nook-btn-primary"
-                    onClick={() => (hasAuthIssuer ? void signIn() : router.push("/auth"))}
+                    onClick={() => router.push(`/auth?return=${encodeURIComponent(exchangeId ? `/exchanges/${exchangeId}` : "")}`)}
                   >
                     {messages.auth.signInAction}
                   </button>

@@ -136,8 +136,11 @@ export function ApiProvider({ children }: { children: ReactNode }) {
     client,
     token,
     !!bootstrap?.capabilities?.liveSync,
-    !!config?.apiOrigin.startsWith("http://"),
-    config?.appSyncUrl ?? ""
+    {
+      local: !!config && (config.apiOrigin.startsWith("http://") || (!config.supabaseUrl && !config.fixtureMode)),
+      supabaseUrl: config?.supabaseUrl ?? "",
+      supabaseAnonKey: config?.supabaseAnonKey ?? "",
+    }
   );
 
   if (configError || !config || !client) {

@@ -15,7 +15,7 @@ For initial setup, Christmas midnight in India on 25 December 2026 corresponds t
 
 **First working release.** After a write, invalidate the relevant queries. Refresh on focus and reconnect. While an active view is visible, use server-configured modest polling with jitter, backoff and rate-limit handling. Stop hidden-tab polling. No network request per animation frame. A demo using polling must be described accurately.
 
-**Live enhancement.** Use an authenticated AppSync subscription scoped per authorised account or resource. Publish a minimal change hint from a private mutation after a successful commit. Restrict publishers separately from subscribers. Confirm subscription permissions per scope. A guest session can continue using the visitor endpoint. The change hint is never an authorisation grant.
+**Live enhancement.** Use a private Supabase Realtime broadcast channel scoped per authorized account (`nook:<sha256(sub)>`). Publish only an opaque nonce from the API after a successful commit using the server-side service-role key. Restrict subscriptions via the `realtime.messages` RLS policy. A guest session can continue using the visitor endpoint. The change hint is never an authorization grant.
 
 Illustrative event structure for an owner-scoped channel only.
 

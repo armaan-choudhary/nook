@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { getSupabaseClient } from "@/auth/supabase";
 import { loadRuntimeConfig } from "@/config/env";
 import { FIXTURE_ACCOUNTS } from "@/fixtures/fixtureApiClient";
 
@@ -17,32 +18,37 @@ export interface DevAccount {
   displayName: string;
 }
 
+export interface AuthActionResult {
+  ok: boolean;
+  needsConfirmation?: boolean;
+  error?: string;
+}
+
 export interface AuthContextValue {
   userId: string | null;
   token: string | null;
   isAuthenticated: boolean;
   isFixtureMode: boolean;
-  hasAuthIssuer: boolean;
+  hasSupabaseAuth: boolean;
   authError: string | null;
   clearAuthError: () => void;
   devAccounts: ReadonlyArray<DevAccount>;
   signIn: (tokenOrAccountId?: string) => Promise<void>;
+  signInWithPassword: (email: string, password: string) => Promise<AuthActionResult>;
+  signUpWithPassword: (
+    email: string,
+    password: string,
+    displayName?: string
+  ) => Promise<AuthActionResult>;
   signOut: () => void;
   switchDevAccount: (nextUserId: string) => void;
   sessionVersion: number;
 }
 
 const FIXTURE_USER_KEY = "nook.fixture.userId";
-const RETURN_HUB = "nook.pkce.returnHub";
 const LIVE_TOKEN_KEY = "nook.auth.token";
-const PKCE_VERIFIER_KEY = "nook.pkce.verifier";
-const PKCE_STATE_KEY = "nook.pkce.state";
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-function normalizePath(path: string): string {
-  return path.length > 1 ? path.replace(/\/+$/, "") : path;
-}
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   const parts = token.split(".");
@@ -77,37 +83,34 @@ function isJwtExpired(token: string): boolean {
   return payload.exp * 1000 <= Date.now();
 }
 
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i] ?? 0);
-  }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function generateRandomUrlSafe(byteLength: number): string {
-  const bytes = new Uint8Array(byteLength);
-  crypto.getRandomValues(bytes);
-  return toBase64Url(bytes);
-}
-
-async function computePkceChallenge(verifier: string): Promise<string> {
-  const encoded = new TextEncoder().encode(verifier);
-  const digest = await crypto.subtle.digest("SHA-256", encoded);
-  return toBase64Url(new Uint8Array(digest));
-}
-
-function getSafeRuntimeAuthConfig(): { fixtureMode: boolean; authIssuer: string; authClientId: string } {
+function getSafeRuntimeAuthConfig(): {
+  fixtureMode: boolean;
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+} {
   try {
     const cfg = loadRuntimeConfig();
-    return { fixtureMode: cfg.fixtureMode, authIssuer: cfg.authIssuer, authClientId: cfg.authClientId };
+    return {
+      fixtureMode: cfg.fixtureMode,
+      supabaseUrl: cfg.supabaseUrl,
+      supabaseAnonKey: cfg.supabaseAnonKey,
+    };
   } catch {
-    return { fixtureMode: false, authIssuer: "", authClientId: "" };
+    return { fixtureMode: false, supabaseUrl: "", supabaseAnonKey: "" };
   }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { fixtureMode, authIssuer, authClientId } = useMemo(() => getSafeRuntimeAuthConfig(), []);
+  const { fixtureMode, supabaseUrl, supabaseAnonKey } = useMemo(
+    () => getSafeRuntimeAuthConfig(),
+    []
+  );
+  const hasSupabaseAuth = !fixtureMode && Boolean(supabaseUrl && supabaseAnonKey);
+  const supabase = useMemo(
+    () => (hasSupabaseAuth ? getSupabaseClient(supabaseUrl, supabaseAnonKey) : null),
+    [hasSupabaseAuth, supabaseAnonKey, supabaseUrl]
+  );
+
   const devAccounts: ReadonlyArray<DevAccount> = useMemo(
     () => (process.env.NODE_ENV !== "production" && fixtureMode ? FIXTURE_ACCOUNTS : []),
     [fixtureMode]
@@ -119,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearAuthError = useCallback(() => setAuthError(null), []);
   // Even two opaque local tokens can share the same fallback user ID.
   const [sessionVersion, setSessionVersion] = useState(0);
-  const resetSession = useCallback(() => setSessionVersion(version => version + 1), []);
+  const resetSession = useCallback(() => setSessionVersion((version) => version + 1), []);
 
   useEffect(() => {
     const restore = (event: PageTransitionEvent) => {
@@ -129,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("pageshow", restore);
   }, []);
 
-  // Restore sessionStorage state and handle Cognito PKCE callback on mount.
+  // Restore session state (fixture mode, Supabase Auth, or local bearer token mode).
   useEffect(() => {
     if (typeof window === "undefined") {
       return;
@@ -143,71 +146,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get("code");
-    const state = params.get("state");
-
-    if (code && state && authIssuer) {
-      window.history.replaceState(window.history.state, "", window.location.pathname);
-      const expectedState = window.sessionStorage.getItem(PKCE_STATE_KEY);
-      const verifier = window.sessionStorage.getItem(PKCE_VERIFIER_KEY);
-      const hub = window.sessionStorage.getItem(RETURN_HUB);
-      window.sessionStorage.removeItem(RETURN_HUB);
-      window.sessionStorage.removeItem(PKCE_STATE_KEY);
-      window.sessionStorage.removeItem(PKCE_VERIFIER_KEY);
-
-      if (expectedState && verifier && state === expectedState) {
-        const path = normalizePath(window.location.pathname);
-        if (!["/", "/auth", "/exchange/join"].includes(path)) return;
-        if (!authClientId) {
-          setAuthError("Sign-in is not configured properly. Please try again later.");
+    if (supabase) {
+      let active = true;
+      void supabase.auth.getSession().then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setAuthError("Your sign-in session could not be restored. Please sign in again.");
+          setToken(null);
+          setUserId(null);
           return;
         }
-        const redirectUri = `${window.location.origin}${path}`;
-        const body = new URLSearchParams({
-          grant_type: "authorization_code",
-          client_id: authClientId,
-          code,
-          redirect_uri: redirectUri,
-          code_verifier: verifier,
-        });
+        const session = data.session;
+        if (session?.access_token) {
+          setToken(session.access_token);
+          setUserId(session.user.id);
+        } else {
+          setToken(null);
+          setUserId(null);
+        }
+      });
 
-        void fetch(`${authIssuer}/oauth2/token`, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: body.toString(),
-        })
-          .then(async (res) => {
-            if (!res.ok) {
-              setAuthError("Sign-in could not be completed. Please try again.");
-              return;
-            }
-            const data = (await res.json()) as {
-              access_token?: string;
-            };
-            const nextToken = data.access_token ?? null;
-            if (!nextToken) {
-              setAuthError("Sign-in could not be completed. Please try again.");
-              return;
-            }
-            setAuthError(null);
-            window.sessionStorage.setItem(LIVE_TOKEN_KEY, nextToken);
-            const normalizedHub = hub ? normalizePath(hub) : "";
-            if (path === "/auth" && normalizedHub && /^\/exchanges\/[0-9a-f]{32}$/.test(normalizedHub)) {
-              window.location.replace(normalizedHub);
-              return;
-            }
-            setToken(nextToken);
-            setUserId(decodeJwtSubject(nextToken) ?? "user");
-          })
-          .catch(() => {
-            setToken(null);
-            setAuthError("Sign-in could not be completed. Please try again.");
-          });
-        return;
-      }
-      setAuthError("Your sign-in session expired or did not match. Please try again.");
-      return;
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (!active) return;
+        if (session?.access_token) {
+          setToken(session.access_token);
+          setUserId(session.user.id);
+        } else {
+          setToken(null);
+          setUserId(null);
+        }
+      });
+
+      return () => {
+        active = false;
+        subscription.unsubscribe();
+      };
     }
 
     const savedToken = window.sessionStorage.getItem(LIVE_TOKEN_KEY);
@@ -219,7 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setToken(savedToken);
       setUserId(decodeJwtSubject(savedToken) ?? "user");
     }
-  }, [authClientId, authIssuer, devAccounts, fixtureMode]);
+  }, [devAccounts, fixtureMode, supabase]);
 
   const signIn = useCallback(
     async (tokenOrAccountId?: string) => {
@@ -240,61 +215,90 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const trimmed = tokenOrAccountId?.trim();
-      if (trimmed) {
+      if (trimmed && !supabase) {
         resetSession();
         if (typeof window !== "undefined") {
           window.sessionStorage.setItem(LIVE_TOKEN_KEY, trimmed);
         }
         setToken(trimmed);
         setUserId(decodeJwtSubject(trimmed) ?? "user");
-        return;
-      }
-
-      if (authIssuer && typeof window !== "undefined") {
-        if (!authClientId) {
-          setAuthError("Sign-in is not configured properly. Please try again later.");
-          return;
-        }
-        setAuthError(null);
-        const verifier = generateRandomUrlSafe(48);
-        const state = generateRandomUrlSafe(24);
-        const challenge = await computePkceChallenge(verifier);
-        window.sessionStorage.setItem(PKCE_VERIFIER_KEY, verifier);
-        window.sessionStorage.setItem(PKCE_STATE_KEY, state);
-
-        const current = normalizePath(window.location.pathname);
-        const isHub = /^\/exchanges\/[0-9a-f]{32}$/.test(current);
-        const path = isHub ? "/auth" : current;
-        if (!["/", "/auth", "/exchange/join"].includes(path)) return;
-        if (isHub) window.sessionStorage.setItem(RETURN_HUB, current);
-        else window.sessionStorage.removeItem(RETURN_HUB);
-        const redirectUri = `${window.location.origin}${path}`;
-        const authUrl = new URL(`${authIssuer}/oauth2/authorize`);
-        authUrl.searchParams.set("response_type", "code");
-        authUrl.searchParams.set("client_id", authClientId);
-        authUrl.searchParams.set("redirect_uri", redirectUri);
-        authUrl.searchParams.set("scope", "openid profile email");
-        authUrl.searchParams.set("code_challenge_method", "S256");
-        authUrl.searchParams.set("code_challenge", challenge);
-        authUrl.searchParams.set("state", state);
-        window.location.assign(authUrl.toString());
       }
     },
-    [authClientId, authIssuer, devAccounts, fixtureMode, resetSession]
+    [devAccounts, fixtureMode, resetSession, supabase]
+  );
+
+  const signInWithPassword = useCallback(
+    async (email: string, password: string): Promise<AuthActionResult> => {
+      if (!supabase) {
+        return { ok: false, error: "Email sign-in is not configured." };
+      }
+      setAuthError(null);
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        const message = error.message || "Invalid email or password.";
+        setAuthError(message);
+        return { ok: false, error: message };
+      }
+      if (!data.session?.access_token) {
+        const message = "Sign-in could not be completed. Please try again.";
+        setAuthError(message);
+        return { ok: false, error: message };
+      }
+      resetSession();
+      setToken(data.session.access_token);
+      setUserId(data.session.user.id);
+      return { ok: true };
+    },
+    [resetSession, supabase]
+  );
+
+  const signUpWithPassword = useCallback(
+    async (
+      email: string,
+      password: string,
+      displayName?: string
+    ): Promise<AuthActionResult> => {
+      if (!supabase) {
+        return { ok: false, error: "Account creation is not configured." };
+      }
+      setAuthError(null);
+      const trimmedName = displayName?.trim() ?? "";
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: trimmedName ? { data: { display_name: trimmedName } } : undefined,
+      });
+      if (error) {
+        const message = error.message || "Could not create account. Please try again.";
+        setAuthError(message);
+        return { ok: false, error: message };
+      }
+      if (!data.session?.access_token) {
+        return { ok: true, needsConfirmation: true };
+      }
+      resetSession();
+      setToken(data.session.access_token);
+      setUserId(data.session.user.id);
+      return { ok: true, needsConfirmation: false };
+    },
+    [resetSession, supabase]
   );
 
   const signOut = useCallback(() => {
     if (typeof window !== "undefined") {
       window.sessionStorage.removeItem(FIXTURE_USER_KEY);
       window.sessionStorage.removeItem(LIVE_TOKEN_KEY);
-      window.sessionStorage.removeItem(RETURN_HUB);
-      window.sessionStorage.removeItem(PKCE_VERIFIER_KEY);
-      window.sessionStorage.removeItem(PKCE_STATE_KEY);
+    }
+    if (supabase) {
+      void supabase.auth.signOut();
     }
     setUserId(null);
     setToken(null);
     resetSession();
-  }, [resetSession]);
+  }, [resetSession, supabase]);
 
   const switchDevAccount = useCallback(
     (nextUserId: string) => {
@@ -317,24 +321,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token,
       isAuthenticated: fixtureMode ? Boolean(userId) : Boolean(token),
       isFixtureMode: fixtureMode,
-      hasAuthIssuer: Boolean(authIssuer),
+      hasSupabaseAuth,
       authError,
       clearAuthError,
       devAccounts,
       signIn,
+      signInWithPassword,
+      signUpWithPassword,
       signOut,
       switchDevAccount,
       sessionVersion,
     }),
     [
       authError,
-      authIssuer,
       clearAuthError,
       devAccounts,
       fixtureMode,
+      hasSupabaseAuth,
       sessionVersion,
       signIn,
+      signInWithPassword,
       signOut,
+      signUpWithPassword,
       switchDevAccount,
       token,
       userId,

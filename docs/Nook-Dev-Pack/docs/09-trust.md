@@ -4,7 +4,7 @@ Treat a screenshot of the raw network responses as part of product review. Hidin
 
 ## Identity and invitation rules
 
-- Use an established Cognito client with authorisation code and PKCE for a public browser client. Use exact allowed callback URLs, state verification and appropriate token validation. A browser must never receive a client secret. Authorise API scopes using access tokens. Validate issuer, audience or client ID, expiry and token purpose. Bind identities from verified claims.
+- Use Supabase Auth email/password sign-in for browser sessions. A browser must never receive the Supabase service-role key or database connection string. Verify access tokens server-side via Supabase Auth (`/auth/v1/user`) and bind identities from the verified `sub` claim hashed with SHA-256.
 - Protected routes must load current resource relationships. Changing a URL, role, member ID, season, anonymous flag or stored client state cannot grant rights. Never rely on an unguessable ID alone.
 - Treat tree and group links as separate capabilities. Use high-entropy tokens with at least 128 bits of unpredictability, explicit purpose, expiry, epoch and revocation. Keep digests server-side. Share tokens in fragments, remove from browser history once captured, and keep a short-lived intent across sign-in in scoped session state cleared immediately after use. Avoid third-party scripts and analytics on these routes. Do not use open redirects.
 - Render a generic preview for metadata crawlers. Never include private group names, wish contents, senders or reputation metrics in unfurls. Provide a copy-link fallback on unsupported browsers.

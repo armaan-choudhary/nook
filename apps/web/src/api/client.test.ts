@@ -60,14 +60,14 @@ it("invokes onUnauthorized on 401 SIGN_IN_REQUIRED for matching token", async ()
   expect(onUnauthorized).toHaveBeenCalledTimes(1);
 });
 
-it("allows cross-origin https presigned S3 upload without leaking Authorization", async () => {
+it("allows cross-origin https upload without leaking Authorization", async () => {
   const fetchSpy = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
   vi.stubGlobal("fetch", fetchSpy);
   const client = new HttpNookApiClient("https://api.example.com", () => "secret-bearer");
   await client.uploadWishMediaBlob(
     {
       mediaId: "m1",
-      uploadUrl: "https://nook-media.s3.ap-south-1.amazonaws.com/staging/abc?X-Amz-Signature=sig",
+      uploadUrl: "https://storage.example.supabase.co/storage/v1/object/upload/sign/nook-clean/abc?token=sig",
       requiredHeaders: { "Content-Type": "image/png", Authorization: "Bearer leak" },
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
       maxBytes: 1024,
@@ -104,12 +104,12 @@ it("rejects cross-origin http and javascript upload URLs", async () => {
   expect(fetchSpy).not.toHaveBeenCalled();
 });
 
-it("fetches cross-origin https presigned S3 attachment without Authorization header", async () => {
-  const s3Url = "https://nook-media.s3.ap-south-1.amazonaws.com/wishes/1?X-Amz-Signature=sig";
+it("fetches cross-origin https attachment without Authorization header", async () => {
+  const storageUrl = "https://storage.example.supabase.co/storage/v1/object/sign/nook-clean/1?token=sig";
   const fetchSpy = vi
     .fn()
     .mockResolvedValueOnce(
-      new Response(JSON.stringify({ readUrl: s3Url, expiresAt: new Date(Date.now() + 60_000).toISOString(), contentType: "image/png" }), {
+      new Response(JSON.stringify({ readUrl: storageUrl, expiresAt: new Date(Date.now() + 60_000).toISOString(), contentType: "image/png" }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       })
@@ -121,8 +121,8 @@ it("fetches cross-origin https presigned S3 attachment without Authorization hea
   const client = new HttpNookApiClient("https://api.example.com", () => "secret-bearer");
   const result = await client.getWishAttachmentReadUrl("t1", "w1", "m1");
   expect(result.readUrl).toBe("blob:mock-url");
-  const s3Init = fetchSpy.mock.calls[1]?.[1] as RequestInit;
-  expect(s3Init.headers).toBeUndefined();
-  expect(s3Init.credentials).toBe("omit");
-  expect(s3Init.redirect).toBe("error");
+  const storageInit = fetchSpy.mock.calls[1]?.[1] as RequestInit;
+  expect(storageInit.headers).toBeUndefined();
+  expect(storageInit.credentials).toBe("omit");
+  expect(storageInit.redirect).toBe("error");
 });

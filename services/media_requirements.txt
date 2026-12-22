@@ -1,5 +1,0 @@
-# Optional dependencies for the hosted MediaCleaner Lambda layer/container.
-# Kept separate from tests/requirements.txt and core Api Lambda packaging so
-# `make build` does not bundle native Pillow/PyAV binaries into the main API.
-Pillow
-av

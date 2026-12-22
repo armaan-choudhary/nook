@@ -526,7 +526,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Issue a short-lived upload grant. Hosted deployments return a presigned S3 PUT URL; local loopback SQLite mode uses the local-only PUT /v1/staging/{mediaId} helper route. */
+        /** @description Issue a short-lived same-origin upload grant (PUT /v1/staging/{mediaId}) for bounded raw media bytes validated and cleaned server-side into private derivative storage. */
         post: operations["createWishUploadGrant"];
         delete?: never;
         options?: never;
@@ -573,7 +573,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Issue a short-lived read URL after revealAt for the tree owner. Hosted deployments return a presigned S3 GET URL; local loopback SQLite mode uses the local-only GET .../content HMAC helper route. */
+        /** @description Issue a short-lived same-origin signed read URL after revealAt for the tree owner, streaming cleaned derivatives from private storage after auth and ownership checks. */
         get: operations["getWishAttachmentReadUrl"];
         put?: never;
         post?: never;

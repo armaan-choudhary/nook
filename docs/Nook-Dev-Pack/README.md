@@ -25,7 +25,7 @@ For the first review, try the anonymous link in a signed-out browser. Hang a wis
 | How do draws, exclusions and repairs work? | [Matching](docs/08-matching.md) |
 | How do we handle release times, privacy and abuse? | [Trust and safety](docs/09-trust.md) |
 | What happens on refresh, reconnect and reveal? | [Sync and time](docs/10-sync.md) |
-| How do we run locally and deploy on AWS? | [Operations](docs/11-operations.md) |
+| How do we run locally and deploy on Supabase + Netlify? | [Operations](docs/11-operations.md) |
 | What should the agent do next? | [Build tickets](docs/12-tickets.md) |
 | How do we implement the backend from scratch? | [Backend implementation plan](docs/16-backend-plan.md) |
 | What proves it works? | [Test plan](docs/13-tests.md) |

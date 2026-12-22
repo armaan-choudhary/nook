@@ -5,18 +5,40 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nook
+          POSTGRES_PASSWORD: nook_test_password
+          POSTGRES_DB: nook_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12.11'
       - uses: actions/setup-node@v4
         with:
           node-version: '26.13.1'
-      - uses: aws-actions/setup-sam@v2
       - run: make setup
-      - run: make check
-      - run: make build
+      - name: Apply Supabase migration to Postgres
+        env:
+          PGPASSWORD: nook_test_password
+        run: psql -h 127.0.0.1 -U nook -d nook_test -v ON_ERROR_STOP=1 -f supabase/migrations/0001_nook.sql
+      - name: Run checks (SQLite + Postgres)
+        env:
+          NOOK_TEST_PG_URL: postgresql://nook:nook_test_password@127.0.0.1:5432/nook_test
+        run: make check
+      - name: Build static export with CSP
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://demo.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-anon-key
+          NEXT_PUBLIC_API_ORIGIN: ""
+        run: make build
       - run: cd apps/web && npx playwright install --with-deps chromium
       - run: make smoke
       - name: Run Playwright E2E
@@ -29,14 +51,11 @@ jobs:
             apps/web/playwright-report
             apps/web/test-results
           if-no-files-found: ignore
-      - name: Rehearse static hosting with synthetic origins
+      - name: Rehearse hosted static export with mocked Supabase
         env:
-          NOOK_STAGE: dev
-          NOOK_RELEASE: ci
-          NOOK_WEB_ORIGIN: https://web.example.invalid
-          NOOK_API_ORIGIN: https://api.example.invalid
-          NOOK_OAUTH_ORIGIN: https://login.example.invalid
-          NOOK_CLIENT_ID: local-browser
+          NEXT_PUBLIC_SUPABASE_URL: https://supabase.example.invalid
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-anon-key
+          NEXT_PUBLIC_API_ORIGIN: ""
         run: |
-          make hosted
-          NOOK_TEST_RELEASE=ci node apps/web/scripts/identity-smoke.mjs
+          npm run build:netlify
+          node apps/web/scripts/identity-smoke.mjs

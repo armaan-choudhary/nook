@@ -378,10 +378,14 @@ export class HttpNookApiClient implements NookApiClient {
     if (blob.size <= 0 || blob.size > grant.maxBytes) {
       throw new ApiError(400, "INVALID_INPUT", "client_size_limit", false);
     }
-    const apiOrigin = new URL(this.baseUrl).origin;
+    const baseAbsolute =
+      typeof window !== "undefined"
+        ? new URL(this.baseUrl, window.location.origin)
+        : new URL(this.baseUrl, "http://localhost");
+    const apiOrigin = baseAbsolute.origin;
     let uploadUrl: URL;
     try {
-      uploadUrl = new URL(grant.uploadUrl, this.baseUrl);
+      uploadUrl = new URL(grant.uploadUrl, baseAbsolute);
     } catch {
       throw new ApiError(400, "INVALID_INPUT", "client_invalid_upload_url", false);
     }
@@ -463,10 +467,14 @@ export class HttpNookApiClient implements NookApiClient {
       { auth: true }
     );
     if (!result) return result;
-    const apiOrigin = new URL(this.baseUrl).origin;
+    const baseAbsolute =
+      typeof window !== "undefined"
+        ? new URL(this.baseUrl, window.location.origin)
+        : new URL(this.baseUrl, "http://localhost");
+    const apiOrigin = baseAbsolute.origin;
     let url: URL;
     try {
-      url = new URL(result.readUrl, this.baseUrl);
+      url = new URL(result.readUrl, baseAbsolute);
     } catch {
       throw new ApiError(404, "RESOURCE_UNAVAILABLE", "media_unavailable", false);
     }

@@ -1,0 +1,40 @@
+[build]
+  command = "npm ci && npm --prefix apps/web ci && npm run build:netlify"
+  publish = "apps/web/out"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NOOK_STATIC_EXPORT = "1"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["sharp", "pg"]
+
+# Same-origin API routing to Netlify Functions v2
+[[redirects]]
+  from = "/v1/*"
+  to = "/.netlify/functions/api"
+  status = 200
+  force = true
+
+# Dynamic exchange hub shell route (static export fallback)
+[[redirects]]
+  from = "/exchanges/*"
+  to = "/exchanges/shell.html"
+  status = 200
+
+# Baseline security headers (per-HTML script-hash CSP is injected by scripts/apply-csp.mjs)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), geolocation=(), microphone=(self)"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+
+[[headers]]
+  for = "/art/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

@@ -46,7 +46,6 @@ export default function JoinExchangePage() {
   const {
     isAuthenticated,
     isFixtureMode,
-    hasAuthIssuer,
     authError,
     devAccounts,
     signIn,
@@ -326,7 +325,7 @@ export default function JoinExchangePage() {
                     <button
                       type="button"
                       className="nook-btn nook-btn-primary"
-                      onClick={() => hasAuthIssuer ? void signIn() : router.push("/auth?return=join")}
+                      onClick={() => router.push("/auth?return=join")}
                     >
                       {messages.auth.signInAction}
                     </button>

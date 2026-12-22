@@ -2,30 +2,63 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AuthProvider, useAuth } from "./AuthContext";
 
+const mockConfig = {
+  apiOrigin: "https://api.example.com",
+  supabaseUrl: "",
+  supabaseAnonKey: "",
+  artBaseUrl: "/art",
+  fixtureMode: false,
+};
+
+const mockSignInWithPassword = vi.fn();
+const mockSignUp = vi.fn();
+const mockSignOut = vi.fn().mockResolvedValue({ error: null });
+const mockGetSession = vi.fn().mockResolvedValue({ data: { session: null }, error: null });
+const mockOnAuthStateChange = vi.fn().mockReturnValue({
+  data: { subscription: { unsubscribe: vi.fn() } },
+});
+
 vi.mock("@/config/env", () => ({
-  loadRuntimeConfig: () => ({
-    apiOrigin: "https://api.example.com",
-    authIssuer: "https://auth.example.com",
-    authClientId: "client-123",
-    appSyncUrl: "",
-    artBaseUrl: "/art",
-    fixtureMode: false,
-  }),
+  loadRuntimeConfig: () => mockConfig,
+}));
+
+vi.mock("@/auth/supabase", () => ({
+  getSupabaseClient: (url: string, key: string) =>
+    url && key
+      ? {
+          auth: {
+            getSession: mockGetSession,
+            onAuthStateChange: mockOnAuthStateChange,
+            signInWithPassword: mockSignInWithPassword,
+            signUp: mockSignUp,
+            signOut: mockSignOut,
+          },
+        }
+      : null,
 }));
 
 function makeJwt(payload: Record<string, unknown>): string {
   const b64 = (obj: unknown) =>
     btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return `${b64({ alg: "RS256" })}.${b64(payload)}.sig`;
+  return `${b64({ alg: "HS256" })}.${b64(payload)}.sig`;
 }
 
 function Probe() {
-  const { isAuthenticated, authError, signIn } = useAuth();
+  const { isAuthenticated, hasSupabaseAuth, authError, signInWithPassword, signUpWithPassword, signOut } = useAuth();
   return (
     <div>
       <span data-testid="auth">{String(isAuthenticated)}</span>
+      <span data-testid="supa">{String(hasSupabaseAuth)}</span>
       {authError && <p role="alert">{authError}</p>}
-      <button type="button" onClick={() => void signIn()}>Sign in</button>
+      <button type="button" onClick={() => void signInWithPassword("a@b.co", "secret123")}>
+        Email sign in
+      </button>
+      <button type="button" onClick={() => void signUpWithPassword("a@b.co", "secret123", "Maya")}>
+        Email sign up
+      </button>
+      <button type="button" onClick={() => signOut()}>
+        Sign out
+      </button>
     </div>
   );
 }
@@ -33,15 +66,22 @@ function Probe() {
 beforeEach(() => {
   window.sessionStorage.clear();
   window.history.replaceState({}, "", "/");
+  mockConfig.supabaseUrl = "";
+  mockConfig.supabaseAnonKey = "";
+  mockConfig.fixtureMode = false;
+  vi.clearAllMocks();
+  mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
+  mockOnAuthStateChange.mockReturnValue({
+    data: { subscription: { unsubscribe: vi.fn() } },
+  });
 });
 
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-it("drops expired JWT from sessionStorage on mount", () => {
+it("drops expired JWT from sessionStorage on mount in local token mode", () => {
   window.sessionStorage.setItem(
     "nook.auth.token",
     makeJwt({ sub: "u1", exp: Math.floor(Date.now() / 1000) - 60 })
@@ -73,34 +113,36 @@ it("keeps opaque non-JWT tokens for server-side validation", () => {
   expect(window.sessionStorage.getItem("nook.auth.token")).toBe("opaque-local-token");
 });
 
-it("surfaces authError when /oauth2/token returns non-ok", async () => {
-  window.sessionStorage.setItem("nook.pkce.state", "s1");
-  window.sessionStorage.setItem("nook.pkce.verifier", "v1");
-  window.history.replaceState({}, "", "/auth?code=abc&state=s1");
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("bad", { status: 400 })));
+it("supports Supabase email/password sign-in and sign-out", async () => {
+  mockConfig.supabaseUrl = "https://demo.supabase.co";
+  mockConfig.supabaseAnonKey = "anon-key";
+  mockSignInWithPassword.mockResolvedValue({
+    data: { session: { access_token: "supa-token-1", user: { id: "user-uuid-1" } } },
+    error: null,
+  });
 
   render(<AuthProvider><Probe /></AuthProvider>);
-  expect(await screen.findByRole("alert")).toBeTruthy();
-  expect(screen.getByTestId("auth").textContent).toBe("false");
+  expect(screen.getByTestId("supa").textContent).toBe("true");
+
+  fireEvent.click(screen.getByRole("button", { name: "Email sign in" }));
+  await waitFor(() => expect(screen.getByTestId("auth").textContent).toBe("true"));
+  expect(mockSignInWithPassword).toHaveBeenCalledWith({ email: "a@b.co", password: "secret123" });
+
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  await waitFor(() => expect(screen.getByTestId("auth").textContent).toBe("false"));
+  expect(mockSignOut).toHaveBeenCalledTimes(1);
 });
 
-it("handles trailing slash on /exchanges/<id>/ when starting PKCE sign-in", async () => {
-  const id = "a".repeat(32);
-  window.history.replaceState({}, "", `/exchanges/${id}/`);
-  const assignSpy = vi.fn();
-  const originalLocation = window.location;
-  Object.defineProperty(window, "location", {
-    configurable: true,
-    value: { ...originalLocation, pathname: `/exchanges/${id}/`, origin: "http://localhost:3000", search: "", assign: assignSpy },
+it("surfaces Supabase authError when email/password sign-in fails", async () => {
+  mockConfig.supabaseUrl = "https://demo.supabase.co";
+  mockConfig.supabaseAnonKey = "anon-key";
+  mockSignInWithPassword.mockResolvedValue({
+    data: { session: null },
+    error: { message: "Invalid login credentials" },
   });
-  try {
-    render(<AuthProvider><Probe /></AuthProvider>);
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    await waitFor(() => expect(assignSpy).toHaveBeenCalledTimes(1));
-    expect(window.sessionStorage.getItem("nook.pkce.returnHub")).toBe(`/exchanges/${id}`);
-    expect(String(assignSpy.mock.calls[0]?.[0])).toContain("client_id=client-123");
-    expect(String(assignSpy.mock.calls[0]?.[0])).toContain("redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth");
-  } finally {
-    Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
-  }
+
+  render(<AuthProvider><Probe /></AuthProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "Email sign in" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("Invalid login credentials");
+  expect(screen.getByTestId("auth").textContent).toBe("false");
 });
