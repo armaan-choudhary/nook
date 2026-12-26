@@ -12,11 +12,12 @@ import {
   type SceneManifest,
   type ScenePropPlacement,
 } from "@/art/manifest";
-import { layers, slots, sprite, thumbnail, type Appearance, type Sprite } from "@/art/appearance";
+import { slots, sprite, thumbnail, type Appearance, type Sprite } from "@/art/appearance";
 import { useSceneLook } from "./useSceneLook";
 import { Snowfall } from "@/components/Snowfall";
 import { PixelIcon } from "@/components/PixelUI";
 import { getMessages } from "@/i18n/messages";
+import yard from "@/art/mobileYard.json";
 import "./TreeScene.css";
 
 export const ORNAMENTS_PER_TREE = 10;
@@ -290,11 +291,18 @@ function anchored(asset: Sprite, x: number, y: number, scale: number, dpr: numbe
   };
 }
 
+// Reserve space for the heading and topper above, and the path and dock below.
+export function portraitTree(width: number, height: number, top = 0, bottom = 0) {
+  const ground = height * 0.69 - bottom;
+  const header = Math.max(height * 0.17, 104) + top;
+  return { ground, size: Math.max(1, Math.min(width * 1.04, (ground - header) / 1.06)) };
+}
+
 function measureScene(fitContainer: boolean, container?: HTMLElement | null): SceneMetrics {
-  const viewportWidth = fitContainer && container ? Math.max(1, container.clientWidth) : window.innerWidth;
-  const viewportHeight = fitContainer && container ? Math.max(1, container.clientHeight) : window.innerHeight;
+  const viewportWidth = container?.clientWidth ? container.clientWidth : window.innerWidth;
+  const viewportHeight = container?.clientHeight ? container.clientHeight : window.innerHeight;
   const dpr = window.devicePixelRatio || 1;
-  const portrait = fitContainer ? viewportWidth / viewportHeight <= 1.25 : viewportWidth / viewportHeight <= 0.9;
+  const portrait = fitContainer ? viewportWidth / viewportHeight <= 1.25 : viewportWidth / viewportHeight <= 0.9 || (viewportWidth <= 768 && viewportWidth <= viewportHeight);
 
   const frameWidth = snapToPhysicalPixel(
     portrait ? viewportWidth : Math.min(viewportWidth, viewportHeight * (16 / 9)),
@@ -312,7 +320,7 @@ function measureScene(fitContainer: boolean, container?: HTMLElement | null): Sc
   const backdropWidth = snapToPhysicalPixel(640 * backdropScale, dpr);
   const backdropHeight = snapToPhysicalPixel(360 * backdropScale, dpr);
   const backdropLeft = snapToPhysicalPixel((viewportWidth - backdropWidth) / 2, dpr);
-  const backdropTop = snapToPhysicalPixel(
+  let backdropTop = snapToPhysicalPixel(
     fitContainer && !portrait && backdropHeight > viewportHeight
       ? (viewportHeight - backdropHeight) * 0.38
       : (viewportHeight - backdropHeight) / 2,
@@ -330,23 +338,15 @@ function measureScene(fitContainer: boolean, container?: HTMLElement | null): Sc
       );
       treeTop = snapToPhysicalPixel(heroGround - treeSize * 0.97, dpr);
     } else {
-      const isCompact = viewportHeight < 680;
-      const isTabletPortrait = viewportWidth >= 600;
-      const snowLine = backdropTop + backdropHeight * 0.72;
-      const maxSafeGround = viewportHeight - (viewportWidth <= 360 ? 132 : 128);
-      const groundFactor = isTabletPortrait ? 0.735 : viewportHeight >= 860 ? 0.735 : 0.755;
-      const groundY = Math.max(snowLine, Math.min(backdropTop + backdropHeight * groundFactor, maxSafeGround));
-      const safeHeaderTop = isTabletPortrait ? 132 : isCompact ? 148 : 210;
-      const maxByHeader = Math.max(180, (groundY - safeHeaderTop) / 0.97);
-      treeSize = snapToPhysicalPixel(
-        Math.min(
-          viewportWidth * (isCompact ? 0.9 : 0.98),
-          viewportHeight * (isCompact ? 0.48 : 0.56),
-          maxByHeader
-        ),
-        dpr
-      );
-      treeTop = snapToPhysicalPixel(groundY - treeSize * 0.97, dpr);
+      const insets = container && getComputedStyle(container);
+      const top = parseFloat(insets?.paddingTop || "0") || 0;
+      const bottom = parseFloat(insets?.paddingBottom || "0") || 0;
+      // The source clearing starts at 69% of the painting. Bring it up
+      // behind the platform while keeping the sky full bleed.
+      backdropTop -= viewportHeight * 0.04 + bottom;
+      const layout = portraitTree(viewportWidth, viewportHeight, top, bottom);
+      treeSize = snapToPhysicalPixel(layout.size, dpr);
+      treeTop = snapToPhysicalPixel(layout.ground - treeSize * 0.97, dpr);
     }
   } else {
     treeSize = snapToPhysicalPixel(256 * scale, dpr);
@@ -542,7 +542,7 @@ export function TreeScene({
     update();
     window.addEventListener("resize", update);
     window.visualViewport?.addEventListener("resize", update);
-    const observer = fitContainer && typeof ResizeObserver !== "undefined" && stageRef.current
+    const observer = typeof ResizeObserver !== "undefined" && stageRef.current
       ? new ResizeObserver(update)
       : null;
     if (observer && stageRef.current) observer.observe(stageRef.current);
@@ -716,11 +716,18 @@ export function TreeScene({
     );
   };
 
-  const ground = metrics
-    ? isPortraitScene
-      ? metrics.treeTop + metrics.treeSize * 0.97
-      : metrics.treeTop + metrics.treeSize * 0.97
-    : 0;
+  const mobile = isPortraitScene && !fitContainer;
+  const sleepingBunny = look.pet === "pets/bunny" && !catAwake;
+  const ground = metrics ? metrics.treeTop + metrics.treeSize * 0.97 : 0;
+  const [yardFailed, setYardFailed] = useState(false);
+  const composite = mobile && !yardFailed;
+  function illustration(id: keyof typeof yard.assets, className: string) {
+    const asset = yard.assets[id];
+    return <img className={className} alt="" draggable={false}
+      width={asset.size[0]} height={asset.size[1]}
+      src={`${yard.basePath}/${asset.file}?sha256=${asset.sha256}`}
+      onError={() => setYardFailed(true)} />;
+  }
   const unit = metrics ? Math.min(metrics.frameWidth / 390, metrics.frameHeight / 400) : 1;
   const compactBottomClearance = Boolean(metrics && metrics.frameWidth <= 360);
   function position(prop: ScenePropPlacement) {
@@ -729,17 +736,7 @@ export function TreeScene({
     const { frameWidth: w, dpr } = metrics;
     if (prop.id === "moon") {
       const moonSize = snapToPhysicalPixel(Math.min(72, Math.max(46, 56 * unit)), dpr);
-      const treeTopY = ground - metrics.treeSize * 0.97;
-      const safeMoonTop = fitContainer
-        ? 14
-        : w >= 600
-          ? 124
-          : metrics.frameHeight < 680
-            ? 146
-            : 204;
-      const moonTop = fitContainer
-        ? Math.max(safeMoonTop, treeTopY + moonSize * 0.08)
-        : Math.max(safeMoonTop, Math.min(treeTopY - moonSize * 0.15, treeTopY + moonSize * 0.15));
+      const moonTop = metrics.treeTop + metrics.treeSize * 0.09;
       return {
         ...base,
         width: moonSize,
@@ -834,6 +831,9 @@ export function TreeScene({
         {lit && isActive && <span className="nook-tree-aura" aria-hidden="true" />}
         {lit && isActive && <span className="nook-tree-light-pool" aria-hidden="true" />}
         <span className="nook-tree-contact-shadow" aria-hidden="true" />
+        {mobile && isActive && (composite
+          ? illustration("base", "nook-mobile-base")
+          : <img className="nook-mobile-base" src={`${SCENERY_BASE}/tree-deck.png`} alt="" />)}
         {customTree ? <img className="nook-scene-tree-img" src={thumbnail(look.tree)} alt="" /> : treeAsset ? (
           <ArtAssetImage
             asset={treeAsset}
@@ -1025,139 +1025,164 @@ export function TreeScene({
     );
   };
 
+  function renderProp(prop: ScenePropPlacement) {
+    if (!fitContainer && (prop.id === "fence-left" || prop.id === "fence-right" || prop.id === "cardinal" || prop.id === "holly-left" || prop.id === "holly-right")) {
+      return null;
+    }
+    if (look.decor.leftInner && prop.id === "fence-left") return null;
+    if (look.decor.rightInner && ["fence-right", "cardinal"].includes(prop.id)) return null;
+    if (look.decor.leftOuter && prop.id === "holly-left") return null;
+    if (look.decor.rightOuter && prop.id === "holly-right") return null;
+    if (prop.id === "cat") {
+      if (look.pet === "none") return null;
+      const petStyle = !composite && pet && metrics ? {
+        ...anchored(pet,
+          metrics.portrait
+            ? metrics.frameWidth * PORTRAIT_PROP_LAYOUT.cat!.x
+            : (visibleGifts.length >= 3 ? 472 : 454) * metrics.scale,
+          metrics.portrait
+            ? ground + PORTRAIT_PROP_LAYOUT.cat!.bottomOffset * unit
+            : 336 * metrics.scale,
+          metrics.portrait ? unit * 0.96 : metrics.scale * 0.94, metrics.dpr),
+        zIndex: 34,
+      } : {};
+      const catAssetId = catAwake ? "prop.catSitting" : "prop.catSleeping";
+      const catAsset = findAsset(manifest, catAssetId);
+      if (!catAsset) return null;
+      const desktopCatStyle: CSSProperties | undefined = !isPortraitScene && metrics && prop.id === "cat"
+      ? {
+          left: snapToPhysicalPixel((visibleGifts.length >= 3 ? 448 : 426) * metrics.scale, metrics.dpr),
+          top: snapToPhysicalPixel(286 * metrics.scale, metrics.dpr),
+          width: snapToPhysicalPixel(56 * metrics.scale, metrics.dpr),
+          zIndex: 34,
+        }
+      : undefined;
+      return (
+        <button
+          key={prop.id}
+          type="button"
+          className="nook-world-prop nook-world-prop--cat"
+          style={composite ? undefined : { ...position(prop), ...desktopCatStyle, ...petStyle }}
+          aria-label={look.petName || (pet && "species" in pet ? pet.species : catAwake ? messages.art.awakeCat : messages.art.sleepingCat)}
+          aria-pressed={pet ? undefined : catAwake}
+          onFocus={() => setNamed(true)}
+          onBlur={() => setNamed(false)}
+          onClick={() => {
+            onPropInteract?.("cat");
+            setNamed(true);
+            setCatAwake(awake => !awake);
+          }}
+        >
+          {!composite && <span className="nook-world-prop__contact-shadow" aria-hidden="true" />}
+          {!(composite && sleepingBunny) && (pet ? <img key={look.pet + catAwake} className="nook-world-prop__image custom-pet" src={thumbnail(look.pet)} alt="" /> : propImage(prop, catAssetId))}
+          {!pet && !catAwake && (
+            <span className="nook-cat-zs" aria-hidden="true">
+              <span className="nook-cat-z nook-cat-z--1">z</span>
+              <span className="nook-cat-z nook-cat-z--2">z</span>
+            </span>
+          )}
+          {named && look.petName ? (
+            <span className="pet-name">{look.petName}</span>
+          ) : (
+            <span className="nook-scene-hint" aria-hidden="true">
+              <span>{catAwake ? "Awake" : "Sleeping"}</span>
+              <span className="nook-scene-hint__sub">Tap to {catAwake ? "let sleep" : "pet"}</span>
+            </span>
+          )}
+        </button>
+      );
+    }
+
+    const asset = findAsset(manifest, prop.assetId);
+    if (!asset) return null;
+    const content = propImage(prop);
+    const propStyle = composite ? undefined : position(prop);
+    if (prop.action === "wishes" && !isGuestView && onOpenWishes) {
+      const hasReadyWish = revealableWishCount > 0;
+      const readyLabel =
+        revealableWishCount === 1
+          ? "1 wish ready to open"
+          : `${revealableWishCount} wishes ready to open`;
+        return (
+        <button
+          key={prop.id}
+          type="button"
+          className={`nook-world-prop nook-world-prop--mailbox${hasReadyWish ? " has-new-wish" : ""}`}
+          style={propStyle}
+          aria-label={hasReadyWish ? `${messages.tree.listHeading} — ${readyLabel}` : messages.tree.listHeading}
+          onClick={() => {
+            onPropInteract?.("mailbox");
+            onOpenWishes();
+          }}
+        >
+          {!composite && <span className="nook-world-prop__contact-shadow" aria-hidden="true" />}
+          {!composite && content}
+          {hasReadyWish && (
+            <span className="nook-mailbox-badge" aria-hidden="true">
+              <PixelIcon name="sparkle" />
+            </span>
+          )}
+          <span className="nook-scene-hint" aria-hidden="true">
+            <PixelIcon name="wish-sealed" />
+            <span>{messages.tree.listHeading}</span>
+            {hasReadyWish && <span className="nook-scene-hint__sub">{readyLabel}</span>}
+          </span>
+        </button>
+      );
+    }
+
+    return (
+      <div
+        key={prop.id}
+        className={`nook-world-prop nook-world-prop--${prop.id}${prop.flipX ? " is-flipped" : ""}`}
+        style={propStyle}
+        aria-hidden="true"
+      >
+        {prop.id === "lantern" && (
+          <>
+            <span className="nook-lantern-snow-pool" />
+            <span className="nook-lantern-pixel-glow" />
+          </>
+        )}
+        {prop.id !== "cardinal" && (
+          <span className="nook-world-prop__contact-shadow" />
+        )}
+        {content}
+      </div>
+    );
+  }
+
+  function yardExtras(side: "left" | "right") {
+    return slots.filter(slot => slot.startsWith(side)).map(slot => {
+      const id = look.decor[slot];
+      const asset = id && sprite(id);
+      if (!asset) return null;
+      return <img key={slot} data-slot={slot} className="custom-decor" alt="" src={thumbnail(id)}
+        style={{ transform: `translateY(${100 - 100 * asset.anchor[1]! / asset.size[1]!}%)` }} />;
+    });
+  }
+
   const clearingContents = (
     <>
       {metrics && !fitContainer && (
         isPortraitScene ? (
           <>
-            {/* Portrait snow clearing overlay with S-curved footpath & bunny paw prints */}
-            <img
-              src={`${SCENERY_BASE}/winter-dusk-ground-overlay.png`}
-              alt=""
-              aria-hidden="true"
-              className="nook-portrait-ground-overlay"
-              style={{
-                left: 0,
-                top: snapToPhysicalPixel(ground - 56 * unit, metrics.dpr),
-                width: metrics.frameWidth,
-                height: Math.max(
-                  snapToPhysicalPixel(metrics.frameWidth * (323 / 360), metrics.dpr),
-                  metrics.frameHeight - (ground - 56 * unit)
-                ),
-              }}
-            />
-
-            {/* Back arc fences framing the clearing */}
-            <img
-              src={`${SCENERY_BASE}/fence-back-left.png`}
-              alt=""
-              aria-hidden="true"
-              className="nook-yard-prop nook-yard-prop--fence"
-              style={{
-                left: snapToPhysicalPixel(metrics.frameWidth * 0.02, metrics.dpr),
-                top: snapToPhysicalPixel(ground + 24 * unit - 68 * unit, metrics.dpr),
-                width: snapToPhysicalPixel(82 * unit, metrics.dpr),
-                zIndex: 6,
-              }}
-            />
-            <img
-              src={`${SCENERY_BASE}/fence-back-right.png`}
-              alt=""
-              aria-hidden="true"
-              className="nook-yard-prop nook-yard-prop--fence"
-              style={{
-                left: snapToPhysicalPixel(metrics.frameWidth - 82 * unit - metrics.frameWidth * 0.02, metrics.dpr),
-                top: snapToPhysicalPixel(ground + 24 * unit - 68 * unit, metrics.dpr),
-                width: snapToPhysicalPixel(82 * unit, metrics.dpr),
-                zIndex: 6,
-              }}
-            />
-
-            {/* Round wooden deck anchoring the tree trunk and presents */}
-            <div
-              className="nook-tree-deck"
-              aria-hidden="true"
-              style={{
-                left: snapToPhysicalPixel(metrics.frameWidth * 0.5 - 102 * unit, metrics.dpr),
-                top: snapToPhysicalPixel(ground + 28 * unit - 112 * unit, metrics.dpr),
-                width: snapToPhysicalPixel(204 * unit, metrics.dpr),
-                zIndex: 16,
-              }}
-            >
-              <span className="nook-deck-contact-shadow" />
-              <img
-                src={`${SCENERY_BASE}/tree-deck.png`}
-                alt=""
-                className="nook-world-prop__image"
-              />
-              {DECK_SPARKLES.map((s, idx) => (
-                <span
-                  key={idx}
-                  className="nook-deck-sparkle"
-                  style={{
-                    left: s.left,
-                    top: s.top,
-                    animationDelay: s.delay,
-                    animationDuration: s.dur,
-                  }}
-                />
-              ))}
-            </div>
-
-            {/* Foreground corner fences framing the mailbox & pet corner */}
-            <img
-              src={`${SCENERY_BASE}/fence-front-left.png`}
-              alt=""
-              aria-hidden="true"
-              className="nook-yard-prop nook-yard-prop--fence"
-              style={{
-                left: snapToPhysicalPixel(-6 * unit, metrics.dpr),
-                top: snapToPhysicalPixel(ground + 104 * unit - 78 * unit, metrics.dpr),
-                width: snapToPhysicalPixel(94 * unit, metrics.dpr),
-                zIndex: 31,
-              }}
-            />
-            <img
-              src={`${SCENERY_BASE}/fence-front-right.png`}
-              alt=""
-              aria-hidden="true"
-              className="nook-yard-prop nook-yard-prop--fence"
-              style={{
-                left: snapToPhysicalPixel(metrics.frameWidth - 88 * unit, metrics.dpr),
-                top: snapToPhysicalPixel(ground + 104 * unit - 78 * unit, metrics.dpr),
-                width: snapToPhysicalPixel(94 * unit, metrics.dpr),
-                zIndex: 31,
-              }}
-            />
-
-            {/* Tiny wooden MAIL signpost tucked beside the mailbox */}
-            <img
-              src={`${CUSTOM_DECOR_BASE}/mail-sign.png`}
-              alt=""
-              aria-hidden="true"
-              className="nook-yard-prop"
-              style={{
-                left: snapToPhysicalPixel(metrics.frameWidth * 0.245, metrics.dpr),
-                top: snapToPhysicalPixel(ground + 79 * unit - 40 * unit, metrics.dpr),
-                width: snapToPhysicalPixel(32 * unit, metrics.dpr),
-                zIndex: 33,
-              }}
-            />
-
-            {/* Cozy hollow-log shelter behind the companion on the lower-right */}
-            {look.pet !== "none" && (
-              <img
-                src={`${CUSTOM_DECOR_BASE}/log-shelter.png`}
-                alt=""
-                aria-hidden="true"
-                className="nook-yard-prop"
-                style={{
-                  left: snapToPhysicalPixel(metrics.frameWidth * 0.75, metrics.dpr),
-                  top: snapToPhysicalPixel(ground + 68 * unit - 52 * unit, metrics.dpr),
-                  width: snapToPhysicalPixel(68 * unit, metrics.dpr),
-                  zIndex: 32,
-                }}
-              />
+            {composite ? (
+              <>
+                {illustration("ground", "nook-mobile-ground")}
+                <div className="nook-yard nook-yard--left">
+                  {yardExtras("left")}
+                  {illustration("left", "nook-yard-art")}
+                  {!isGuestView && onOpenWishes && groundProps.filter(p => p.action === "wishes").map(renderProp)}
+                </div>
+                <div className="nook-yard nook-yard--right">
+                  {yardExtras("right")}
+                  {illustration(sleepingBunny ? "right" : "shelter", "nook-yard-art")}
+                  {groundProps.filter(p => p.id === "cat").map(renderProp)}
+                </div>
+              </>
+            ) : (
+              <img className="nook-mobile-ground" src={`${SCENERY_BASE}/winter-dusk-ground-overlay.png`} alt="" />
             )}
           </>
         ) : (
@@ -1285,7 +1310,7 @@ export function TreeScene({
         )
       )}
 
-      {metrics && slots.map((slot, index) => {
+      {!composite && metrics && slots.map((slot, index) => {
         const id = look.decor[slot];
         const asset = id && sprite(id);
         if (!asset) return null;
@@ -1311,138 +1336,13 @@ export function TreeScene({
             };
         return <img key={slot} data-slot={slot} className="custom-decor" alt="" src={thumbnail(id)} style={style} />;
       })}
-      {groundProps.map((prop) => {
-        if (!fitContainer && (prop.id === "fence-left" || prop.id === "fence-right" || prop.id === "cardinal" || prop.id === "holly-left" || prop.id === "holly-right")) {
-          return null;
-        }
-        if (look.decor.leftInner && prop.id === "fence-left") return null;
-        if (look.decor.rightInner && ["fence-right", "cardinal"].includes(prop.id)) return null;
-        if (look.decor.leftOuter && prop.id === "holly-left") return null;
-        if (look.decor.rightOuter && prop.id === "holly-right") return null;
-        if (prop.id === "cat") {
-          if (look.pet === "none") return null;
-          const petStyle = pet && metrics ? {
-            ...anchored(pet,
-              metrics.portrait
-                ? metrics.frameWidth * PORTRAIT_PROP_LAYOUT.cat!.x
-                : (visibleGifts.length >= 3 ? 472 : 454) * metrics.scale,
-              metrics.portrait
-                ? ground + PORTRAIT_PROP_LAYOUT.cat!.bottomOffset * unit
-                : 336 * metrics.scale,
-              metrics.portrait ? unit * 0.96 : metrics.scale * 0.94, metrics.dpr),
-            zIndex: 34,
-          } : {};
-          const catAssetId = catAwake ? "prop.catSitting" : "prop.catSleeping";
-          const catAsset = findAsset(manifest, catAssetId);
-          if (!catAsset) return null;
-          const desktopCatStyle: CSSProperties | undefined = !isPortraitScene && metrics && prop.id === "cat"
-          ? {
-              left: snapToPhysicalPixel((visibleGifts.length >= 3 ? 448 : 426) * metrics.scale, metrics.dpr),
-              top: snapToPhysicalPixel(286 * metrics.scale, metrics.dpr),
-              width: snapToPhysicalPixel(56 * metrics.scale, metrics.dpr),
-              zIndex: 34,
-            }
-          : undefined;
-        return (
-            <button
-              key={prop.id}
-              type="button"
-              className="nook-world-prop nook-world-prop--cat"
-              style={{ ...position(prop), ...desktopCatStyle, ...petStyle }}
-              aria-label={look.petName || (pet && "species" in pet ? pet.species : catAwake ? messages.art.awakeCat : messages.art.sleepingCat)}
-              aria-pressed={pet ? undefined : catAwake}
-              onFocus={() => setNamed(true)}
-              onBlur={() => setNamed(false)}
-              onClick={() => {
-                onPropInteract?.("cat");
-                setNamed(true);
-                setCatAwake(awake => !awake);
-              }}
-            >
-              <span className="nook-world-prop__contact-shadow" aria-hidden="true" />
-              {pet ? <img key={look.pet + catAwake} className="nook-world-prop__image custom-pet" src={thumbnail(look.pet)} alt="" /> : propImage(prop, catAssetId)}
-              {!pet && !catAwake && (
-                <span className="nook-cat-zs" aria-hidden="true">
-                  <span className="nook-cat-z nook-cat-z--1">z</span>
-                  <span className="nook-cat-z nook-cat-z--2">z</span>
-                </span>
-              )}
-              {named && look.petName ? (
-                <span className="pet-name">{look.petName}</span>
-              ) : (
-                <span className="nook-scene-hint" aria-hidden="true">
-                  <span>{catAwake ? "Awake" : "Sleeping"}</span>
-                  <span className="nook-scene-hint__sub">Tap to {catAwake ? "let sleep" : "pet"}</span>
-                </span>
-              )}
-            </button>
-          );
-        }
-
-        const asset = findAsset(manifest, prop.assetId);
-        if (!asset) return null;
-        const content = propImage(prop);
-        const propStyle = position(prop);
-        if (prop.action === "wishes" && !isGuestView && onOpenWishes) {
-          const hasReadyWish = revealableWishCount > 0;
-          const readyLabel =
-            revealableWishCount === 1
-              ? "1 wish ready to open"
-              : `${revealableWishCount} wishes ready to open`;
-          return (
-            <button
-              key={prop.id}
-              type="button"
-              className={`nook-world-prop nook-world-prop--mailbox${hasReadyWish ? " has-new-wish" : ""}`}
-              style={propStyle}
-              aria-label={hasReadyWish ? `${messages.tree.listHeading} — ${readyLabel}` : messages.tree.listHeading}
-              onClick={() => {
-                onPropInteract?.("mailbox");
-                onOpenWishes();
-              }}
-            >
-              <span className="nook-world-prop__contact-shadow" aria-hidden="true" />
-              {content}
-              {hasReadyWish && (
-                <span className="nook-mailbox-badge" aria-hidden="true">
-                  <PixelIcon name="sparkle" />
-                </span>
-              )}
-              <span className="nook-scene-hint" aria-hidden="true">
-                <PixelIcon name="wish-sealed" />
-                <span>{messages.tree.listHeading}</span>
-                {hasReadyWish && <span className="nook-scene-hint__sub">{readyLabel}</span>}
-              </span>
-            </button>
-          );
-        }
-
-        return (
-          <div
-            key={prop.id}
-            className={`nook-world-prop nook-world-prop--${prop.id}${prop.flipX ? " is-flipped" : ""}`}
-            style={propStyle}
-            aria-hidden="true"
-          >
-            {prop.id === "lantern" && (
-              <>
-                <span className="nook-lantern-snow-pool" />
-                <span className="nook-lantern-pixel-glow" />
-              </>
-            )}
-            {prop.id !== "cardinal" && (
-              <span className="nook-world-prop__contact-shadow" />
-            )}
-            {content}
-          </div>
-        );
-      })}
+      {!composite && groundProps.map(renderProp)}
 
       {assignedTrees.map((treeData, treeIndex) =>
         renderTreeUnit(treeIndex, treeData, treeGroups[treeIndex]?.length ?? 0)
       )}
 
-      {!isGuestView && visibleGifts.length <= 2 && DECOR_PARCELS.map((parcel) => {
+      {!composite && !isGuestView && visibleGifts.length <= 2 && DECOR_PARCELS.map((parcel) => {
         const asset = findAsset(manifest, parcel.assetId);
         if (!asset) return null;
         const style: CSSProperties = isPortraitScene && metrics
@@ -1484,7 +1384,11 @@ export function TreeScene({
           key={item.id}
           type="button"
           className="nook-scene-gift"
-          style={isPortraitScene && metrics ? {
+          style={mobile && metrics ? {
+            width: metrics.treeSize * 0.135,
+            left: metrics.frameWidth / 2 + (index - Math.min(visibleGifts.length, 4) / 2) * metrics.treeSize * 0.135,
+            top: ground - metrics.treeSize * 0.055,
+          } : isPortraitScene && metrics ? {
             width: Math.round(PORTRAIT_GIFT_SIZE * unit),
             left: Math.round(metrics.frameWidth * PORTRAIT_GIFT_X[index]! - (PORTRAIT_GIFT_SIZE * unit) / 2),
             top: Math.round(ground + PORTRAIT_GIFT_BOTTOM_OFFSET * unit - PORTRAIT_GIFT_SIZE * unit * (1 - DEFAULT_BOTTOM_PAD.gift)),

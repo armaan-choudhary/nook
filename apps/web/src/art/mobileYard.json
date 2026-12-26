@@ -1,0 +1,46 @@
+{
+  "revision": "mobile-yard-1",
+  "basePath": "/art/nook/runtime/scenery",
+  "assets": {
+    "left": {
+      "file": "yard-left.webp",
+      "size": [
+        480,
+        320
+      ],
+      "sha256": "0135cbd2f5573620449e1df21cb724af0c8650cd3f45b9d67705e616cd851e5b"
+    },
+    "right": {
+      "file": "yard-right.webp",
+      "size": [
+        480,
+        320
+      ],
+      "sha256": "7a32a441cfeaee8862ee17dd772df19d8a9aaa397f7d4fe52ab6dc4553af058e"
+    },
+    "base": {
+      "file": "tree-base.webp",
+      "size": [
+        540,
+        180
+      ],
+      "sha256": "16edac6cdecff4de8a28e021a3b833db1ccf769ebfe80b7de468c77e92e17bd8"
+    },
+    "ground": {
+      "file": "ground.webp",
+      "size": [
+        960,
+        640
+      ],
+      "sha256": "63925fac2a07bd68d3c9b941274f3cacc256f29e27c406b15d6eef1e4c362863"
+    },
+    "shelter": {
+      "file": "yard-right-empty.webp",
+      "size": [
+        480,
+        320
+      ],
+      "sha256": "ea23be4cfc3998c854179c7b23b7487daedca1f6fbef3b764b73e7179253902d"
+    }
+  }
+}

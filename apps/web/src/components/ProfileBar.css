@@ -1,3 +1,4 @@
+.mobile-label { display: none; }
 .nook-hud {
   position: fixed;
   top: 0;
@@ -532,241 +533,93 @@ main .nook-ambient-controls {
   }
 }
 
-@media (max-width: 767px) {
-  main .nook-ambient-controls {
-    gap: 7px;
-  }
-
-  .nook-ambient-controls .nook-ambient-btn {
-    width: 50px;
-    height: 48px;
-    min-height: 48px;
-    gap: 0;
-    padding: 0;
-  }
-
-  .nook-ambient-controls .nook-ambient-btn>span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-}
-
-@media (max-width: 767px) {
+@media (max-aspect-ratio: 9/10), (max-width: 768px) and (orientation: portrait) {
   header.nook-hud:has(.nook-owner) {
-    flex-direction: column;
-    align-items: center;
-    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 24px;
-    gap: 10px;
-    background: linear-gradient(180deg, rgba(16, 12, 42, 0.38) 0%, rgba(16, 12, 42, 0.14) 68%, transparent 100%);
+    padding: calc(env(safe-area-inset-top) + 1dvh) 4vw 0;
+    justify-content: center;
 
-    .nook-hud__left {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      width: 100%;
-      max-width: 100%;
-      text-align: center;
-    }
-
-    .nook-hud__brand {
-      align-self: flex-start;
-      display: inline-flex;
-      align-items: center;
-      justify-content: flex-start;
-      min-height: 44px;
-      gap: 5px;
-      margin-bottom: 0;
-    }
-
-    .nook-hud__wordmark {
-      min-height: 22px;
-      font-size: 16px;
-      line-height: 1.2;
-      letter-spacing: 0.05em;
-      color: rgba(255, 244, 216, 0.96);
-      text-shadow: 0 1px 4px rgba(16, 10, 40, 0.9), 2px 2px 0 #211842;
-    }
-
-    .nook-hud__brand-sparkle {
-      width: 18px;
-      height: 18px;
-    }
-
-    .nook-hud__identity {
-      align-items: center;
-      gap: 6px;
-    }
-
-    .nook-hud__tree-title {
-      font-size: clamp(16px, 4.6vw, 20px);
-      line-height: 1.45;
-      color: #fff8eb;
-      text-shadow: 0 2px 6px rgba(16, 10, 40, 0.9), 2px 2px 0 #211842;
-    }
-
-    .nook-hud__tree-meta {
-      flex-direction: row;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      max-width: min(340px, 100%);
-      font-size: 12.5px;
-      line-height: 1.4;
-      gap: 4px 8px;
-      color: #f6efff;
-      text-shadow: 0 1px 4px rgba(16, 10, 40, 0.95);
-    }
-
-    .nook-hud__countdown-badge {
-      min-height: 26px;
-      padding: 2px 8px 2px 5px;
-      gap: 4px;
-      font-size: 11px;
-    }
-
-    .nook-hud__countdown-badge .pixel-icon {
-      display: inline-block;
-      width: 14px;
-      height: 14px;
-    }
-
-    .nook-hud__actions {
-      width: 100%;
-      justify-content: center;
-      align-items: center;
-      gap: 10px;
-      margin-top: 2px;
-    }
-
-    .nook-hud-pill,
-    .nook-hud-cta {
-      padding: 0;
-      width: 46px;
-      height: 46px;
-      min-height: 46px;
-      position: relative;
-    }
-
+    .nook-hud__left { width: 100%; align-items: center; gap: 0; }
+    .nook-hud__brand { align-self: start; }
+    .nook-hud__wordmark { font-size: clamp(16px, 4vw, 22px); }
     .nook-hud__avatar {
-      position: absolute;
-      top: calc(16px + env(safe-area-inset-top, 0px));
-      right: 16px;
+      position: fixed;
+      top: calc(env(safe-area-inset-top) + 1dvh);
+      right: max(4vw, env(safe-area-inset-right));
       width: 44px;
       height: 44px;
-      background-size: 44px 44px;
-      flex: 0 0 44px;
     }
-
-    .nook-hud-pill__count {
-      display: none;
-    }
-
-    .nook-hud-pill__dot {
-      position: absolute;
-      top: -7px;
-      right: -7px;
-    }
-  }
-
-  .nook-dev-trigger {
-    opacity: 0.72;
-  }
-}
-
-@media (max-width: 767px) and (max-height: 680px) {
-  header.nook-hud:has(.nook-owner) {
-    padding-top: calc(10px + env(safe-area-inset-top, 0px));
-    gap: 5px;
-
-    .nook-hud__brand {
-      min-height: 40px;
-    }
-
-    .nook-hud__avatar {
-      top: calc(10px + env(safe-area-inset-top, 0px));
-      width: 40px;
-      height: 40px;
-      background-size: 40px 40px;
-    }
-
-    .nook-hud__tree-title {
-      font-size: 16px;
-    }
-
-    .nook-hud__tree-meta {
-      max-width: none;
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 4px 8px;
-      font-size: 11px;
-    }
-  }
-}
-
-@media (min-width: 600px) and (max-width: 767px) {
-  header.nook-hud:has(.nook-owner) {
-    flex-direction: row;
-    align-items: flex-start;
-    padding-block: calc(14px + env(safe-area-inset-top, 0px)) 10px;
-    padding-inline: 16px;
-
-    .nook-hud__left {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      text-align: left;
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-
-    .nook-hud__brand {
-      display: inline-flex;
-      align-self: flex-start;
-    }
-
-    .nook-hud__avatar {
-      position: static;
-      width: 46px;
-      height: 46px;
-      background-size: 46px 46px;
-    }
-
-    .nook-hud__tree-meta {
-      justify-content: flex-start;
-    }
-
-    .nook-hud__countdown-badge .pixel-icon {
-      display: inline-block;
-    }
-
+    .nook-owner { width: 100%; text-align: center; gap: .5dvh; }
+    .nook-hud__tree-title { max-width: 100%; font-size: clamp(17px, min(5.6vw, 3.5dvh), 32px); }
+    .nook-hud__tree-meta { justify-content: center; font-size: clamp(12px, 3.6vw, 18px); gap: 2vw; }
+    .nook-hud__tree-meta > span:not(:first-child, .nook-hud__countdown-badge) { display: none; }
     .nook-hud__actions {
-      width: auto;
-      flex: 0 0 auto;
-      justify-content: flex-end;
-      gap: 6px;
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom) + 1.6dvh);
+      inset-inline: max(3vw, env(safe-area-inset-left)) max(3vw, env(safe-area-inset-right));
+      margin: auto;
+      max-width: 34rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.38fr 1fr;
+      gap: 0;
+      border: 10px solid transparent;
+      border-image: url("/art/nook-ui/double/surfaces/midnight.png") 10 fill;
+      box-shadow: 0 4px 0 #180932;
     }
+    .nook-hud-pill, .nook-hud-cta {
+      position: relative;
+      flex-direction: column;
+      min-width: 0;
+      width: 100%;
+      height: clamp(46px, 7.4dvh, 70px);
+      padding: 0;
+      gap: 3px;
+      font: 700 clamp(11px, 3.35vw, 16px)/1.15 var(--font-body);
+      border: none;
+      backdrop-filter: none;
+      box-shadow: none;
+      background: transparent;
+    }
+    .nook-hud-cta { background: #ffbd44; border-radius: 6px; color: #311342; text-shadow: none; }
+    .nook-hud-pill__label-hide-mobile { display: inline; }
+    .nook-hud-pill__count, .desktop-label { display: none; }
+    .mobile-label { display: inline; }
+    .nook-hud-pill__dot { position: absolute; top: 5%; right: 15%; }
+    button .pixel-icon { width: clamp(24px, 4dvh, 36px); height: auto; }
+  }
 
-    .nook-hud-pill {
-      width: auto;
-      padding-inline: 6px;
-    }
+  header.nook-hud:has(.nook-owner) .nook-hud__countdown-badge { font-size: inherit; }
 
-    .nook-hud-pill__count {
-      display: inline-flex;
-    }
-
-    .nook-hud-pill__dot {
-      position: static;
-    }
+  main .nook-unwrap-toast {
+    top: calc(env(safe-area-inset-top) + 1dvh);
+    bottom: auto;
+    left: auto;
+    right: calc(4vw + 3.5rem);
+    padding: 0 .5rem;
+    min-height: 44px;
+    border: none;
+    background: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    animation: none;
+    color: #ffe194;
+    font-size: clamp(12px, 3.3vw, 16px);
+    gap: .25rem;
+    .desktop-label { display: none; }
+    .mobile-label { display: inline; }
+    .pixel-icon { width: 18px; height: 18px; flex-basis: 18px; }
   }
 }
 
 @media (max-width: 767px) {
+  header.nook-hud.nook-guest-hud .nook-hud__tree-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: clamp(16px, 4vw, 21px);
+  }
+
+  header.nook-hud.nook-guest-hud .nook-hud__identity { width: 100%; gap: 0; }
+
   header.nook-hud.nook-guest-hud {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

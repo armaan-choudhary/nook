@@ -16,14 +16,16 @@ img[data-art-missing="true"] {
   --py: 0;
   position: relative;
   width: 100%;
-  height: 100svh;
-  min-height: 36rem;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
   overflow: hidden;
   background: #28265f;
   isolation: isolate;
 }
 
 .nook-scene-stage--container {
+  padding: 0;
   height: 100%;
   min-height: 0;
 }
@@ -535,17 +537,59 @@ img[data-art-missing="true"] {
   z-index: 0;
 }
 
-.nook-portrait-ground-overlay {
+.nook-mobile-ground, .nook-mobile-base, .nook-yard {
   position: absolute;
-  z-index: 3;
-  display: block;
-  object-fit: cover;
-  object-position: center top;
-  image-rendering: pixelated;
   pointer-events: none;
+  image-rendering: pixelated;
   user-select: none;
-  -webkit-user-drag: none;
 }
+
+.nook-mobile-ground {
+  inset: auto 0 0;
+  width: 100%;
+  height: calc(34% + env(safe-area-inset-bottom));
+  object-fit: fill;
+  mask-image: linear-gradient(transparent, black 24%);
+  z-index: 3;
+}
+
+.nook-mobile-base {
+  width: 52%;
+  height: auto;
+  left: 24%;
+  top: 89%;
+  z-index: 0;
+}
+
+.nook-yard {
+  width: clamp(24vw, 25dvh, 40vw);
+  bottom: calc(env(safe-area-inset-bottom) + max(15dvh, 5rem + 2dvh));
+  z-index: 24;
+}
+
+.nook-yard--left { left: -2%; }
+.nook-yard--right { right: -2%; }
+.nook-yard .custom-decor {
+  z-index: -1;
+  width: 30%;
+  bottom: 79%;
+}
+.nook-yard--left .custom-decor { left: 6%; }
+.nook-yard--right .custom-decor { right: 6%; }
+.nook-yard .custom-decor[data-slot$="Inner"] { bottom: 102%; }
+.nook-yard--left .custom-decor[data-slot$="Inner"] { left: 33%; }
+.nook-yard--right .custom-decor[data-slot$="Inner"] { right: 33%; }
+.nook-yard-art { display: block; width: 100%; height: auto; }
+
+/* Hit areas follow the mailbox and the opening of the hollow log. */
+.nook-yard button {
+  min-width: 44px;
+  min-height: 44px;
+  width: 32%;
+}
+.nook-yard--left button { left: 48%; top: 4%; }
+.nook-yard--right button { left: 21%; bottom: 12%; }
+.nook-yard button .nook-scene-hint { max-width: 36vw; white-space: normal; }
 
 .nook-desktop-ground-overlay {
   position: absolute;
@@ -1366,10 +1410,7 @@ img[data-art-missing="true"] {
 }
 
 @media (max-aspect-ratio: 4 / 5) {
-  .nook-scene-stage:not(.nook-scene-stage--container) {
-    min-height: 100svh;
-    height: 100svh;
-  }
+
 
   .nook-snow-drifts {
     display: block;

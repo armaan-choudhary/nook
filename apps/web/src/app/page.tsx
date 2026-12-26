@@ -418,7 +418,7 @@ function HomeScene() {
         }}
       >
         <PixelIcon name="edit" />
-        <span className="nook-hud-pill__label-hide-mobile">Customise</span>
+        <span className="nook-hud-pill__label-hide-mobile"><span className="desktop-label">Customise</span><span className="mobile-label">Edit</span></span>
       </button>
 
       <button
@@ -476,9 +476,12 @@ function HomeScene() {
       >
         {shareJustCopied ? <PixelIcon name="check" /> : <PixelIcon name="share" />}
         <span className="nook-hud-pill__label-hide-mobile">
-          {shareJustCopied
-            ? messages.share.copied
-            : messages.tree.shareTreeAction}
+          {shareJustCopied ? messages.share.copied : (
+            <>
+              <span className="desktop-label">{messages.tree.shareTreeAction}</span>
+              <span className="mobile-label">Share</span>
+            </>
+          )}
         </span>
       </button>
     </>
@@ -766,10 +769,12 @@ function HomeScene() {
                     <button
                       type="button"
                       className="nook-unwrap-toast"
+                      aria-label={`${readySenderLabel} is ready to unwrap`}
                       onClick={() => handleSelectOrnamentById(readyOrnament.id)}
                     >
                       <PixelIcon name="sparkle" />
-                      <span>{readySenderLabel} is ready to unwrap</span>
+                      <span className="desktop-label">{readySenderLabel} is ready to unwrap</span>
+                      <span className="mobile-label">Unwrap wish</span>
                       <PixelIcon name="forward" />
                     </button>
                   )}
