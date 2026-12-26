@@ -9,11 +9,15 @@ test("portrait clearing keeps the path, title and actions clear", async ({ page 
   await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of [
     [320, 520], [320, 736], [345, 650], [360, 600], [360, 800], [375, 812],
-    [390, 640], [390, 844], [412, 915], [430, 680], [430, 932], [540, 760],
+    [390, 640], [390, 844], [412, 915], [430, 680], [430, 932], [446, 1000], [540, 760],
     [680, 960], [768, 820], [768, 1024], [768, 1180],
   ] as const) {
     await page.setViewportSize({ width, height });
     await expect.poll(async () => Math.round((await page.locator(".nook-scene-world").boundingBox())!.height)).toBe(height);
+    const santa = page.getByRole("button", { name: /^Secret Santa/ });
+    await santa.hover();
+    await santa.focus();
+    await expect(santa).not.toHaveAttribute("title");
     const layout = await page.evaluate(async () => {
       await Promise.all(Array.from(document.querySelectorAll<HTMLImageElement>(
         ".nook-yard-art, .nook-mobile-ground, .nook-mobile-base"
@@ -23,7 +27,9 @@ test("portrait clearing keeps the path, title and actions clear", async ({ page 
       const right = box(".nook-yard--right");
       const dock = box(".nook-hud__actions");
       const actions = document.querySelectorAll<HTMLElement>(".nook-hud-pill, .nook-hud-cta");
+      const labels = Array.from(actions, action => action.querySelector(".nook-hud-pill__label-hide-mobile")!.getBoundingClientRect());
       return {
+        aligned: Math.max(...labels.map(label => label.bottom)) - Math.min(...labels.map(label => label.bottom)) < 1,
         headerClear: box(".nook-owner").bottom <= box('[data-tree-active="true"] .nook-scene-topper').top,
         noticeClear: !document.querySelector(".nook-unwrap-toast") ||
           (box(".nook-unwrap-toast").left >= box(".nook-hud__brand").right &&
@@ -36,7 +42,7 @@ test("portrait clearing keeps the path, title and actions clear", async ({ page 
       };
     });
     expect.soft(layout, width + "x" + height).toEqual({
-      headerClear: true, noticeClear: true, pathClear: true, dockClear: true, groundCovered: true, actionsFit: true,
+      aligned: true, headerClear: true, noticeClear: true, pathClear: true, dockClear: true, groundCovered: true, actionsFit: true,
     });
     await page.screenshot({ scale: "css", path: info.outputPath(width + "x" + height + ".png") });
   }

@@ -559,15 +559,29 @@ main .nook-ambient-controls {
       margin: auto;
       max-width: 34rem;
       display: grid;
-      grid-template-columns: 1fr 1fr 1.38fr 1fr;
-      gap: 0;
-      border: 10px solid transparent;
-      border-image: url("/art/nook-ui/double/surfaces/midnight.png") 10 fill;
-      box-shadow: 0 4px 0 #180932;
+      grid-template-columns: .8fr 1fr 1.5fr 1fr;
+      column-gap: clamp(4px, 1.5vw, 8px);
+      padding: 10px;
+
+      /* Keep blur off the parent so the fixed avatar stays viewport-relative. */
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border: 10px solid transparent;
+        border-image: url("/art/nook-ui/double/surfaces/midnight-frame.png") 10 fill;
+        background: var(--surface-drawer);
+        -webkit-backdrop-filter: var(--glass-blur);
+        backdrop-filter: var(--glass-blur);
+        box-shadow: 0 4px 0 rgba(24, 9, 50, .65);
+      }
     }
     .nook-hud-pill, .nook-hud-cta {
       position: relative;
       flex-direction: column;
+      justify-content: center;
+      text-align: center;
       min-width: 0;
       width: 100%;
       height: clamp(46px, 7.4dvh, 70px);
@@ -579,6 +593,8 @@ main .nook-ambient-controls {
       box-shadow: none;
       background: transparent;
     }
+    :is(.nook-hud-pill, .nook-hud-cta):focus-visible { outline-offset: -3px; }
+    .nook-hud-cta:focus-visible { outline-color: #311342; }
     .nook-hud-cta { background: #ffbd44; border-radius: 6px; color: #311342; text-shadow: none; }
     .nook-hud-pill__label-hide-mobile { display: inline; }
     .nook-hud-pill__count, .desktop-label { display: none; }

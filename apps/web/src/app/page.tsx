@@ -410,7 +410,6 @@ function HomeScene() {
         id="customize-tree"
         className="nook-hud-pill"
         aria-label="Customise"
-        title="Customise"
         onClick={() => {
           setWishesDrawerOpen(false);
           setSecretSantaDrawerOpen(false);
@@ -425,7 +424,6 @@ function HomeScene() {
         type="button"
         className={`nook-hud-pill ${wishesDrawerOpen ? "nook-hud-pill--active" : ""}`}
         aria-label={`Wishes (${ornaments.length})`}
-        title={`Wishes (${ornaments.length})`}
         onClick={() => {
           setSecretSantaDrawerOpen(false);
           setWishesDrawerOpen((prev) => !prev);
@@ -447,7 +445,6 @@ function HomeScene() {
         className={`nook-hud-pill ${secretSantaDrawerOpen ? "nook-hud-pill--active" : ""
           }`}
         aria-label={`${messages.tree.giftsHeading} (${exchanges.length})`}
-        title={`${messages.tree.giftsHeading} (${exchanges.length})`}
         onClick={() => {
           setWishesDrawerOpen(false);
           setSelectedExchangeId(null);
@@ -470,18 +467,13 @@ function HomeScene() {
       <button
         type="button"
         className="nook-hud-cta"
-        aria-label={messages.tree.shareTreeAction}
-        title={shareJustCopied ? messages.share.copied : messages.tree.shareTreeAction}
+        aria-label={shareJustCopied ? messages.share.copied : messages.tree.shareTreeAction}
         onClick={handleShareClick}
       >
         {shareJustCopied ? <PixelIcon name="check" /> : <PixelIcon name="share" />}
         <span className="nook-hud-pill__label-hide-mobile">
-          {shareJustCopied ? messages.share.copied : (
-            <>
-              <span className="desktop-label">{messages.tree.shareTreeAction}</span>
-              <span className="mobile-label">Share</span>
-            </>
-          )}
+          <span className="desktop-label">{shareJustCopied ? messages.share.copied : messages.tree.shareTreeAction}</span>
+          <span className="mobile-label">{shareJustCopied ? "Copied" : "Share"}</span>
         </span>
       </button>
     </>
