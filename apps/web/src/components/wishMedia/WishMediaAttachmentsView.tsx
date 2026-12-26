@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Keepsake } from "@/keepsakes/Keepsake";
+import type { Card } from "@/keepsakes/templates";
+import type { Insert } from "@/keepsakes/render";
 import { useApi } from "@/api/ApiProvider";
 import { PixelButton, PixelIcon } from "@/components/PixelUI";
 import type { WishAttachmentDescriptor, WishMediaKind } from "@/contracts/api";
@@ -55,7 +58,8 @@ export function SealedAttachmentKinds({
 export interface WishMediaAttachmentsViewProps {
   treeId: string;
   wishId: string;
-  attachments: WishAttachmentDescriptor[];
+  attachments?: WishAttachmentDescriptor[];
+  letter?: Extract<Card, {kind: "letter"}>;
 }
 
 interface AttachmentLoadState {
@@ -63,10 +67,13 @@ interface AttachmentLoadState {
   readUrl?: string;
 }
 
+const emptyAttachments: WishAttachmentDescriptor[] = [];
+
 export function WishMediaAttachmentsView({
   treeId,
   wishId,
-  attachments,
+  attachments = emptyAttachments,
+  letter,
 }: WishMediaAttachmentsViewProps) {
   const { client } = useApi();
   const { wishMedia } = getMessages();
@@ -124,7 +131,17 @@ export function WishMediaAttachmentsView({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [expanded]);
 
-  if (attachments.length === 0) return null;
+  const media: Insert[] = [];
+  for (const att of attachments) {
+    const item = states[att.id];
+    if (item?.status === "ready" && item.readUrl && att.kind !== "voiceNote") {
+      media.push({kind: att.kind, url: item.readUrl});
+    }
+  }
+  const keepsake = letter && (letter.text.trim() || media.length > 0) ? (
+    <Keepsake card={letter} media={media} voice={attachments.some(a => a.kind === "voiceNote")} />
+  ) : null;
+  if (attachments.length === 0) return keepsake;
 
   return (
     <div className="wm-viewer" aria-label={wishMedia.attachmentsHeading}>
@@ -177,6 +194,7 @@ export function WishMediaAttachmentsView({
         );
       })}
 
+      {keepsake}
       {expanded && (
         <div
           className="wm-lightbox"

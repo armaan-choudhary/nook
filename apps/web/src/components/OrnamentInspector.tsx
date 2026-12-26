@@ -21,6 +21,7 @@ import { useServerClock } from "@/sync/useServerClock";
 import "./OrnamentInspector.css";
 
 export interface OrnamentInspectorProps {
+  recipient?: string;
   treeId: string;
   treeVersion: number;
   ornament: OwnerOrnament;
@@ -81,6 +82,7 @@ function pickShakeHint(ornamentId: string): string {
 }
 
 export function OrnamentInspector({
+  recipient,
   treeId,
   treeVersion,
   ornament,
@@ -365,14 +367,22 @@ export function OrnamentInspector({
             ) : wishDetail ? (
               <div className="nook-stationery-card__note">
                 <p className="nook-stationery-card__message">{wishDetail.text}</p>
-                {wishDetail.attachments && wishDetail.attachments.length > 0 && (
+                <p className="nook-stationery-card__signature">— {senderDisplay}</p>
+                {wishDetail.wishId === ornament.wishId && (
                   <WishMediaAttachmentsView
                     treeId={treeId}
                     wishId={wishDetail.wishId}
                     attachments={wishDetail.attachments}
+                    letter={ornamentAsset ? {
+                      kind: "letter",
+                      text: wishDetail.text,
+                      to: recipient,
+                      from: wishDetail.isAnonymous || ornament.isAnonymous
+                        ? undefined : wishDetail.senderLabel ?? undefined,
+                      ornament: manifest.basePath + "/" + ornamentAsset.file,
+                    } : undefined}
                   />
                 )}
-                <p className="nook-stationery-card__signature">— {senderDisplay}</p>
               </div>
             ) : null}
 

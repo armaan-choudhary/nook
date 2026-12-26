@@ -1,0 +1,60 @@
+.keepsake {
+  width: 100%;
+  margin: 8px auto;
+  min-width: 0;
+}
+.keepsake > .nook-btn {
+  width: 100%;
+  white-space: normal;
+}
+.keepsake-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  background: #19143d;
+  color: #fff1d2;
+  font: 15px/1.4 var(--font-body);
+  padding: 12px;
+  border: 2px solid #7966ab;
+  border-radius: 10px;
+  text-align: left;
+}
+.keepsake-editor textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  font:
+    600 20px/1.3 var(--font-letter),
+    cursive;
+  background: #fff2ce;
+  color: #532d36;
+  padding: 8px;
+}
+.keepsake-editor > img {
+  width: min(100%, 360px);
+  height: auto;
+  max-height: 54dvh;
+  object-fit: contain;
+  justify-self: center;
+  touch-action: pan-y pinch-zoom;
+}
+.keepsake-editor > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.keepsake-editor button {
+  min-height: 44px;
+  color: #241639;
+  background: #ffdb80;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.keepsake-editor button:disabled {
+  opacity: 0.55;
+}

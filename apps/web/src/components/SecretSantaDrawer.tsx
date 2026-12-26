@@ -1,5 +1,6 @@
 "use client";
 
+import { Keepsake } from "@/keepsakes/Keepsake";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ExchangeMailbox } from "@/components/ExchangeMailbox";
@@ -1268,6 +1269,7 @@ export function SecretSantaDrawer({
                         {!detail.shareActive && (
                           <p className="nook-helper">{messages.share.revokedNotice}</p>
                         )}
+                        {inviteUrl && detail.shareActive && !inviteBusy && <Keepsake card={{kind:"ticket",name:detail.name,deadline:formatShortDate(detail.joinUntil)}} />}
                         {inviteUrl && detail.shareActive && (
                           <input
                             type="text"

@@ -386,7 +386,7 @@ function resolveAsset(
   return findAsset(manifest, key) ?? manifest.assets.find((asset) => asset.kind === kind);
 }
 
-function assignOrnaments(
+export function assignOrnaments(
   ornaments: SceneOrnamentItem[],
   anchors: AnchorPoint[],
   manifest: SceneManifest

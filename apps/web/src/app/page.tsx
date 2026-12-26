@@ -820,6 +820,8 @@ function HomeScene() {
 
             {tree && selectedOrnament && (
               <OrnamentInspector
+                key={selectedOrnament.id}
+                recipient={ownerName}
                 treeId={tree.id}
                 treeVersion={tree.version}
                 ornament={selectedOrnament}
@@ -834,6 +836,8 @@ function HomeScene() {
 
             {tree && shareOpen && (
               <ShareTreeModal
+                season={bootstrap?.season.labelKey.match(/\d{4}/)?.[0] ?? bootstrap?.season.acceptingWishesUntil.slice(0, 4) ?? ""}
+                scene={{manifest,style:tree.styleId,appearance:tree.appearance,lights:lightsEnabled,ornaments:sceneOrnaments.map(o=>({...o,label:""}))}}
                 open={shareOpen}
                 tree={tree}
                 initialShareUrl={latestShareUrl}

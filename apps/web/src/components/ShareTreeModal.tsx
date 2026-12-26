@@ -1,5 +1,7 @@
 "use client";
 
+import { Keepsake } from "@/keepsakes/Keepsake";
+import type { TreeInput } from "@/keepsakes/tree";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApi } from "@/api/ApiProvider";
 import { ApiError, createIdempotencyKey } from "@/api/client";
@@ -9,6 +11,8 @@ import { formatMessage, getMessages } from "@/i18n/messages";
 import "./ShareTreeModal.css";
 
 export interface ShareTreeModalProps {
+  scene: TreeInput;
+  season: string;
   open: boolean;
   tree: TreeSummary;
   initialShareUrl?: string | null;
@@ -32,6 +36,7 @@ function toAbsoluteShareUrl(url: string | null): string | null {
 }
 
 export function ShareTreeModal({
+  scene, season,
   open,
   tree,
   initialShareUrl = null,
@@ -155,6 +160,8 @@ export function ShareTreeModal({
           </div>
         )}
 
+        <Keepsake card={{kind:"portrait",tree:scene,name:tree.displayName,season}} />
+        {displayShareUrl && tree.shareActive && !busy && <Keepsake card={{kind:"invitation",tree:scene,name:tree.displayName,season}} />}
         {displayShareUrl ? (
           <>
             <div className="share-tree-modal__link-group">
