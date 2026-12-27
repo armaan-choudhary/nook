@@ -89,6 +89,7 @@ export function NightGlassDrawer({
     dialog?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (dialog?.querySelector("dialog[open]")) return;
       if (event.target instanceof Element && event.target.closest("dialog[open]")) return;
       if (event.key === "Escape" && !closeDisabledRef.current) {
         if (event.target instanceof Element && event.target.closest(".nook-ss-form select")) {

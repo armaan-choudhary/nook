@@ -47,9 +47,12 @@ interface Props {
   saving: boolean;
   error: boolean;
   ambientControls: ReactNode;
+  portrait: ReactNode;
 }
 
-export function Customize({ open, draft, change, undo, close, save, saving, error, ambientControls }: Props) {
+export function Customize({ open, draft, change, undo, close, save, saving, error, ambientControls, portrait }: Props) {
+  const preview = useRef<HTMLDialogElement>(null);
+  const [showPortrait, setShowPortrait] = useState(false);
   const [category, setCategory] = useState<typeof categories[number]>("Looks");
   const [item, setItem] = useState("none");
   const body = useRef<HTMLDivElement>(null);
@@ -120,8 +123,18 @@ export function Customize({ open, draft, change, undo, close, save, saving, erro
       {error && <small role="alert">Couldn’t save. Your changes are still here.</small>}
       <div className="custom-footer">
         <PixelButton disabled={saving} onClick={close}>Cancel</PixelButton>
+        <PixelButton disabled={saving} aria-label="Tree portrait" onClick={() => {
+          setShowPortrait(true);
+          preview.current?.showModal();
+        }}>Portrait</PixelButton>
         <PixelButton disabled={saving} variant="honey" onClick={save}>{saving ? "Saving…" : error ? "Retry" : "Save"}</PixelButton>
       </div>
     </div>
+    <dialog ref={preview} className="tree-portrait" aria-label="Tree portrait"
+      onClose={() => setShowPortrait(false)}>
+      <h2>Tree portrait</h2>
+      {showPortrait && portrait}
+      <PixelButton onClick={() => preview.current?.close()}>Back to customisation</PixelButton>
+    </dialog>
   </NightGlassDrawer>;
 }

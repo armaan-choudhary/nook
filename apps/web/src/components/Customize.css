@@ -191,6 +191,8 @@
 }
 
 .custom-footer>button {
+  min-width: 0;
+  padding-inline: 4px;
   flex: 1;
 }
 
@@ -344,3 +346,17 @@
     padding: 6px 10px;
   }
 }
+.tree-portrait {
+  width: min(400px, 92vw);
+  max-height: 90dvh;
+  box-sizing: border-box;
+  padding: 16px;
+  background: #19143d;
+  color: #fff1d2;
+  border: 3px solid #ffdb80;
+  border-radius: 10px;
+  text-align: center;
+}
+.tree-portrait::backdrop { background: rgb(10 6 35 / 78%); }
+.tree-portrait h2 { margin: 0; font: 16px/1.5 var(--font-pixel); }
+.tree-portrait .keepsake-editor { border: 0; }

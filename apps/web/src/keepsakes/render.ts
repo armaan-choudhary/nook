@@ -54,9 +54,9 @@ export async function render(
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
   const hand = t.font === "letter";
-  let face = getComputedStyle(document.documentElement)
+  const face = getComputedStyle(document.documentElement)
     .getPropertyValue(hand ? "--font-letter" : "--font-pixel-face")
-    .trim();
+    .split(",")[0]?.trim();
   const font = (size: number) =>
     (hand ? "600 " : "400 ") +
     size +
@@ -87,8 +87,7 @@ export async function render(
         (card.kind === "letter" ? card.text : "") +
         "Nook",
     ).catch(() => {
-      // Measure and draw with the same fallback if the web font is offline.
-      face = hand ? "cursive" : "monospace";
+      // Keep the preferred family for any loaded glyphs. Canvas falls back per glyph.
     }),
     ...Array.from(paths, async (src) => images.set(src, await image(src))),
   ]);
@@ -109,30 +108,15 @@ export async function render(
   const files: File[] = [];
   async function save(index: number) {
     signal.throwIfAborted();
-    const output = story ? document.createElement("canvas") : canvas;
-    if (story) {
+    const useStory = story && card.kind !== "invitation";
+    const output = useStory ? document.createElement("canvas") : canvas;
+    if (useStory) {
       output.width = 1080;
       output.height = 1920;
       const frame = output.getContext("2d")!;
       frame.fillStyle = "#191435";
       frame.fillRect(0, 0, 1080, 1920);
-      if (card.kind === "invitation") {
-        // Keep the lower centre clear for a tappable sticker in the Story app.
-        for (let i = 0; i < 96; i++) {
-          const x = ((i * 71) % 180) * 6;
-          const y = ((i * 113) % 320) * 6;
-          if (x > 114 && x < 966 && y > 1392 && y < 1692) continue;
-          frame.fillStyle = i % 4 ? "#867abe" : "#ffdc85";
-          frame.fillRect(x, y, 6, 6);
-          if (i % 8 === 0) {
-            frame.fillRect(x - 12, y, 30, 6);
-            frame.fillRect(x, y - 12, 6, 30);
-          }
-        }
-        frame.drawImage(canvas, 45, 156, 990, 1221);
-      } else {
-        frame.drawImage(canvas, 0, (1920 - canvas.height) / 2);
-      }
+      frame.drawImage(canvas, 0, (1920 - canvas.height) / 2);
     }
     const blob = await new Promise<Blob>((resolve, reject) =>
       output.toBlob(v => v ? resolve(v) : reject(Error("PNG failed")), "image/png"),

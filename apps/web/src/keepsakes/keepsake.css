@@ -86,12 +86,5 @@
   border: none;
 }
 .share-tree-modal .keepsake-editor > img {
-  max-height: clamp(180px, 100dvh - 534px, 380px);
-}
-.keepsake-hint {
-  margin: 0 auto;
-  font-size: 14px;
-  max-width: 34ch;
-  text-align: center;
-  text-wrap: balance;
+  max-height: clamp(180px, 100dvh - 410px, 380px);
 }

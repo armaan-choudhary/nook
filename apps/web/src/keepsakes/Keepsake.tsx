@@ -41,7 +41,7 @@ export function Keepsake({ card, media, voice }: Props) {
 }
 
 export function KeepsakeEditor({ card, media = [], voice, inviteUrl }: Props & { inviteUrl?: string }) {
-  const [story, setStory] = useState(card.kind === "invitation");
+  const [story, setStory] = useState(false);
   const [included, setIncluded] = useState<string[]>([]);
   const inserts = media.filter(item => included.includes(item.url));
   const letter = card.kind === "letter" ? card : null;
@@ -196,13 +196,12 @@ export function KeepsakeEditor({ card, media = [], voice, inviteUrl }: Props & {
               </button>
             </div>
           )}
-          {inviteUrl && story && (
-            <p className="keepsake-hint">For Stories, copy the link and add a link sticker below the postcard.</p>
+          {card.kind !== "invitation" && (
+            <div role="group" aria-label="Card format">
+              <button type="button" aria-pressed={!story} onClick={() => setStory(false)}>Original</button>
+              <button type="button" aria-pressed={story} onClick={() => setStory(true)}>Story</button>
+            </div>
           )}
-          <div role="group" aria-label="Card format">
-            <button type="button" aria-pressed={!story} onClick={() => setStory(false)}>Original</button>
-            <button type="button" aria-pressed={story} onClick={() => setStory(true)}>Story</button>
-          </div>
           <div>
             <button
               type="button"

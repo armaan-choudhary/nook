@@ -49,7 +49,6 @@ export function ShareTreeModal({
   const messages = getMessages();
 
   const [shareUrl, setShareUrl] = useState<string | null>(initialShareUrl);
-  const [portrait, setPortrait] = useState(false);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -133,83 +132,69 @@ export function ShareTreeModal({
     <PixelModal labelledBy="share-tree-modal-title" onClose={onClose} closeDisabled={busy} closeLabel={messages.app.close} className="share-tree-modal">
         <div className="pixel-modal__header">
           <h2 id="share-tree-modal-title" className="pixel-modal__title">
-            {portrait ? "Tree portrait" : messages.share.title}
+            {messages.share.title}
           </h2>
         </div>
         <PixelDivider />
 
-        {portrait ? (
+        {error && (
+          <div className="nook-alert nook-alert-error" role="alert">
+            {error}
+          </div>
+        )}
+        {displayShareUrl && tree.shareActive && !busy ? (
           <>
-            <KeepsakeEditor card={{kind:"portrait",tree:scene,name:tree.displayName,season}} />
-            <button type="button" className="nook-btn" onClick={() => setPortrait(false)}>Back to invitation</button>
-          </>
-        ) : (
-          <>
-            {error && (
-              <div className="nook-alert nook-alert-error" role="alert">
-                {error}
-              </div>
-            )}
-
-            {displayShareUrl && tree.shareActive && !busy ? (
-              <>
-                <KeepsakeEditor
-                  card={{kind:"invitation",tree:scene,name:tree.displayName,season}}
-                  inviteUrl={displayShareUrl}
-                />
-                <div className="share-tree-modal__link-group">
-                  <div className="share-tree-modal__actions">
-                    <button
-                      type="button"
-                      className="nook-btn nook-btn-primary"
-                      onClick={() => void handleCopy()}
-                      disabled={busy}
-                    >
-                      {copied ? (
-                        <>
-                          <PixelIcon name="check" />
-                          <span>{messages.share.copied}</span>
-                        </>
-                      ) : (
-                        messages.share.copyLink
-                      )}
-                    </button>
-                    <button type="button" className="nook-btn" onClick={() => setPortrait(true)}>
-                      Tree portrait
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    readOnly
-                    className="nook-input"
-                    value={displayShareUrl}
-                    aria-label={messages.tree.shareTreeAction}
-                    onFocus={(e) => e.currentTarget.select()}
-                  />
-                </div>
-
-                {formattedExpiry && (
-                  <p className="share-tree-modal__expiry tabular-nums">
-                    {formatMessage(messages.share.expiresNotice, { date: formattedExpiry })}
-                  </p>
-                )}
-              </>
-            ) : busy ? (
-              <p style={{ margin: 0, fontSize: "14px", color: "var(--text-secondary)" }} role="status">
-                {messages.app.loading}
-              </p>
-            ) : (
+            <KeepsakeEditor
+              card={{kind:"invitation",tree:scene,name:tree.displayName,season}}
+              inviteUrl={displayShareUrl}
+            />
+            <div className="share-tree-modal__link-group">
               <div className="share-tree-modal__actions">
                 <button
                   type="button"
                   className="nook-btn nook-btn-primary"
-                  onClick={() => void ensureShareLink()}
+                  onClick={() => void handleCopy()}
+                  disabled={busy}
                 >
-                  {messages.app.retry}
+                  {copied ? (
+                    <>
+                      <PixelIcon name="check" />
+                      <span>{messages.share.copied}</span>
+                    </>
+                  ) : (
+                    messages.share.copyLink
+                  )}
                 </button>
               </div>
+              <input
+                type="text"
+                readOnly
+                className="nook-input"
+                value={displayShareUrl}
+                aria-label={messages.tree.shareTreeAction}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+            </div>
+            {formattedExpiry && (
+              <p className="share-tree-modal__expiry tabular-nums">
+                {formatMessage(messages.share.expiresNotice, { date: formattedExpiry })}
+              </p>
             )}
           </>
+        ) : busy ? (
+          <p style={{ margin: 0, fontSize: "14px", color: "var(--text-secondary)" }} role="status">
+            {messages.app.loading}
+          </p>
+        ) : (
+          <div className="share-tree-modal__actions">
+            <button
+              type="button"
+              className="nook-btn nook-btn-primary"
+              onClick={() => void ensureShareLink()}
+            >
+              {messages.app.retry}
+            </button>
+          </div>
         )}
     </PixelModal>
   );

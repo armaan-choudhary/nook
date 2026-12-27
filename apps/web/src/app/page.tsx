@@ -13,6 +13,7 @@ import { useApi } from "@/api/ApiProvider";
 import { ApiError, createIdempotencyKey } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
 import { useSceneManifest } from "@/art/useSceneManifest";
+import { KeepsakeEditor } from "@/keepsakes/Keepsake";
 import { Customize } from "@/components/Customize";
 import { LandingPage } from "@/components/LandingPage";
 import { original, parseAppearance, type Appearance } from "@/art/appearance";
@@ -403,6 +404,12 @@ function HomeScene() {
     </div>
   ) : null;
 
+  const seasonYear = bootstrap?.season.labelKey.match(/\d{4}/)?.[0] ?? bootstrap?.season.acceptingWishesUntil.slice(0, 4) ?? "";
+  const portraitScene = {
+    manifest, style: tree?.styleId ?? "", appearance: tree?.appearance, lights: lightsEnabled,
+    ornaments: sceneOrnaments.map(o => ({ ...o, label: "" })),
+  };
+
   const hudActionsSlot = tree ? (
     <>
       <button
@@ -711,6 +718,10 @@ function HomeScene() {
             {tree && (
               <>
                 <Customize open={!!draft} draft={draft ?? parseAppearance(tree.appearance) ?? original} saving={saving} error={saveError} ambientControls={ambientControls}
+                  portrait={<KeepsakeEditor card={{
+                    kind: "portrait", name: tree.displayName, season: seasonYear,
+                    tree: { ...portraitScene, appearance: draft ?? tree.appearance },
+                  }} />}
                   change={next => { setSaveError(false); setHistory(prev => [...prev, next]); }}
                   undo={history.length > 1 ? () => { setSaveError(false); setHistory(prev => prev.slice(0, -1)); } : undefined}
                   close={closeEditor} save={saveAppearance} />
@@ -836,8 +847,8 @@ function HomeScene() {
 
             {tree && shareOpen && (
               <ShareTreeModal
-                season={bootstrap?.season.labelKey.match(/\d{4}/)?.[0] ?? bootstrap?.season.acceptingWishesUntil.slice(0, 4) ?? ""}
-                scene={{manifest,style:tree.styleId,appearance:tree.appearance,lights:lightsEnabled,ornaments:sceneOrnaments.map(o=>({...o,label:""}))}}
+                season={seasonYear}
+                scene={portraitScene}
                 open={shareOpen}
                 tree={tree}
                 initialShareUrl={latestShareUrl}
