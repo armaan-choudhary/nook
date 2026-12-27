@@ -945,13 +945,16 @@ export function SecretSantaDrawer({
                         <div>
                           <button
                             type="button"
-                            className="nook-btn nook-btn-primary"
+                            className={`nook-btn nook-btn-primary${drawBusy ? " nook-ss-draw-busy" : ""}`}
                             disabled={drawBusy}
                             onClick={() => void handleDraw()}
                           >
-                            {drawBusy
-                              ? messages.app.saving
-                              : messages.exchange.drawAction}
+                            {drawBusy && <span className="nook-ss-draw-spinner" aria-hidden="true" />}
+                            <span>
+                              {drawBusy
+                                ? messages.app.saving
+                                : messages.exchange.drawAction}
+                            </span>
                           </button>
                         </div>
                       )}
@@ -1008,7 +1011,7 @@ export function SecretSantaDrawer({
                               </span>
                             </button>
                           ) : (
-                            <>
+                            <div className="nook-ss-recipient-revealed">
                               <div className="nook-ss-recipient-name-row">
                                 <h4 className="nook-ss-recipient-name">
                                   {assignment.recipientDisplayName}
@@ -1056,7 +1059,7 @@ export function SecretSantaDrawer({
                                     </p>
                                   )}
                               </dl>
-                            </>
+                            </div>
                           )}
 
                           {recipientRevealed && (canLock || canPurchase) && (

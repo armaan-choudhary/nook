@@ -10,6 +10,7 @@ import { render as paint } from "./render";
 
 vi.mock("./render", () => ({
   render: vi.fn(async () => [new File(["png"], "letter.png")]),
+  warmKeepsakeBackground: vi.fn(),
 }));
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };

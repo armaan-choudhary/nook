@@ -225,10 +225,50 @@
 .wish-sparks img:nth-child(2) { left: 80%; top: 32%; animation-delay: .18s; }
 .wish-sparks img:nth-child(3) { left: 12%; top: 68%; animation-delay: .32s; }
 @media (prefers-reduced-motion: no-preference) {
-  .wish-body { animation: turn-page .16s ease-out; }
-  @keyframes turn-page { from { opacity: .3; transform: translateY(4px); } }
+  .wish-body { animation: turn-page 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes turn-page {
+    from { opacity: 0.25; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .wish-grid button {
+    animation: wish-tile-pop 280ms cubic-bezier(0.22, 1.32, 0.36, 1) both;
+  }
+  .wish-grid button:nth-child(2) { animation-delay: 24ms; }
+  .wish-grid button:nth-child(3) { animation-delay: 48ms; }
+  .wish-grid button:nth-child(4) { animation-delay: 72ms; }
+  .wish-grid button:nth-child(5) { animation-delay: 96ms; }
+  .wish-grid button:nth-child(6) { animation-delay: 120ms; }
+  .wish-grid button:nth-child(7) { animation-delay: 144ms; }
+  .wish-grid button:nth-child(8) { animation-delay: 168ms; }
+  .wish-grid button:nth-child(9) { animation-delay: 192ms; }
+  .wish-grid button:nth-child(10) { animation-delay: 216ms; }
+  .wish-grid button:nth-child(11) { animation-delay: 240ms; }
+  .wish-grid button:nth-child(12) { animation-delay: 264ms; }
+  @keyframes wish-tile-pop {
+    from { opacity: 0; transform: scale(0.84) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .wish-grid button[aria-checked=true] .wish-sprite {
+    animation: wish-select-bounce 280ms cubic-bezier(0.22, 1.45, 0.36, 1);
+  }
+  @keyframes wish-select-bounce {
+    0% { transform: scale(0.88) rotate(-4deg); }
+    55% { transform: scale(1.16) rotate(3deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
   .wish-grid button:hover .wish-sprite { transform: translateY(-3px); }
   .wish-sprite { transition: transform .12s steps(3); }
+  .wish-success { animation: wish-success-pop 340ms cubic-bezier(0.22, 1.32, 0.36, 1); }
+  .wish-success h2 { animation: wish-title-pop 380ms cubic-bezier(0.22, 1.4, 0.36, 1); }
+  @keyframes wish-success-pop {
+    from { opacity: 0; transform: translateY(16px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes wish-title-pop {
+    0% { opacity: 0.4; transform: scale(0.9); }
+    60% { opacity: 1; transform: scale(1.04); }
+    100% { opacity: 1; transform: scale(1); }
+  }
   [data-arriving] .nook-ornament-sprite { animation: hang-wish .42s steps(6); }
   @keyframes hang-wish { from { opacity: 0; transform: translateY(-18px); } }
   .wish-sparks .pixel-icon { animation: wish-glint 1.3s steps(5); }

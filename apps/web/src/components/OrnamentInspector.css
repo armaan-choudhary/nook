@@ -104,7 +104,7 @@
   font-family: var(--font-body);
   font-size: 14px;
   line-height: 1.45;
-  animation: nook-letter-fade var(--dur-fast) var(--ease-out);
+  animation: nook-hint-pop 280ms cubic-bezier(0.22, 1.36, 0.36, 1);
 }
 
 .nook-envelope-card__actions {
@@ -137,17 +137,36 @@
 }
 
 .nook-stationery-card--unwrapping {
-  animation: nook-letter-unfold 360ms var(--ease-out);
+  animation: nook-letter-unfold 400ms cubic-bezier(0.22, 1.24, 0.36, 1);
 }
 
 @keyframes nook-letter-unfold {
-  from {
+  0% {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(16px) scale(0.95);
   }
-  to {
+  65% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(-2px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nook-hint-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -356,6 +375,18 @@
   width: 100%;
   min-height: 50px;
   font-size: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nook-stationery-card__controls .pixel-button {
+    transition: transform 140ms cubic-bezier(0.22, 1.32, 0.36, 1), filter 140ms ease;
+  }
+  .nook-stationery-card__controls .pixel-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+  }
+  .nook-stationery-card__controls .pixel-button:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
 }
 .nook-stationery-remove {
   min-height: 44px;

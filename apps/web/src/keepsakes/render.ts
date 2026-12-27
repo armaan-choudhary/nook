@@ -33,13 +33,55 @@ export function wrap(
   return result;
 }
 
-async function image(src: string) {
+// Cache decoded static /art/ sprites across keepsake opens and Story toggles.
+// User attachments (blob:/data:) are never cached across renders.
+const staticImageCache = new Map<string, Promise<HTMLImageElement>>();
+const loadedFontsBySet = new WeakMap<FontFaceSet, Set<string>>();
+
+function loadStaticImage(src: string): Promise<HTMLImageElement> {
   if (!/^\/art\/[\w./-]+$/.test(src) || src.includes(".."))
-    throw Error("Invalid artwork path");
-  const img = new Image();
-  img.src = src;
-  await img.decode();
-  return img;
+    return Promise.reject(Error("Invalid artwork path"));
+  const cached = staticImageCache.get(src);
+  if (cached) return cached;
+  const promise = (async () => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img;
+  })();
+  promise.catch(() => staticImageCache.delete(src));
+  staticImageCache.set(src, promise);
+  return promise;
+}
+
+export function warmKeepsakeBackground(kind: Card["kind"]) {
+  if (typeof Image === "undefined") return;
+  const t = templates[kind];
+  const root = "/art/keepsakes/";
+  void loadStaticImage(root + t.background).catch(() => {});
+  if (t.foreground) void loadStaticImage(root + t.foreground).catch(() => {});
+}
+
+async function ensureFont(fontSpec: string, sample: string) {
+  const fonts = document.fonts;
+  if (!fonts) return;
+  let seen = loadedFontsBySet.get(fonts);
+  if (!seen) {
+    seen = new Set();
+    loadedFontsBySet.set(fonts, seen);
+  }
+  const cacheKey = `${fontSpec}|${sample}`;
+  if (seen.has(cacheKey)) return;
+  try {
+    if (typeof fonts.check === "function" && fonts.check(fontSpec, sample)) {
+      seen.add(cacheKey);
+      return;
+    }
+    await fonts.load(fontSpec, sample);
+    seen.add(cacheKey);
+  } catch {
+    // Keep the preferred family for any loaded glyphs. Canvas falls back per glyph.
+  }
 }
 
 export type Insert = {kind: "image" | "doodle"; url: string};
@@ -76,16 +118,13 @@ export async function render(
   if (t.foreground) paths.add(root + t.foreground);
   if (card.kind === "letter") paths.add(card.ornament);
   const images = new Map<string, HTMLImageElement>();
+  const fontSample =
+    headings.map((h) => h.value).join("") +
+    (card.kind === "letter" ? card.text : "") +
+    "Nook";
   await Promise.all([
-    document.fonts.load(
-      font(48),
-      headings.map((h) => h.value).join("") +
-        (card.kind === "letter" ? card.text : "") +
-        "Nook",
-    ).catch(() => {
-      // Keep the preferred family for any loaded glyphs. Canvas falls back per glyph.
-    }),
-    ...Array.from(paths, async (src) => images.set(src, await image(src))),
+    ensureFont(font(48), fontSample),
+    ...Array.from(paths, async (src) => images.set(src, await loadStaticImage(src))),
   ]);
   signal.throwIfAborted();
   const b = t.body;
@@ -94,21 +133,26 @@ export async function render(
     ? wrap(printable(card.text).trim().replace(/(?:\r?\n[ \t]*){3,}/g, "\n\n"), t.width, s => ctx.measureText(s).width)
     : [];
   const count = Math.max(1, groups.length);
-  // Decode every authorised visual before exporting. Never send a partial wish.
-  const photos = [];
+  // Decode every authorised visual in parallel before exporting. Never send a partial wish.
+  const photos: { image: HTMLImageElement; width: number; height: number; top: number }[] = [];
   let mediaHeight = 0;
   if (b && card.kind === "letter") {
     if (!lines.length && !inserts.length) return [];
-    for (const {url} of inserts) {
-      signal.throwIfAborted();
-      if (!/^(blob:|data:image\/(png|jpeg|webp);base64,)/.test(url)) throw Error("Local image required");
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      const scale = Math.min(732 / image.naturalWidth, 690 / image.naturalHeight);
-      const width = Math.round(image.naturalWidth * scale);
-      const height = Math.round(image.naturalHeight * scale);
-      photos.push({image, width, height, top: 342 + lines.length * b.leading + mediaHeight});
+    const decoded = await Promise.all(
+      inserts.map(async ({ url }) => {
+        if (!/^(blob:|data:image\/(png|jpeg|webp);base64,)/.test(url)) throw Error("Local image required");
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        return img;
+      })
+    );
+    signal.throwIfAborted();
+    for (const img of decoded) {
+      const scale = Math.min(732 / img.naturalWidth, 690 / img.naturalHeight);
+      const width = Math.round(img.naturalWidth * scale);
+      const height = Math.round(img.naturalHeight * scale);
+      photos.push({ image: img, width, height, top: 342 + lines.length * b.leading + mediaHeight });
       mediaHeight += height + 102;
     }
   }

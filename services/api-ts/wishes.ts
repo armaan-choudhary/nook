@@ -16,13 +16,8 @@ import {
   wishText,
 } from "./validation.js";
 
-// Temporary winter-2026 test window. Keep persisted dates and the submission cutoff intact.
-export function wishRevealAt(seasonId: unknown, scheduled: string, now: Date): string {
-  const testStart = "2026-12-25T18:30:00Z"; // Dec 26, midnight IST
-  if (seasonId === "winter-2026" && scheduled === "2026-12-31T18:30:00Z" &&
-      now.getTime() >= Date.parse(testStart) && now.getTime() < Date.parse(scheduled)) {
-    return testStart;
-  }
+// Always honor the scheduled reveal date (winter-2026: 2026-12-31T18:30:00Z = Jan 1, 2027 IST).
+export function wishRevealAt(_seasonId: unknown, scheduled: string, _now: Date): string {
   return scheduled;
 }
 

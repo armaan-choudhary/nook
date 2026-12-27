@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PixelButton, PixelIconButton, PixelIcon } from "@/components/PixelUI";
 import type { Card } from "./templates";
-import { render, type Insert } from "./render";
+import { render, warmKeepsakeBackground, type Insert } from "./render";
 import { archive } from "./zip";
 import "./keepsake.css";
 
@@ -61,34 +61,54 @@ export function KeepsakeEditor({ card, media = [], voice, inviteUrl, copyAction 
   const [notice, setNotice] = useState("");
   const [attempt, retry] = useState(0);
   const touch = useRef<number | null>(null);
-  const key = JSON.stringify({ story, inserts: media, card });
+  const cacheRef = useRef(new Map<string, { files: File[]; urls: string[] }>());
+  const key = JSON.stringify({
+    story,
+    card,
+    inserts: media.map((item) => ({ kind: item.kind, len: item.url.length, head: item.url.slice(0, 64), tail: item.url.slice(-24) })),
+  });
+  const latestRef = useRef({ card, media, story });
+  latestRef.current = { card, media, story };
   useEffect(() => {
+    warmKeepsakeBackground(card.kind);
+  }, [card.kind]);
+  useEffect(() => {
+    const cached = cacheRef.current.get(key);
+    if (cached) {
+      setPage(0);
+      setNotice("");
+      setFailure("");
+      setResult({ key, files: cached.files, urls: cached.urls });
+      return;
+    }
     const controller = new AbortController();
-    const urls: string[] = [];
-    const timer = setTimeout(() => {
-      const request = JSON.parse(key);
-      render(request.card, controller.signal, request)
-        .then((files) => {
-          if (controller.signal.aborted) return;
-          for (const file of files) urls.push(URL.createObjectURL(file));
-          setPage(0);
-          setNotice("");
-          setFailure("");
-          setResult({ key, files, urls });
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setFailure(key);
-        });
-    }, 120);
+    const { card: reqCard, media: reqMedia, story: reqStory } = latestRef.current;
+    render(reqCard, controller.signal, { story: reqStory, inserts: reqMedia })
+      .then((files) => {
+        if (controller.signal.aborted) return;
+        const urls = files.map((file) => URL.createObjectURL(file));
+        cacheRef.current.set(key, { files, urls });
+        setPage(0);
+        setNotice("");
+        setFailure("");
+        setResult({ key, files, urls });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailure(key);
+      });
     return () => {
-      clearTimeout(timer);
       controller.abort();
     };
   }, [key, attempt]);
-  useEffect(
-    () => () => result?.urls.forEach((url) => URL.revokeObjectURL(url)),
-    [result],
-  );
+  useEffect(() => {
+    const cache = cacheRef.current;
+    return () => {
+      for (const entry of cache.values()) {
+        entry.urls.forEach((url) => URL.revokeObjectURL(url));
+      }
+      cache.clear();
+    };
+  }, []);
   const ready = result?.key === key ? result : undefined;
   const file = ready?.files[page];
   const linkOnly = inviteUrl && file && typeof navigator.canShare === "function" &&

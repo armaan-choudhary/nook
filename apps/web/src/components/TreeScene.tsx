@@ -591,6 +591,13 @@ export function TreeScene({
   const lit = lightsEnabled && look.lights !== "off";
   const legacy = lit && look.lights === "original" && !customTree;
   const palette = look.lights === "original" ? "candlelight" : look.lights;
+  const lookKey = `${look.tree}|${look.topper}|${look.lights}|${look.pet}`;
+  const [trackedLook, setTrackedLook] = useState(lookKey);
+  const [swapPulse, setSwapPulse] = useState(0);
+  if (trackedLook !== lookKey) {
+    setTrackedLook(lookKey);
+    setSwapPulse((n) => n + 1);
+  }
   const treeAsset = findAsset(
     manifest,
     legacy ? "tree.spruce-lit" : "tree.spruce"
@@ -834,6 +841,10 @@ export function TreeScene({
         {mobile && isActive && (composite
           ? illustration("base", "nook-mobile-base")
           : <img className="nook-mobile-base" src={`${SCENERY_BASE}/tree-deck.png`} alt="" />)}
+        <div
+          key={isActive && swapPulse > 0 ? `swap-${swapPulse}` : "steady"}
+          className={`nook-tree-swap-layer${isActive && swapPulse > 0 ? " is-swapping" : ""}`}
+        >
         {customTree ? <img className="nook-scene-tree-img" src={thumbnail(look.tree)} alt="" /> : treeAsset ? (
           <ArtAssetImage
             asset={treeAsset}
@@ -845,6 +856,15 @@ export function TreeScene({
         ) : null}
 
         {lit && !legacy && <img className="nook-scene-tree-img" src={thumbnail(palette)} alt="" />}
+        {isActive && swapPulse > 0 && (
+          <span className="nook-tree-swap-shimmer" aria-hidden="true">
+            <span className="nook-tree-swap-spark nook-tree-swap-spark--1" />
+            <span className="nook-tree-swap-spark nook-tree-swap-spark--2" />
+            <span className="nook-tree-swap-spark nook-tree-swap-spark--3" />
+            <span className="nook-tree-swap-spark nook-tree-swap-spark--4" />
+          </span>
+        )}
+        </div>
         {lit && isActive && (
           <span className="nook-tree-twinkles" aria-hidden="true">
             {TREE_LIGHT_TWINKLES.map((light, idx) => (

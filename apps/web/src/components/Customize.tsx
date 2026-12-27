@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   applyPreset, assets, lightLayers, original, placeDecor, presets, slots, sprite, thumbnail,
   type Appearance, type Slot,
@@ -15,7 +15,7 @@ const groups = {
   Pet: ["none", "tabby", ...Object.keys(assets).filter(id => id.startsWith("pets/"))],
   Decor: ["none", ...Object.keys(assets).filter(id => id.startsWith("decor/"))],
 };
-const labels: Record<string, string> = { star: "Gold star", spruce: "Classic spruce", tabby: "Tabby", original: "Original" };
+const labels: Record<string, string> = { star: "Gold Star", spruce: "Classic Spruce", tabby: "Tabby", original: "Original" };
 const positions: Record<Slot, string> = {
   leftOuter: "Far left", leftInner: "Left", rightInner: "Right", rightOuter: "Far right",
 };
@@ -26,13 +26,19 @@ function label(id: string) {
   return name.charAt(0).toUpperCase() + name.slice(1).replaceAll("-", " ");
 }
 
-function Choice({ id, title, selected, choose }: {
-  id: string; title: string; selected: boolean; choose: () => void;
+function Choice({ id, title, subtitle, selected, choose }: {
+  id: string; title: string; subtitle?: string; selected: boolean; choose: () => void;
 }) {
   const src = thumbnail(id);
-  return <button type="button" aria-pressed={selected} onClick={choose}>
+  return <button type="button" aria-pressed={selected} onClick={choose}
+    className={subtitle ? "custom-look-card" : undefined}>
     {src && <img alt="" src={src} width={54} height={54} draggable={false} />}
-    {title}
+    {subtitle ? (
+      <span className="custom-look-meta">
+        <span className="custom-look-title">{title}</span>
+        <span className="custom-look-tag">{subtitle}</span>
+      </span>
+    ) : title}
     {selected && <PixelIcon name="check" />}
   </button>;
 }
@@ -56,6 +62,32 @@ export function Customize({ open, draft, change, undo, close, save, saving, erro
   const [category, setCategory] = useState<typeof categories[number]>("Looks");
   const [item, setItem] = useState("none");
   const body = useRef<HTMLDivElement>(null);
+  const updateScrollFades = useCallback(() => {
+    const el = body.current;
+    if (!el) return;
+    if (el.scrollTop > 2) el.dataset.fadeTop = "true";
+    else delete el.dataset.fadeTop;
+    if (el.scrollHeight - el.clientHeight - el.scrollTop > 2) el.dataset.fadeBottom = "true";
+    else delete el.dataset.fadeBottom;
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    updateScrollFades();
+    const el = body.current;
+    if (!el) return;
+    const frame = requestAnimationFrame(updateScrollFades);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateScrollFades);
+    observer?.observe(el);
+    for (const child of el.children) observer?.observe(child);
+    window.addEventListener("resize", updateScrollFades);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", updateScrollFades);
+    };
+  }, [open, category, draft.pet, updateScrollFades]);
+
   const key = category === "Tree" ? "tree" : category === "Pet" ? "pet" :
     category === "Topper" ? "topper" : "lights";
   const source = slots.find(slot => draft.decor[slot] === item);
@@ -87,9 +119,10 @@ export function Customize({ open, draft, change, undo, close, save, saving, erro
             }
           }}>{name}</button>)}
       </div>
-      <div className="custom-scroll" ref={body} inert={saving}>
+      <div className="custom-scroll" ref={body} inert={saving} onScroll={updateScrollFades}>
         {category === "Pet" && draft.pet !== "none" &&
-          <label>Pet name <input placeholder="Optional" value={draft.petName} maxLength={20}
+          <label>Pet name <input className="nook-input" placeholder="Optional" value={draft.petName} maxLength={20}
+            autoComplete="off" spellCheck={false}
             onChange={event => change({ ...draft, petName: event.target.value.replace(/[<>\p{Cc}\p{Cf}]/gu, "") })} /></label>}
         {category === "Decor" && <div className="custom-positions">
           {slots.map(slot => {
@@ -106,7 +139,8 @@ export function Customize({ open, draft, change, undo, close, save, saving, erro
         <div className="custom-grid" data-group={category}>
           {category === "Looks" ? presets.map(preset => {
             const look = applyPreset(preset, draft.petName);
-            return <Choice key={preset.name} id={preset.tree} title={preset.name}
+            const tag = `${label(preset.pet)} · ${label(preset.lights)}`;
+            return <Choice key={preset.name} id={preset.tree} title={preset.name} subtitle={tag}
               selected={look.tree === draft.tree && look.topper === draft.topper && look.pet === draft.pet &&
                 look.lights === draft.lights && slots.every(slot => look.decor[slot] === draft.decor[slot])}
               choose={() => change(look)} />;
