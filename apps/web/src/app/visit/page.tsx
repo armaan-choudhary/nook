@@ -138,6 +138,7 @@ export default function VisitPage() {
     label: `#${idx + 1}`,
   }));
 
+  const opensNow = !!(visit && bootstrap && Date.parse(bootstrap.serverNow) >= Date.parse(visit.revealAt));
   const shortRevealAt = visit ? formatShortDate(visit.revealAt) : "";
   const ornamentCountLabel =
     sceneOrnaments.length === 0
@@ -180,7 +181,7 @@ export default function VisitPage() {
               <p className="nook-hud__tree-meta">
                 <span>{ornamentCountLabel}</span>
                 <span aria-hidden="true">·</span>
-                <span>Opens {shortRevealAt}</span>
+                <span>{opensNow ? "Wishes open now" : `Opens ${shortRevealAt}`}</span>
               </p>
             </div>
           )}
@@ -364,6 +365,7 @@ export default function VisitPage() {
             treeToken={token}
             treeOwnerName={visit.displayName}
             revealAt={visit.revealAt}
+            opensNow={opensNow}
             manifest={manifest}
             supportedOrnamentIds={bootstrap?.supportedOrnamentIds ??
               manifest.assets.filter(asset => asset.kind === "ornament").map(asset => asset.id)}

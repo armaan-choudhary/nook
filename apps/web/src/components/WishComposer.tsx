@@ -23,6 +23,7 @@ export interface WishComposerProps {
   treeToken: string;
   treeOwnerName: string;
   revealAt: string;
+  opensNow?: boolean;
   manifest: SceneManifest;
   supportedOrnamentIds: string[];
   maxWishLength: number;
@@ -55,7 +56,7 @@ function isCachedUploadFresh(cached: { mediaId: string; expiresAtMs: number } | 
 }
 
 export function WishComposer({
-  treeToken, treeOwnerName, revealAt, manifest, supportedOrnamentIds,
+  treeToken, treeOwnerName, revealAt, opensNow, manifest, supportedOrnamentIds,
   maxWishLength, maxGuestNameLength, onSuccess, onCancel,
 }: WishComposerProps) {
   const { client, bootstrap } = useApi();
@@ -412,7 +413,13 @@ export function WishComposer({
               <WishMediaPreviewList attachments={attachments} />
               <strong>From {anonymous ? wish.anonymousSender : name.trim()}</strong>
             </article>
-            <p className="wish-date"><PixelIcon name="locked" /> Opens <time dateTime={revealAt}>{openingDate(revealAt)}</time></p>
+            <p className="wish-date">
+              {opensNow ? (
+                <><PixelIcon name="unlocked" /> {treeOwnerName} can read this as soon as you send it.</>
+              ) : (
+                <><PixelIcon name="locked" /> Opens <time dateTime={revealAt}>{openingDate(revealAt)}</time></>
+              )}
+            </p>
             <p>Only {treeOwnerName} can read your wish once it opens.</p>
           </>
         )}

@@ -7,6 +7,7 @@ import { createSupabaseTokenVerifier, type TokenVerifier } from "./auth.js";
 import { LocalFeed, SupabaseRealtimeBroadcaster } from "./live.js";
 import { MEDIA_LIMITS, Media, SupabaseMediaStorage, type MediaBlobStorage } from "./media.js";
 import { Conflict, SQLiteStore, type RecordData, type Store } from "./storage.js";
+import { wishRevealAt } from "./wishes.js";
 import { Trees, sha256Hex } from "./trees.js";
 import { Problem, fields, isPlainObject, isStrictInt, parseInstant, requireCondition } from "./validation.js";
 
@@ -277,9 +278,12 @@ export function configure(
     if (method === "GET" && path === "/v1/health") {
       body = { status: "ok" };
     } else if (method === "GET" && path === "/v1/bootstrap") {
+      const now = clock();
+      const season = policy.season as RecordData;
       body = {
         ...policy,
-        serverNow: clock().toISOString(),
+        season: { ...season, wishRevealAt: wishRevealAt(season.id, season.wishRevealAt as string, now) },
+        serverNow: now.toISOString(),
         capabilities: {
           photoWishes: media !== null,
           voiceNoteWishes: media !== null,

@@ -16,6 +16,16 @@ import {
   wishText,
 } from "./validation.js";
 
+// Temporary winter-2026 test window. Keep persisted dates and the submission cutoff intact.
+export function wishRevealAt(seasonId: unknown, scheduled: string, now: Date): string {
+  const testStart = "2026-12-25T18:30:00Z"; // Dec 26, midnight IST
+  if (seasonId === "winter-2026" && scheduled === "2026-12-31T18:30:00Z" &&
+      now.getTime() >= Date.parse(testStart) && now.getTime() < Date.parse(scheduled)) {
+    return testStart;
+  }
+  return scheduled;
+}
+
 function hexId(): string {
   return randomUUID().replaceAll("-", "");
 }
@@ -88,7 +98,8 @@ export class Wishes {
     if (!owner) {
       return rows.map((row) => decoration(row));
     }
-    const sealed = now.getTime() < Date.parse(tree.reveal as string);
+    const revealAt = wishRevealAt(tree.seasonId, tree.reveal as string, now);
+    const sealed = now.getTime() < Date.parse(revealAt);
     return rows.map((row) => {
       const item: RecordData = {
         ...decoration(row),
@@ -98,7 +109,7 @@ export class Wishes {
           ? row.senderLabel
           : null,
         isAnonymous: !Object.prototype.hasOwnProperty.call(row, "senderLabel"),
-        revealAt: tree.reveal,
+        revealAt,
         state: sealed ? "sealed" : row.openedAt ? "opened" : "revealable",
       };
       if (Array.isArray(row.attachments)) {
@@ -243,7 +254,8 @@ export class Wishes {
     now: Date,
     key: string | null
   ): Promise<RecordData> {
-    if (now.getTime() < Date.parse(tree.reveal as string)) {
+    const revealAt = wishRevealAt(tree.seasonId, tree.reveal as string, now);
+    if (now.getTime() < Date.parse(revealAt)) {
       throw new Problem(423, "SEALED");
     }
     const pk = `TREE#${tree.id as string}`;
@@ -270,7 +282,7 @@ export class Wishes {
       wishId: wid,
       ornamentId: row.id,
       text: wish.text,
-      revealAt: tree.reveal,
+      revealAt,
       senderLabel: Object.prototype.hasOwnProperty.call(row, "senderLabel")
         ? row.senderLabel
         : null,

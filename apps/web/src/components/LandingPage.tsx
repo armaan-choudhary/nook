@@ -176,9 +176,9 @@ export function LandingPage({
                 <PixelIcon name="wish-open" size={32} />
                 <span className="nook-landing-step__num">03</span>
               </div>
-              <h3 className="nook-landing-card__title">Unwrap on reveal day</h3>
+              <h3 className="nook-landing-card__title">Unwrap your wishes</h3>
               <p className="nook-landing-card__body">
-                Every note stays sealed as a keepsake envelope until Jan 1, then opens on warm stationery with sparkles.
+                Open each ornament to read a private note on warm stationery, with a little burst of sparkles.
               </p>
             </article>
           </div>
@@ -201,7 +201,7 @@ export function LandingPage({
                 <h3 className="nook-landing-card__title">Sealed Holiday Wishes</h3>
               </div>
               <p className="nook-landing-card__body">
-                Collect thoughtful year-end notes without spoilers. Shake sealed envelopes while you wait, then read them as handwritten-style letters.
+                Keep the year-end notes that matter to you as handwritten-style letters, complete with the ornaments your friends chose.
               </p>
               <ul className="nook-landing-feature-list">
                 <li>Guests hang wishes with zero signup friction</li>

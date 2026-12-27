@@ -290,8 +290,21 @@ describe("trees, sealed wishes, privacy, and media", () => {
       assert.equal(sealed.statusCode, 423);
       assert.equal(sealed.json.error.code, "SEALED");
 
-      // Advance past revealAt -> owner reads wish and signed attachment bytes
-      env.setClock("2027-01-01T10:00:00.000Z");
+      // The temporary reveal applies to an existing tree and leaves guest submissions open.
+      const testStart = "2026-12-25T18:30:00Z";
+      env.setClock(testStart);
+      const bootstrap = await call(env.handler, "GET", "/v1/bootstrap");
+      assert.equal(bootstrap.json.season.wishRevealAt, testStart);
+      const guest = await call(env.handler, "POST", "/v1/visits", { body: { token } });
+      assert.equal(guest.json.revealAt, testStart);
+      assert.equal(guest.json.canContribute, true);
+      const ready = await call(env.handler, "GET", "/v1/me/tree", {
+        token: "tok_owner", query: { seasonId: "winter-2026" },
+      });
+      assert.equal(ready.json.ornaments[0].state, "revealable");
+      assert.equal(ready.json.ornaments[0].revealAt, testStart);
+      const other = await call(env.handler, "GET", `/v1/trees/${treeId}/wishes/${wishId}`, { token: "tok_a" });
+      assert.notEqual(other.statusCode, 200);
       const opened = await call(env.handler, "GET", `/v1/trees/${treeId}/wishes/${wishId}`, {
         token: "tok_owner",
       });
@@ -314,6 +327,10 @@ describe("trees, sealed wishes, privacy, and media", () => {
       assert.equal(mediaBytes.statusCode, 200);
       assert.equal(mediaBytes.headers["content-type"], "image/webp");
       assert.ok(Buffer.isBuffer(mediaBytes.body) && mediaBytes.body.length > 0);
+
+      env.setClock("2027-01-01T10:00:00.000Z");
+      const normal = await call(env.handler, "GET", "/v1/bootstrap");
+      assert.equal(normal.json.season.wishRevealAt, "2026-12-31T18:30:00Z");
 
       // Remove ornament + verify clean removal
       const del = await call(

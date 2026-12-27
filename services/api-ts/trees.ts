@@ -18,7 +18,7 @@ import {
   stamp,
   version,
 } from "./validation.js";
-import { Wishes } from "./wishes.js";
+import { Wishes, wishRevealAt } from "./wishes.js";
 
 const CATALOGUE = catalogueJson as {
   trees: string[];
@@ -199,7 +199,7 @@ export class Trees {
       treeId: tree.id,
       canContribute: this.wishes.accepting(tree, now),
       acceptingUntil: tree.cutoff,
-      revealAt: tree.reveal,
+      revealAt: wishRevealAt(tree.seasonId, tree.reveal as string, now),
       ornaments: await this.wishes.listing(tree, now, false),
       nextCursor: null,
     };
