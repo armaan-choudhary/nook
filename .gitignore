@@ -31,5 +31,5 @@ test-results/
 .nook-local/
 demo/
 
-# Local Netlify folder
-.netlify
+# Local Vercel project
+.vercel/

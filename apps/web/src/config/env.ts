@@ -60,7 +60,7 @@ export function loadRuntimeConfig(
     throw new ConfigError(`Invalid NEXT_PUBLIC_API_ORIGIN: "${apiOrigin}". Expected http(s) URL.`);
   }
 
-  // In Supabase mode, empty apiOrigin defaults to same-origin (/v1/* on Netlify).
+  // In Supabase mode, empty apiOrigin defaults to same-origin (/v1/* on Vercel).
   if (!fixtureMode && !apiOrigin && !supabaseUrl) {
     throw new ConfigError(
       "Missing NEXT_PUBLIC_API_ORIGIN or NEXT_PUBLIC_SUPABASE_URL. Provide a valid API/Supabase configuration or explicitly set NEXT_PUBLIC_FIXTURE_MODE=opt-in in development."

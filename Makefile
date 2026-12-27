@@ -33,7 +33,7 @@ check:
 	$(WEB) test
 
 build:
-	npm run build:netlify
+	npm run build:static
 	@if grep -rEq "tok_tree_aarav|u_aarav|setFixtureClockOffsetMs" apps/web/out/_next/static; then echo "Fixture data in production bundle"; exit 1; fi
 
 smoke:

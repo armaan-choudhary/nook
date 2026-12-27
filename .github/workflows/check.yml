@@ -57,5 +57,5 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: synthetic-anon-key
           NEXT_PUBLIC_API_ORIGIN: ""
         run: |
-          npm run build:netlify
+          npm run build:static
           node apps/web/scripts/identity-smoke.mjs

@@ -1,5 +1,5 @@
 /**
- * Shared public API handler for Netlify Functions v2 and local loopback server.
+ * Shared public API handler for Vercel Functions and local loopback server.
  */
 import { randomUUID } from "node:crypto";
 import policyJson from "./policy.json" with { type: "json" };
@@ -131,7 +131,7 @@ export function configure(
     throw new Error("Unknown STAGE");
   }
   const local = stage === "local";
-  if (local && env.NETLIFY === "true" && env.NETLIFY_LOCAL !== "true") {
+  if (local && env.VERCEL === "1") {
     throw new Error("Local stage cannot run in hosted runtime");
   }
   if (!local) {
@@ -422,7 +422,7 @@ export function configure(
 }
 
 /**
- * Adapts an ApiHandler into a standard Web Fetch handler (used by Netlify Functions v2).
+ * Adapts an ApiHandler into a standard Web Fetch handler (used by Vercel Functions).
  */
 export function toFetchHandler(handler: ApiHandler): (request: Request) => Promise<Response> {
   return async (request: Request): Promise<Response> => {
@@ -483,7 +483,6 @@ export function toFetchHandler(handler: ApiHandler): (request: Request) => Promi
     }
 
     const sourceIp =
-      headers["x-nf-client-connection-ip"] ??
       headers["x-forwarded-for"]?.split(",")[0]?.trim() ??
       "unknown";
 

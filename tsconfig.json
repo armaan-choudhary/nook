@@ -16,7 +16,7 @@
   },
   "include": [
     "services/api-ts/**/*.ts",
-    "netlify/**/*.ts",
+    "api/**/*.ts",
     "scripts/**/*.mjs"
   ],
   "exclude": ["node_modules", "apps/web", "demo"]

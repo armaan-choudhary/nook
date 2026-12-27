@@ -18,12 +18,12 @@ Nook is a quiet, personal Christmas space built for Winter Hacks (December 2026)
 - **No public friend graph:** Visitors to your tree never see your Secret Santa groups, and exchange hosts cannot view anyone else's pairing.
 - **Server-enforced reveals:** Sealed wish text and media stay off the client until the configured Christmas reveal time.
 - **Revocable links:** Rotate or disable your tree's share link anytime, or remove an unwanted ornament without opening it.
-- **Strict data isolation:** `public.nook_records` has RLS enabled with no client policies; only the server-side Netlify Function accesses Postgres, Supabase Storage (`nook-clean`), and Realtime broadcast.
+- **Strict data isolation:** `public.nook_records` has RLS enabled with no client policies; only the server-side Vercel Function accesses Postgres, Supabase Storage (`nook-clean`), and Realtime broadcast.
 
 ## Architecture
 
-- **Frontend:** Next.js static export (`apps/web`) deployed on Netlify.
-- **API:** TypeScript Netlify Function (`netlify/functions/api.ts`, core in `services/api-ts/`) serving `/v1/*` same-origin.
+- **Frontend:** Next.js static export (`apps/web`) deployed on Vercel.
+- **API:** TypeScript Vercel Function (`api/nook.ts`, core in `services/api-ts/`) serving `/v1/*` same-origin.
 - **Database, Auth, Storage, Realtime:** Supabase (Postgres with atomic CAS, email/password Auth, private Storage bucket `nook-clean`, private Realtime broadcast channel `nook:<sha256(sub)>`).
 
-See [HANDOFF.md](HANDOFF.md) for local development, Supabase setup, and Netlify deployment instructions.
+See [HANDOFF.md](HANDOFF.md) for local development, Supabase setup, and Vercel deployment instructions.

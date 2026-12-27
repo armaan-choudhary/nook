@@ -1,6 +1,6 @@
-# Nook Deployment Guide · Supabase + Netlify
+# Nook Deployment Guide · Supabase + Vercel
 
-Nook runs as a **single Netlify deploy** (Next.js static export + TypeScript Netlify Function at `/v1/*`) backed by **Supabase** (Postgres, email/password Auth, private Storage bucket `nook-clean`, and Realtime private broadcast).
+Nook runs as a **single Vercel deploy** (Next.js static export + TypeScript Vercel Function at `/v1/*`) backed by **Supabase** (Postgres, email/password Auth, private Storage bucket `nook-clean`, and Realtime private broadcast).
 
 ---
 
@@ -9,7 +9,7 @@ Nook runs as a **single Netlify deploy** (Next.js static export + TypeScript Net
 - **Node.js 22+** (CI uses `26.13.1`)
 - **npm 10+**
 - A **Supabase** project
-- A **Netlify** site connected to this repository (or deployed via Netlify CLI)
+- A **Vercel** site connected to this repository (or deployed via Vercel CLI)
 
 ---
 
@@ -44,27 +44,26 @@ In local mode (`STAGE=local`), the API stores state in `.nook-local/data.sqlite`
 
 ---
 
-## 4. Netlify Environment Variables
+## 4. Vercel setup
 
-Set these in **Netlify UI → Site configuration → Environment variables**:
+For an existing Nook installation, reuse the current Supabase project and skip the database setup above. Keep the original `LINK_SECRET` so invitation digests remain stable.
 
-| Variable | Scope | Example / Notes |
-| --- | --- | --- |
-| `STAGE` | Runtime | `prod` (or `dev` / `demo`) |
-| `WEB_ORIGIN` | Runtime | `https://<your-site>.netlify.app` (no trailing slash) |
-| `SUPABASE_URL` | Runtime | `https://<project-ref>.supabase.co` |
-| `SUPABASE_DB_URL` | Runtime (secret) | Supabase transaction pooler connection string |
-| `SUPABASE_SERVICE_ROLE_KEY` | Runtime (secret) | Never expose to browser |
-| `LINK_SECRET` | Runtime (secret) | 32+ random bytes (`openssl rand -hex 32`), keep stable across deploys |
-| `CLEAN_BUCKET` | Runtime (optional) | Defaults to `nook-clean` |
-| `THREADS` | Runtime (optional) | Defaults to `true` |
-| `LIVE_SYNC` | Runtime (optional) | Defaults to `true` |
-| `MEDIA_ENABLED` | Runtime (optional) | Defaults to `true` |
-| `NEXT_PUBLIC_SUPABASE_URL` | Build + Browser | Same as `SUPABASE_URL` |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Build + Browser | Safe for browser |
-| `NEXT_PUBLIC_API_ORIGIN` | Build (optional) | Leave empty (`""`) for same-origin `/v1/*` |
+1. Check out the `vercel` branch. From the repository root run `npx vercel login`, then `npx vercel link`. Create a new project under your chosen account. Keep the root as `./` and the framework preset as **Other**.
+2. In **Project Settings → Environment Variables**, add these five values to **Production**. Use separate test credentials for previews. Never upload the entire local environment file.
 
-Netlify reads `netlify.toml` to run `npm ci && npm --prefix apps/web ci && npm run build:netlify`, publish `apps/web/out`, and bundle `netlify/functions/api.ts`.
+| Variable | Value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Existing Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Existing public key |
+| `SUPABASE_DB_URL` | Private transaction pooler URL, port 6543, with SSL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only service role key |
+| `LINK_SECRET` | Original server-only invitation secret |
+
+3. Leave `NEXT_PUBLIC_API_ORIGIN` unset. Vercel serves both the website and `/v1/*`. The function uses the public Supabase URL above, sets the production stage, and derives the site origin from Vercel system variables. For a custom domain you can set `WEB_ORIGIN` and `NOOK_WEB_ORIGIN` to the same HTTPS URL without a trailing slash. The default storage bucket is `nook-clean`.
+4. Run `npx vercel deploy --prod` from the repository root. The checked-in `vercel.json` installs both packages, runs `npm run build:static`, serves `apps/web/out`, and packages `api/nook.ts`.
+5. In **Supabase → Authentication → URL Configuration**, add the production origin and the auth return URL to the redirect allow list. Set the Site URL to the production origin when ready to switch. Keep any still-used return URLs during transition.
+6. Verify `/v1/health` returns `{"status":"ok"}` and `/v1/bootstrap` returns a manifest URL on your production domain. Sign in and check an existing tree, a guest link, a media upload, and an exchange deep link. Previously shared links still point to their original host.
+7. For automatic deployments, connect the GitHub repository in **Settings → Git**. In **Settings → Environments → Production → Branch Tracking**, choose `vercel`. The repository default branch contains an older version of Nook.
 
 ---
 

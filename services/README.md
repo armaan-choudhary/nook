@@ -9,4 +9,4 @@ TypeScript API powering all `/v1/*` routes (`contracts/openapi.yaml`).
 - **`services/api-ts/media.ts`**, **`media_cleaner.ts`**: Same-origin upload proxy, `sharp` image cleaning, strict WebM/Ogg Opus WASM decoding, and private `SupabaseMediaStorage` adapter.
 - **`services/api-ts/live.ts`**: `LocalFeed` long-polling broker for local dev/smoke and `SupabaseRealtimeBroadcaster` for opaque private-channel invalidations.
 - **`services/api-ts/local.ts`**: Loopback HTTP entry (`127.0.0.1:8000`) backed by `.nook-local/data.sqlite`.
-- **`netlify/functions/api.ts`**: Netlify Functions v2 entry point handling `/v1/*`.
+- **`api/nook.ts`**: Vercel Function entry point handling `/v1/*`.

@@ -20,8 +20,11 @@ const pressStart = Press_Start_2P({
 
 const messages = getMessages("en");
 
+const deploymentDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+const webOrigin = process.env.NOOK_WEB_ORIGIN || (deploymentDomain && `https://${deploymentDomain}`);
+
 export const metadata: Metadata = {
-  metadataBase: process.env.NOOK_WEB_ORIGIN ? new URL(process.env.NOOK_WEB_ORIGIN) : undefined,
+  metadataBase: webOrigin ? new URL(webOrigin) : undefined,
   title: messages.app.name,
   description: messages.app.tagline,
 };
