@@ -35,13 +35,13 @@ export function Keepsake({ card, media, voice }: Props) {
       >
         {open ? "Close" : "Create"} · {title}
       </button>
-      {open && <Editor card={card} media={media} voice={voice} />}
+      {open && <KeepsakeEditor card={card} media={media} voice={voice} />}
     </section>
   );
 }
 
-function Editor({ card, media = [], voice }: Props) {
-  const [story, setStory] = useState(false);
+export function KeepsakeEditor({ card, media = [], voice, inviteUrl }: Props & { inviteUrl?: string }) {
+  const [story, setStory] = useState(card.kind === "invitation");
   const [included, setIncluded] = useState<string[]>([]);
   const inserts = media.filter(item => included.includes(item.url));
   const letter = card.kind === "letter" ? card : null;
@@ -95,6 +95,8 @@ function Editor({ card, media = [], voice }: Props) {
   );
   const ready = result?.key === key ? result : undefined;
   const file = ready?.files[page];
+  const linkOnly = inviteUrl && file && typeof navigator.canShare === "function" &&
+    !navigator.canShare({ files: [file] });
   function confirmExport() {
     return card.kind === "ticket"
       ? window.confirm(
@@ -107,19 +109,28 @@ function Editor({ card, media = [], voice }: Props) {
   }
   async function share() {
     if (!file || !confirmExport()) return;
+    setNotice("");
+    const image = { files: [file] };
+    const invitation = { ...image, url: inviteUrl };
     try {
-      if (
-        navigator.share &&
-        (!navigator.canShare || navigator.canShare({ files: [file] }))
-      ) {
-        await navigator.share({ files: [file] });
+      if (linkOnly && inviteUrl) {
+        await navigator.share({ url: inviteUrl });
+        return;
+      }
+      if (navigator.share && (!navigator.canShare || navigator.canShare(image))) {
+        if (inviteUrl && (!navigator.canShare || navigator.canShare(invitation))) {
+          await navigator.share(invitation);
+        } else {
+          await navigator.share(image);
+          if (inviteUrl) setNotice("Only the image was shared. Copy the link separately.");
+        }
         return;
       }
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
     }
     download(file);
-    setNotice("Sharing unavailable. PNG downloaded instead.");
+    setNotice(inviteUrl ? "Card downloaded. Copy the link to send with it." : "Sharing unavailable. PNG downloaded instead.");
   }
   async function all() {
     if (!ready || !confirmExport()) return;
@@ -131,60 +142,6 @@ function Editor({ card, media = [], voice }: Props) {
   }
   return (
     <div className="keepsake-editor">
-      <label><input type="checkbox" checked={story} onChange={e => setStory(e.target.checked)} /> Fit to Story (9:16)</label>
-      {voice && <span>Voice notes stay private in Nook.</span>}
-      {media.map(({kind, url}, index) => (
-        <label key={url}>
-          <input type="checkbox" checked={included.includes(url)} onChange={e =>
-            setIncluded(e.target.checked ? [...included, url] : included.filter(value => value !== url))
-          } /> Include {kind === "image" ? "photo" : "doodle"} {index + 1} as a separate page
-        </label>
-      ))}
-      {letter && letter.text.trim() && (
-        <>
-          <label>
-            Select part of the wish for an excerpt
-            <textarea
-              readOnly
-              rows={3}
-              value={printable(letter.text)}
-              onSelect={(event) => {
-                const el = event.currentTarget;
-                const value = el.value.slice(
-                  el.selectionStart,
-                  el.selectionEnd,
-                );
-                if (value.trim()) setExcerpt(value);
-              }}
-            />
-          </label>
-          {excerpt && (
-            <button type="button" onClick={() => setExcerpt("")}>
-              Use full wish
-            </button>
-          )}
-          {letter.to && (
-            <label>
-              <input
-                type="checkbox"
-                checked={recipient}
-                onChange={(e) => setRecipient(e.target.checked)}
-              />{" "}
-              Show recipient
-            </label>
-          )}
-          {letter.from && (
-            <label>
-              <input
-                type="checkbox"
-                checked={sender}
-                onChange={(e) => setSender(e.target.checked)}
-              />{" "}
-              Show sender
-            </label>
-          )}
-        </>
-      )}
       {letter && !letter.text.trim() && !inserts.length ? (
         <span>Choose an attachment to preview.</span>
       ) : failure === key ? (
@@ -239,6 +196,13 @@ function Editor({ card, media = [], voice }: Props) {
               </button>
             </div>
           )}
+          {inviteUrl && story && (
+            <p className="keepsake-hint">For Stories, copy the link and add a link sticker below the postcard.</p>
+          )}
+          <div role="group" aria-label="Card format">
+            <button type="button" aria-pressed={!story} onClick={() => setStory(false)}>Original</button>
+            <button type="button" aria-pressed={story} onClick={() => setStory(true)}>Story</button>
+          </div>
           <div>
             <button
               type="button"
@@ -246,21 +210,81 @@ function Editor({ card, media = [], voice }: Props) {
                 if (confirmExport()) download(file);
               }}
             >
-              Save PNG
+              {inviteUrl ? "Save card" : "Save PNG"}
             </button>
             {ready.files.length > 1 && (
               <button type="button" onClick={all}>
                 Save all (ZIP)
               </button>
             )}
-            <button type="button" onClick={share}>
-              Share image
-            </button>
+            {(!inviteUrl || typeof navigator.share === "function") && (
+              <button type="button" onClick={share}>
+                {linkOnly ? "Share link" : inviteUrl ? "Share card" : "Share image"}
+              </button>
+            )}
           </div>
           {notice && <span role="status">{notice}</span>}
         </>
       ) : (
         <span role="status">Preparing preview…</span>
+      )}
+      {letter && (
+        <details open={!letter.text.trim() || undefined}>
+          <summary>Personalise</summary>
+          {voice && <span>Voice notes stay private in Nook.</span>}
+          {media.map(({kind, url}, index) => (
+            <label key={url}>
+              <input type="checkbox" checked={included.includes(url)} onChange={e =>
+                setIncluded(e.target.checked ? [...included, url] : included.filter(value => value !== url))
+              } /> Include {kind === "image" ? "photo" : "doodle"} {index + 1} as a separate page
+            </label>
+          ))}
+          {letter && letter.text.trim() && (
+            <>
+              <label>
+                Select part of the wish for an excerpt
+                <textarea
+                  readOnly
+                  rows={3}
+                  value={printable(letter.text)}
+                  onSelect={(event) => {
+                    const el = event.currentTarget;
+                    const value = el.value.slice(
+                      el.selectionStart,
+                      el.selectionEnd,
+                    );
+                    if (value.trim()) setExcerpt(value);
+                  }}
+                />
+              </label>
+              {excerpt && (
+                <button type="button" onClick={() => setExcerpt("")}>
+                  Use full wish
+                </button>
+              )}
+              {letter.to && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={recipient}
+                    onChange={(e) => setRecipient(e.target.checked)}
+                  />{" "}
+                  Show recipient
+                </label>
+              )}
+              {letter.from && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={sender}
+                    onChange={(e) => setSender(e.target.checked)}
+                  />{" "}
+                  Show sender
+                </label>
+              )}
+            </>
+          )}
+        </details>
       )}
     </div>
   );

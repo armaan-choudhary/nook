@@ -43,7 +43,7 @@ it("draws local art, paginates at fixed size and fails closed on missing sprites
   };
   Object.defineProperty(document, "fonts", {
     configurable: true,
-    value: { load: vi.fn() },
+    value: { load: vi.fn().mockRejectedValueOnce(new Error("Offline")).mockResolvedValue([]) },
   });
   vi.stubGlobal(
     "Image",

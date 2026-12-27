@@ -9,7 +9,7 @@ test("missing background blocks export until retry, then fits the viewport", asy
   await main.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("button", { name: "Share tree" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", {name: /Create.*Tree portrait/}).click();
+  await dialog.getByRole("button", {name: "Tree portrait"}).click();
   const retry = dialog.getByRole("button", {name: /Retry/});
   await expect(retry).toBeVisible();
   await expect(dialog.getByText("Save PNG")).toHaveCount(0);

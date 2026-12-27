@@ -39,7 +39,7 @@ export const templates: Record<Card["kind"], Template> = {
     height: 1332, pixel: 6, font: "pixel", width: 800, pagination: "trees",
     tree: { ground: 1116, size: 714 },
     headings: c => c.kind === "invitation" ? [
-      { value: "Leave a wish", y: 164, size: 64, color: gold },
+      { value: "Leave a New Year wish", y: 164, size: 39, color: gold },
       { value: "on " + c.name + "’s tree", y: 273, size: 40, rows: 2 },
     ] : [],
     counter: {x: 540, y: 1200, color: ink},

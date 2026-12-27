@@ -58,3 +58,40 @@
 .keepsake-editor button:disabled {
   opacity: 0.55;
 }
+.keepsake-editor details > * {
+  display: block;
+  padding: 6px 0;
+}
+.keepsake-editor summary {
+  cursor: pointer;
+  color: #ffdb80;
+  text-align: center;
+}
+.keepsake-editor button[aria-pressed="false"] {
+  background: transparent;
+  color: #fff1d2;
+}
+.keepsake-editor [role="group"] {
+  justify-self: center;
+  border: 1px solid #7966ab;
+  border-radius: 8px;
+  gap: 0;
+}
+.keepsake-editor [role="group"] button {
+  min-width: 92px;
+}
+.share-tree-modal .keepsake-editor {
+  background: transparent;
+  padding: 0;
+  border: none;
+}
+.share-tree-modal .keepsake-editor > img {
+  max-height: clamp(180px, 100dvh - 534px, 380px);
+}
+.keepsake-hint {
+  margin: 0 auto;
+  font-size: 14px;
+  max-width: 34ch;
+  text-align: center;
+  text-wrap: balance;
+}
