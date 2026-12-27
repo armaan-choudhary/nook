@@ -316,7 +316,8 @@ header.nook-hud .nook-hud-cta--crimson {
   border-width: 42px 46px;
   border-image-source: url("/art/nook-ui/double/panels/letter.png");
   border-image-slice: 42 46 fill;
-  background: transparent;
+  background-color: #faebd5;
+  background-clip: padding-box;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -383,7 +384,8 @@ header.nook-hud .nook-hud-cta--crimson {
   border-image-repeat: stretch;
   border-radius: 0;
   padding: 24px 22px;
-  background: none;
+  background-color: #faebd5;
+  background-clip: padding-box;
   box-shadow: none;
 }
 
@@ -400,7 +402,8 @@ header.nook-hud .nook-hud-cta--crimson {
   border: 42px solid transparent;
   border-image-slice: 42 46 fill;
   border-image-repeat: stretch;
-  background: none;
+  background-color: #faebd5;
+  background-clip: padding-box;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   box-shadow: 4px 5px 0 rgba(17, 15, 42, 0.44);
@@ -505,6 +508,12 @@ header.nook-hud .nook-hud-cta--crimson {
 .pixel-icon-button:active:not(:disabled) { transform: translateY(2px); }
 .pixel-icon-button:disabled { opacity: 0.55; cursor: not-allowed; }
 .pixel-icon-button:focus-visible { outline: 3px solid var(--accent-gold); outline-offset: 2px; }
+.pixel-icon-button:has(img[src$="/actions/close.png"][data-art-missing="true"]) > img { display: none; }
+.pixel-icon-button:has(img[src$="/actions/close.png"][data-art-missing="true"])::after {
+  content: "×";
+  color: #fff4d8;
+  font: 700 22px/1 var(--font-body);
+}
 
 .pixel-badge {
   min-height: 28px;

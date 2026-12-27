@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Caveat, Press_Start_2P } from "next/font/google";
+import { preload } from "react-dom";
 import { ApiProvider } from "@/api/ApiProvider";
 import { AuthProvider } from "@/auth/AuthContext";
 import { DevDrawer } from "@/components/DevDrawer";
@@ -36,6 +37,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  preload("/art/nook-ui/double/panels/letter.png", { as: "image" });
+  preload("/art/nook-ui/compact/actions/close.png", { as: "image" });
   return (
     <html lang="en" className={pressStart.variable + " " + handwriting.variable}>
       <body>
