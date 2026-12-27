@@ -4,6 +4,15 @@
   box-sizing: border-box;
 }
 
+/* Hide the tracks without disabling native scrolling. */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
 html,
 body {
   margin: 0;

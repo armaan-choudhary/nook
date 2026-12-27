@@ -126,6 +126,11 @@ test("guest attaches photo & raster doodle, sees voice alternative, and owner vi
   await page.getByRole("button", {name: "Save as keepsake"}).click();
   const viewer = page.getByRole("dialog", {name: "Letter keepsake"});
   await expect(viewer.getByRole("button", {name: "Next"})).toHaveCount(0);
+  const sheet = viewer.getByRole("region", {name: "Full letter"});
+  await expect(sheet).toHaveCSS("scrollbar-width", "none");
+  await sheet.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => sheet.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
   await viewer.getByRole("button", {name: "Share image"}).click();
   await expect(page.locator("body")).toHaveAttribute("data-shared", /^1,1080,\d+$/);
   const result = await page.locator("body").getAttribute("data-shared");

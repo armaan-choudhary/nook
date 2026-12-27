@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/LoadingScreen";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -413,11 +414,7 @@ function ExchangeHub({ exchangeId }: { exchangeId: string }) {
             )}
           </section>
         ) : loading && !exchange ? (
-          <section className="nook-card">
-            <p style={{ margin: 0, color: "var(--text-secondary)" }}>
-              {messages.app.loading}
-            </p>
-          </section>
+          <LoadingScreen />
         ) : loadError || !exchange ? (
           <section className="nook-card nook-alert-error" role="alert">
             <p style={{ marginTop: 0 }}>

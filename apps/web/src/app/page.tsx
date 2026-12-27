@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/LoadingScreen";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   playCatChime,
@@ -92,7 +93,7 @@ function HomeScene() {
   const [tree, setTree] = useState<TreeSummary | null>(null);
   const [canCreateTree, setCanCreateTree] = useState(false);
   const [ornaments, setOrnaments] = useState<OwnerOrnament[]>([]);
-  const [treeLoading, setTreeLoading] = useState(false);
+  const [treeLoading, setTreeLoading] = useState(isAuthenticated);
   const [treeError, setTreeError] = useState<string | null>(null);
   const [creatingTree, setCreatingTree] = useState(false);
 
@@ -580,22 +581,7 @@ function HomeScene() {
         )}
 
         {authLoading && !isAuthenticated ? (
-          <div
-            style={{
-              minHeight: "100dvh",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "var(--space-4)",
-              background: "linear-gradient(180deg, #1b123c 0%, #241958 56%, #2c297a 100%)",
-            }}
-          >
-            <section className="nook-card" role="status">
-              <p style={{ margin: 0, color: "var(--text-secondary)" }}>
-                {messages.app.loading}
-              </p>
-            </section>
-          </div>
+          <LoadingScreen />
         ) : !isAuthenticated ? (
           <LandingPage
             manifest={manifest}
@@ -605,23 +591,7 @@ function HomeScene() {
           />
         ) : (
           <>
-            {(bootstrapLoading || treeLoading) && !tree && (
-              <div
-                style={{
-                  minHeight: "100dvh",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: "var(--space-4)",
-                }}
-              >
-                <section className="nook-card" role="status">
-                  <p style={{ margin: 0, color: "var(--text-secondary)" }}>
-                    {messages.app.loading}
-                  </p>
-                </section>
-              </div>
-            )}
+            {!tree && !bootstrapError && (bootstrapLoading || treeLoading) && <LoadingScreen />}
 
             {treeError && !tree && (
               <div

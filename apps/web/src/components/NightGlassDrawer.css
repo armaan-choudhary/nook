@@ -122,7 +122,6 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  scrollbar-color: #7864a0 #211a43;
 }
 
 .nook-drawer__body::before {

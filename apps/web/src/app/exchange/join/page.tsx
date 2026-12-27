@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/LoadingScreen";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -193,11 +194,7 @@ export default function JoinExchangePage() {
 
       <main style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
         {!tokenChecked || previewLoading ? (
-          <section className="nook-card">
-            <p style={{ margin: 0, color: "var(--text-secondary)" }}>
-              {messages.app.loading}
-            </p>
-          </section>
+          <LoadingScreen />
         ) : !token ? (
           <section className="nook-card" role="alert">
             <h1 style={{ fontFamily: "var(--font-display)", marginTop: 0, fontSize: "24px" }}>

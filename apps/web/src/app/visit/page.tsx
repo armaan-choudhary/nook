@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/LoadingScreen";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useApi } from "@/api/ApiProvider";
@@ -197,23 +198,7 @@ export default function VisitPage() {
       </header>}
 
       <main>
-        {loading && !visit && !invalidLink && (
-          <div
-            style={{
-              minHeight: "100dvh",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "var(--space-4)",
-            }}
-          >
-            <section className="nook-card" role="status">
-              <p style={{ margin: 0, color: "var(--text-secondary)" }}>
-                {messages.app.loading}
-              </p>
-            </section>
-          </div>
-        )}
+        {loading && !visit && !invalidLink && <LoadingScreen />}
 
         {errorMessage && (
           <div

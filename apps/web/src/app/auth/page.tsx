@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from "@/components/LoadingScreen";
 import {
   Suspense,
   useEffect,
@@ -582,15 +583,7 @@ function AuthPageInner() {
 
 export default function AuthPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="nook-auth-page">
-          <div className="nook-auth-card" role="status">
-            <p className="nook-auth-subtitle">Loading…</p>
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<LoadingScreen />}>
       <AuthPageInner />
     </Suspense>
   );

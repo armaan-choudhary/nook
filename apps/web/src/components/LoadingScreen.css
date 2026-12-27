@@ -1,0 +1,54 @@
+.nook-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, #392b74 0%, #211952 48%, #140f35 100%);
+}
+
+.nook-loading__scene {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  color: #fff1cf;
+  text-shadow: 0 4px 0 #120c38;
+}
+
+.nook-loading__scene strong {
+  font: 400 30px/1 var(--font-display);
+}
+
+.nook-loading__cat {
+  position: relative;
+  width: 124px;
+  height: 110px;
+  background: url("/art/nook/runtime/scenery/tabby-sleeping.png") center / contain no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 5px 0 #160f3d);
+}
+
+.nook-loading__cat::before,
+.nook-loading__cat::after {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #fff5cb;
+  box-shadow: 0 -4px #ffce63, 0 4px #ffce63, -4px 0 #ffce63, 4px 0 #ffce63;
+}
+.nook-loading__cat::before { top: 24px; right: -24px; }
+.nook-loading__cat::after { top: 70px; left: -26px; }
+
+.nook-loading__dots { display: flex; gap: 9px; }
+.nook-loading__dots i { width: 6px; height: 6px; background: #ffd16c; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .nook-loading__dots i { animation: nook-glimmer 900ms steps(3) infinite alternate; }
+  .nook-loading__dots i:nth-child(2) { animation-delay: -300ms; }
+  .nook-loading__dots i:nth-child(3) { animation-delay: -600ms; }
+  @keyframes nook-glimmer {
+    from { opacity: 0.35; }
+    to { opacity: 1; }
+  }
+}

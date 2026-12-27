@@ -84,8 +84,6 @@
 .letter-sheet {
   max-height: max(180px, 95dvh - 220px);
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #ad91cc transparent;
 }
 .letter-sheet img {
   display: block;

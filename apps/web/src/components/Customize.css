@@ -67,8 +67,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #7864a0 #211a43;
 }
 
 .custom-grid,
