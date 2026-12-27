@@ -11,35 +11,50 @@
   text-wrap: balance;
 }
 
-.share-tree-modal__link-group {
-  display: flex;
-  flex-direction: column;
+.share-tree-modal .invitation-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  margin-top: 6px;
 }
 
-.share-tree-modal__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.invitation-actions .pixel-button {
+  min-width: 0;
+  padding-inline: 2px;
+  gap: 5px;
+  font-size: 14px;
+  white-space: normal;
 }
 
-.share-tree-modal__actions > .nook-btn {
-  flex: 1 1 0;
+.invitation-actions svg {
+  margin-right: 6px;
+  vertical-align: middle;
 }
 
-.share-tree-modal__expiry {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--text-muted);
+.invitation-actions .invitation-wide {
+  grid-column: 1 / -1;
 }
 
-.share-tree-modal__footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding-top: 14px;
+.share-tree-modal__link {
+  color: var(--text-secondary);
+  font: 14px/1.4 var(--font-body);
+}
+
+.share-tree-modal__link summary {
+  cursor: pointer;
+  padding: 10px 0;
   border-top: 1px solid var(--border-subtle);
+}
+
+.share-tree-modal__link summary span {
+  float: right;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.share-tree-modal__link input {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 @media (max-width: 767px) {

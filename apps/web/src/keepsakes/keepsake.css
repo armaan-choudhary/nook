@@ -45,7 +45,7 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.keepsake-editor button {
+.keepsake-editor button:not(.pixel-button) {
   min-height: 44px;
   color: #241639;
   background: #ffdb80;

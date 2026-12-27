@@ -5,7 +5,7 @@ import type { TreeInput } from "@/keepsakes/tree";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApi } from "@/api/ApiProvider";
 import { ApiError, createIdempotencyKey } from "@/api/client";
-import { PixelDivider, PixelIcon, PixelModal } from "@/components/PixelUI";
+import { PixelButton, PixelDivider, PixelModal } from "@/components/PixelUI";
 import type { TreeSummary } from "@/contracts/api";
 import { formatMessage, getMessages } from "@/i18n/messages";
 import "./ShareTreeModal.css";
@@ -147,25 +147,25 @@ export function ShareTreeModal({
             <KeepsakeEditor
               card={{kind:"invitation",tree:scene,name:tree.displayName,season}}
               inviteUrl={displayShareUrl}
-            />
-            <div className="share-tree-modal__link-group">
-              <div className="share-tree-modal__actions">
-                <button
-                  type="button"
-                  className="nook-btn nook-btn-primary"
-                  onClick={() => void handleCopy()}
-                  disabled={busy}
+              copyAction={
+                <PixelButton
+                  icon={copied ? "check" : "copy"}
+                  variant={typeof navigator.share === "function" ? "midnight" : "honey"}
+                  onClick={handleCopy}
                 >
-                  {copied ? (
-                    <>
-                      <PixelIcon name="check" />
-                      <span>{messages.share.copied}</span>
-                    </>
-                  ) : (
-                    messages.share.copyLink
-                  )}
-                </button>
-              </div>
+                  {copied ? messages.share.copied : messages.share.copyLink}
+                </PixelButton>
+              }
+            />
+            <details className="share-tree-modal__link">
+              <summary>
+                Invite link
+                {formattedExpiry && (
+                  <span className="tabular-nums">
+                    {formatMessage(messages.share.expiresNotice, { date: formattedExpiry })}
+                  </span>
+                )}
+              </summary>
               <input
                 type="text"
                 readOnly
@@ -174,12 +174,7 @@ export function ShareTreeModal({
                 aria-label={messages.tree.shareTreeAction}
                 onFocus={(e) => e.currentTarget.select()}
               />
-            </div>
-            {formattedExpiry && (
-              <p className="share-tree-modal__expiry tabular-nums">
-                {formatMessage(messages.share.expiresNotice, { date: formattedExpiry })}
-              </p>
-            )}
+            </details>
           </>
         ) : busy ? (
           <p style={{ margin: 0, fontSize: "14px", color: "var(--text-secondary)" }} role="status">

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { PixelButton } from "@/components/PixelUI";
 import { printable } from "./privacy";
 import type { Card } from "./templates";
 import { render, type Insert } from "./render";
@@ -40,7 +41,7 @@ export function Keepsake({ card, media, voice }: Props) {
   );
 }
 
-export function KeepsakeEditor({ card, media = [], voice, inviteUrl }: Props & { inviteUrl?: string }) {
+export function KeepsakeEditor({ card, media = [], voice, inviteUrl, copyAction }: Props & { inviteUrl?: string; copyAction?: React.ReactNode }) {
   const [story, setStory] = useState(false);
   const [included, setIncluded] = useState<string[]>([]);
   const inserts = media.filter(item => included.includes(item.url));
@@ -202,30 +203,36 @@ export function KeepsakeEditor({ card, media = [], voice, inviteUrl }: Props & {
               <button type="button" aria-pressed={story} onClick={() => setStory(true)}>Story</button>
             </div>
           )}
-          <div>
-            <button
-              type="button"
-              onClick={() => {
+          {!inviteUrl && (
+            <div>
+              <button type="button" onClick={() => {
                 if (confirmExport()) download(file);
-              }}
-            >
-              {inviteUrl ? "Save card" : "Save PNG"}
-            </button>
-            {ready.files.length > 1 && (
-              <button type="button" onClick={all}>
-                Save all (ZIP)
-              </button>
-            )}
-            {(!inviteUrl || typeof navigator.share === "function") && (
-              <button type="button" onClick={share}>
-                {linkOnly ? "Share link" : inviteUrl ? "Share card" : "Share image"}
-              </button>
-            )}
-          </div>
+              }}>Save PNG</button>
+              {ready.files.length > 1 && <button type="button" onClick={all}>Save all (ZIP)</button>}
+              <button type="button" onClick={share}>Share image</button>
+            </div>
+          )}
           {notice && <span role="status">{notice}</span>}
         </>
       ) : (
         <span role="status">Preparing preview…</span>
+      )}
+      {inviteUrl && (
+        <div className="invitation-actions">
+          {file && typeof navigator.share === "function" && (
+            <PixelButton className="invitation-wide" icon="share" variant="honey" onClick={share}>
+              {linkOnly ? "Share link" : "Share card"}
+            </PixelButton>
+          )}
+          <PixelButton disabled={!file} onClick={() => file && download(file)}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
+              <path d="M8 1h2v8h2V7h2v2h-2v2h-2v2H8v-2H6V9H4V7h2v2h2zM2 12h2v3h10v-3h2v5H2z"/>
+            </svg>
+            Save card
+          </PixelButton>
+          {copyAction}
+          {ready && ready.files.length > 1 && <PixelButton className="invitation-wide" onClick={all}>Save all (ZIP)</PixelButton>}
+        </div>
       )}
       {letter && (
         <details open={!letter.text.trim() || undefined}>

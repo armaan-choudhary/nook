@@ -10,6 +10,9 @@ test("unsupported native sharing downloads an invitation without link credential
   await page.getByRole("button", { name: "Share tree" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator("input[readonly]")).toHaveValue(/visit#token=/);
+  await expect(dialog.locator("input[readonly]")).toBeHidden();
+  await dialog.getByText("Invite link").click();
+  await expect(dialog.locator("input[readonly]")).toBeVisible();
   const download = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Save card" }).click();
   const file = await download;
