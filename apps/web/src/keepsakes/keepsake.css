@@ -3,6 +3,13 @@
   margin: 0 auto;
   min-width: 0;
 }
+.pixel-button.keepsake-save {
+  width: 100%;
+  min-height: 50px;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: normal;
+}
 .keepsake-launch {
   display: flex;
   align-items: center;

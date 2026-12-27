@@ -8,12 +8,7 @@ import { useApi } from "@/api/ApiProvider";
 import { PixelButton, PixelIcon } from "@/components/PixelUI";
 import type { WishAttachmentDescriptor, WishMediaKind } from "@/contracts/api";
 import { formatMessage, getMessages } from "@/i18n/messages";
-import {
-  formatBytes,
-  formatDurationMs,
-  getWishMediaKindLabel,
-  getWishMediaLetterCaption,
-} from "./validation";
+import { getWishMediaKindLabel } from "./validation";
 import "./WishMedia.css";
 
 export function SealedAttachmentKinds({
@@ -147,25 +142,13 @@ export function WishMediaAttachmentsView({
   if (attachments.length === 0) return keepsake;
 
   return (
-    <div className="wm-viewer" aria-label={wishMedia.attachmentsHeading}>
-      <p className="wm-viewer__heading">{wishMedia.attachmentsHeading}</p>
+    <div className="wm-viewer" data-gallery={visuals.length > 1} role="group" aria-label={wishMedia.attachmentsHeading}>
 
       {attachments.map((att) => {
         const label = getWishMediaKindLabel(att.kind);
-        const heading = getWishMediaLetterCaption(att.kind);
         const state = states[att.id] ?? { status: "loading" };
-        const metaParts = [formatBytes(att.sizeBytes)];
-        if (att.durationMs !== undefined) {
-          metaParts.push(formatDurationMs(att.durationMs));
-        }
-
         return (
-          <div key={att.id} className="wm-viewer-item">
-            <div className="wm-viewer-item__head">
-              <span>{heading}</span>
-              <span className="tabular-nums">{metaParts.join(" · ")}</span>
-            </div>
-
+          <div key={att.id} className="wm-viewer-item" data-kind={att.kind}>
             {state.status === "loading" ? (
               <p className="wm-viewer-status">{wishMedia.attachmentsLoading}</p>
             ) : state.status === "error" || !state.readUrl ? (

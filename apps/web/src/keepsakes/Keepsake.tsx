@@ -24,7 +24,10 @@ export function Keepsake({ card, media, voice }: Props) {
   const title = letter ? "Letter keepsake" : "Secret Santa ticket";
   return (
     <section className="keepsake">
-      <button type="button" className="keepsake-launch" aria-haspopup="dialog"
+      <button
+        type="button"
+        className={letter ? "pixel-button is-midnight keepsake-save" : "keepsake-launch"}
+        aria-haspopup="dialog"
         onClick={() => {
           setOpen(true);
           viewer.current?.showModal();

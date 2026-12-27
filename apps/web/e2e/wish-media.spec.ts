@@ -117,6 +117,12 @@ test("guest attaches photo & raster doodle, sees voice alternative, and owner vi
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.getByRole("button", { name: /Wishes/ }).click();
   await list.getByRole("button", { name: /An anonymous friend.*Photo/ }).click();
+  const opened = page.getByRole("dialog");
+  await expect(opened.getByAltText("Doodle attachment")).toBeVisible();
+  await expect(opened.getByText("Keepsakes attached")).toHaveCount(0);
+  await opened.getByRole("button", {name: "Remove ornament"}).click();
+  await expect(opened.getByRole("alert")).toContainText("wish and any attachments");
+  await opened.getByRole("button", {name: "Cancel"}).click();
   await page.getByRole("button", {name: "Save as keepsake"}).click();
   const viewer = page.getByRole("dialog", {name: "Letter keepsake"});
   await expect(viewer.getByRole("button", {name: "Next"})).toHaveCount(0);

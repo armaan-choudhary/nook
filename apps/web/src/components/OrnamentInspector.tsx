@@ -10,7 +10,7 @@ import {
   resolveArtLabel,
   type SceneManifest,
 } from "@/art/manifest";
-import { PixelDivider, PixelIcon, PixelModal } from "@/components/PixelUI";
+import { PixelButton, PixelDivider, PixelIcon, PixelModal } from "@/components/PixelUI";
 import {
   SealedAttachmentKinds,
   WishMediaAttachmentsView,
@@ -332,27 +332,24 @@ export function OrnamentInspector({
                 ))}
               </div>
             )}
-            <div className="nook-stationery-card__top">
-              <div className="nook-stationery-card__crest">
-                {ornamentAsset ? (
-                  <ArtAssetImage
-                    asset={ornamentAsset}
-                    basePath={manifest.basePath}
-                    alt={artLabel}
-                    decorative
-                    className="nook-stationery-card__sprite"
-                  />
-                ) : null}
-                <span className="nook-stationery-card__seal">
-                  {messages.wish.openedBadge}
-                </span>
-              </div>
-
-            </div>
-
-            <h2 id="ornament-inspector-title" className="nook-envelope-card__from">
-              {senderDisplay}
-            </h2>
+            <header className="nook-stationery-card__top">
+              {ornamentAsset && (
+                <ArtAssetImage
+                  asset={ornamentAsset}
+                  basePath={manifest.basePath}
+                  alt={artLabel}
+                  decorative
+                  className="nook-stationery-card__sprite"
+                />
+              )}
+              <h2 id="ornament-inspector-title" className="nook-envelope-card__from">
+                {senderDisplay}
+              </h2>
+              {arrivedDate && (
+                <p className="nook-stationery-card__date">Hung on your tree · {arrivedDate}</p>
+              )}
+            </header>
+            <PixelDivider className="nook-envelope-card__divider" />
 
             {loadingWish && !wishDetail ? (
               <p
@@ -392,38 +389,19 @@ export function OrnamentInspector({
             ) : null}
 
             {!wishDetail && !loadingWish && canAttemptOpen ? (
-              <div>
-                <button
-                  type="button"
-                  className="nook-stationery-btn"
-                  onClick={() => void openAndMarkRead()}
-                  disabled={busy}
-                >
-                  {messages.wish.openWishAction}
-                </button>
-              </div>
+              <PixelButton onClick={() => void openAndMarkRead()} disabled={busy}>
+                {messages.wish.openWishAction}
+              </PixelButton>
             ) : null}
-
-            <PixelDivider className="nook-envelope-card__divider" />
-            {arrivedDate && (
-              <p className="nook-stationery-card__date">
-                Hung on your tree · {arrivedDate}
-              </p>
-            )}
 
             {!confirmRemove ? (
               <div className="nook-stationery-card__controls">
-                <button
-                  type="button"
-                  className="nook-stationery-btn nook-stationery-btn--primary"
-                  onClick={onClose}
-                  disabled={busy}
-                >
+                <PixelButton variant="honey" icon="tree" onClick={onClose} disabled={busy}>
                   Back to tree
-                </button>
+                </PixelButton>
                 <button
                   type="button"
-                  className="nook-stationery-btn nook-stationery-btn--ghost"
+                  className="nook-stationery-remove"
                   onClick={() => {
                     setError(null);
                     setConfirmRemove(true);
@@ -434,38 +412,14 @@ export function OrnamentInspector({
                 </button>
               </div>
             ) : (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "10px",
-                  padding: "12px",
-                  borderRadius: "var(--radius-sm)",
-                  border: "1px solid rgba(184, 50, 63, 0.35)",
-                  background: "rgba(184, 50, 63, 0.08)",
-                }}
-              >
-                <p style={{ margin: 0, fontSize: "13.5px" }}>
-                  {messages.wish.removeConfirm}
-                </p>
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    className="nook-stationery-btn nook-stationery-btn--danger"
-                    onClick={() => void handleRemoveOrnament()}
-                    disabled={busy}
-                  >
-                    {removeActionLabel}
-                  </button>
-                  <button
-                    type="button"
-                    className="nook-stationery-btn"
-                    onClick={() => setConfirmRemove(false)}
-                    disabled={busy}
-                  >
-                    {messages.app.cancel}
-                  </button>
-                </div>
+              <div className="nook-stationery-confirm">
+                <p role="alert">Remove this ornament? You’ll lose the wish and any attachments.</p>
+                <PixelButton onClick={() => setConfirmRemove(false)} disabled={busy}>
+                  {messages.app.cancel}
+                </PixelButton>
+                <PixelButton variant="cranberry" onClick={() => void handleRemoveOrnament()} disabled={busy}>
+                  {removeActionLabel}
+                </PixelButton>
               </div>
             )}
           </article>
