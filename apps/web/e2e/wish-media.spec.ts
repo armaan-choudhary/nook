@@ -9,6 +9,12 @@ const TINY_PNG = Buffer.from(
 test("guest attaches photo & raster doodle, sees voice alternative, and owner views after reveal", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: async ({files}: ShareData) => {
+      const image = await createImageBitmap(files![0]!);
+      document.body.dataset.shared = [files!.length, image.width, image.height].join(",");
+    }});
+  });
   await page.goto("/visit#token=tok_tree_aarav");
   await page.getByRole("button", { name: "Hang a wish", exact: true }).click();
 
@@ -105,4 +111,17 @@ test("guest attaches photo & raster doodle, sees voice alternative, and owner vi
   await expect(sealedDialog.getByAltText("Photo attachment")).toHaveCount(0);
   await expect(sealedDialog.getByAltText("Doodle attachment")).toHaveCount(0);
   await sealedDialog.getByRole("button", { name: "Close" }).click();
+
+  // Advance the fixture clock, then refresh the owner projection in the same tab.
+  await page.clock.setFixedTime(new Date(Date.now() + 8 * 86400000));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.getByRole("button", { name: /Wishes/ }).click();
+  await list.getByRole("button", { name: /An anonymous friend.*Photo/ }).click();
+  await page.getByRole("button", {name: "Save as keepsake"}).click();
+  const viewer = page.getByRole("dialog", {name: "Letter keepsake"});
+  await expect(viewer.getByRole("button", {name: "Next"})).toHaveCount(0);
+  await viewer.getByRole("button", {name: "Share image"}).click();
+  await expect(page.locator("body")).toHaveAttribute("data-shared", /^1,1080,\d+$/);
+  const result = await page.locator("body").getAttribute("data-shared");
+  expect(Number(result!.split(",")[2])).toBeGreaterThan(1368);
 });

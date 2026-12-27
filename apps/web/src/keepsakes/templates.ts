@@ -16,7 +16,7 @@ export type Card =
     };
 
 type Heading = {
-  value: string; y: number; size: number; color?: string;
+  footer?: boolean; value: string; y: number; size: number; color?: string;
   x?: number; width?: number; rows?: number;
 };
 type Template = {
@@ -74,8 +74,7 @@ export const templates: Record<Card["kind"], Template> = {
     body: {top: 322, leading: 72, rows: 9, size: 54, ornamentY: 144},
     headings: c => c.kind === "letter" ? [
       { value: c.to ? "Dear " + c.to + "," : "", x: 466, width: 515, y: 152, size: 64 },
-      { value: c.from ? "— " + c.from : "", y: 964, size: 53, width: 592 },
+      { footer: true, value: c.from ? "— " + c.from : "", y: 964, size: 53, width: 592 },
     ] : [],
-    counter: {x: 540, y: 1018, color: ink},
   },
 };

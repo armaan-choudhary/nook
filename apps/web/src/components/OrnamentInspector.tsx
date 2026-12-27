@@ -366,8 +366,7 @@ export function OrnamentInspector({
               </p>
             ) : wishDetail ? (
               <div className="nook-stationery-card__note">
-                <p className="nook-stationery-card__message">{wishDetail.text}</p>
-                <p className="nook-stationery-card__signature">— {senderDisplay}</p>
+                {wishDetail.text && <p className="nook-stationery-card__message">{wishDetail.text}</p>}
                 {wishDetail.wishId === ornament.wishId && (
                   <WishMediaAttachmentsView
                     treeId={treeId}

@@ -77,6 +77,7 @@ export function WishMediaAttachmentsView({
 }: WishMediaAttachmentsViewProps) {
   const { client } = useApi();
   const { wishMedia } = getMessages();
+  const [attempt, setAttempt] = useState(0);
   const [states, setStates] = useState<Record<string, AttachmentLoadState>>({});
   const [expanded, setExpanded] = useState<{ url: string; label: string } | null>(null);
 
@@ -117,7 +118,7 @@ export function WishMediaAttachmentsView({
       cancelled = true;
       objectUrls.forEach(release);
     };
-  }, [attachments, client, treeId, wishId]);
+  }, [attachments, client, treeId, wishId, attempt]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -138,7 +139,9 @@ export function WishMediaAttachmentsView({
       media.push({kind: att.kind, url: item.readUrl});
     }
   }
-  const keepsake = letter && (letter.text.trim() || media.length > 0) ? (
+  const visuals = attachments.filter(a => a.kind !== "voiceNote");
+  const complete = visuals.length === media.length;
+  const keepsake = letter && complete && (letter.text.trim() || media.length > 0) ? (
     <Keepsake card={letter} media={media} voice={attachments.some(a => a.kind === "voiceNote")} />
   ) : null;
   if (attachments.length === 0) return keepsake;
@@ -194,6 +197,9 @@ export function WishMediaAttachmentsView({
         );
       })}
 
+      {attachments.some(att => states[att.id]?.status === "error") && (
+        <PixelButton onClick={() => setAttempt(n => n + 1)}>Retry attachments</PixelButton>
+      )}
       {keepsake}
       {expanded && (
         <div

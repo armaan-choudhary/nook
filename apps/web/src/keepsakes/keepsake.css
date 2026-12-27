@@ -1,11 +1,89 @@
 .keepsake {
   width: 100%;
-  margin: 8px auto;
+  margin: 0 auto;
   min-width: 0;
 }
-.keepsake > .nook-btn {
+.keepsake-launch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
   width: 100%;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: 700 15px/1.3 var(--font-body);
+  cursor: pointer;
+}
+.keepsake-launch:hover { text-decoration: underline; }
+.keepsake-viewer {
+  margin: auto;
+  box-sizing: border-box;
+  width: min(430px, 96vw);
+  max-height: 96dvh;
+  padding: 4px 10px 14px;
+  background: #211749;
+  border: 20px solid transparent;
+  border-image: url("/art/nook-ui/double/panels/starlight.png") 32 fill stretch;
+  color: #fff1d2;
+  font: 16px/1.45 var(--font-body);
+  text-align: left;
+  overscroll-behavior: contain;
+}
+.keepsake-viewer::backdrop {
+  background: rgb(12 8 38 / 94%);
+}
+.keepsake-viewer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.keepsake-viewer h2 {
+  margin: 0;
+  color: #fff1d2;
+  font: 400 clamp(12px, 3.4vw, 16px)/1.5 var(--font-pixel);
+}
+.keepsake-viewer .keepsake-editor {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  gap: 16px;
+}
+.keepsake-viewer .keepsake-editor > img {
+  max-height: max(180px, 95dvh - 254px);
+  filter: drop-shadow(0 5px 0 #11092c);
+}
+.keepsake-editor .keepsake-actions,
+.export-review {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.keepsake-actions .pixel-button {
+  min-width: 0;
+  padding: 0;
+  gap: 3px;
   white-space: normal;
+}
+.keepsake-actions > :last-child:nth-child(odd), .export-review p {
+  grid-column: 1 / -1;
+}
+.keepsake-viewer .letter-preview {
+  text-align: center;
+}
+.letter-sheet {
+  max-height: max(180px, 95dvh - 220px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ad91cc transparent;
+}
+.letter-sheet img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .keepsake-editor {
   display: grid;
@@ -18,17 +96,6 @@
   border: 2px solid #7966ab;
   border-radius: 10px;
   text-align: left;
-}
-.keepsake-editor textarea {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  font:
-    600 20px/1.3 var(--font-letter),
-    cursive;
-  background: #fff2ce;
-  color: #532d36;
-  padding: 8px;
 }
 .keepsake-editor > img {
   width: min(100%, 360px);
@@ -57,15 +124,6 @@
 }
 .keepsake-editor button:disabled {
   opacity: 0.55;
-}
-.keepsake-editor details > * {
-  display: block;
-  padding: 6px 0;
-}
-.keepsake-editor summary {
-  cursor: pointer;
-  color: #ffdb80;
-  text-align: center;
 }
 .keepsake-editor button[aria-pressed="false"] {
   background: transparent;

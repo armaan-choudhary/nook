@@ -132,6 +132,19 @@ test.describe("Wishes & Tree Guest Flows", () => {
     await expect(
       revealDialog.getByText("Here is to a gentler new year together.")
     ).toBeVisible();
+    if (page.viewportSize()!.width < 500) await page.setViewportSize({width: 446, height: 780});
+    await expect(revealDialog.getByRole("button", {name: "Back to tree"})).toBeInViewport();
+    await revealDialog.getByRole("button", { name: "Save as keepsake" }).click();
+    const viewer = page.getByRole("dialog", { name: "Letter keepsake" });
+    await expect(viewer.getByAltText(/Keepsake preview/)).toBeVisible();
+    await expect(viewer.getByRole("button", {name: "Save image"})).toBeInViewport();
+    await expect(viewer.getByRole("textbox")).toHaveCount(0);
+    await expect(viewer.getByText("Personalise")).toHaveCount(0);
+    const download = page.waitForEvent("download");
+    await viewer.getByRole("button", {name: "Save image"}).click();
+    expect((await download).suggestedFilename()).toBe("nook-letter-01.png");
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
     await revealDialog.getByRole("button", { name: "Close" }).click();
 
     // Remove an ornament without opening it

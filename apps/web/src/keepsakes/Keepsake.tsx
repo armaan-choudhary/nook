@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { PixelButton } from "@/components/PixelUI";
-import { printable } from "./privacy";
+import { PixelButton, PixelIconButton, PixelIcon } from "@/components/PixelUI";
 import type { Card } from "./templates";
 import { render, type Insert } from "./render";
 import { archive } from "./zip";
@@ -20,35 +19,35 @@ function download(file: File) {
 type Props = {card: Card; media?: Insert[]; voice?: boolean};
 export function Keepsake({ card, media, voice }: Props) {
   const [open, setOpen] = useState(false);
-  const title = {
-    invitation: "Tree invitation",
-    portrait: "Tree portrait",
-    letter: "Opened letter",
-    ticket: "Secret Santa ticket",
-  }[card.kind];
+  const viewer = useRef<HTMLDialogElement>(null);
+  const letter = card.kind === "letter";
+  const title = letter ? "Letter keepsake" : "Secret Santa ticket";
   return (
     <section className="keepsake">
-      <button
-        type="button"
-        className="nook-btn"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {open ? "Close" : "Create"} · {title}
+      <button type="button" className="keepsake-launch" aria-haspopup="dialog"
+        onClick={() => {
+          setOpen(true);
+          viewer.current?.showModal();
+        }}>
+        <PixelIcon name={letter ? "wish-open" : "gift"} />
+        {letter ? "Save as keepsake" : "Create ticket"}
       </button>
-      {open && <KeepsakeEditor card={card} media={media} voice={voice} />}
+      <dialog className="keepsake-viewer" ref={viewer} aria-label={title}
+        onClose={() => setOpen(false)}>
+        <header>
+          <h2>{title}</h2>
+          <PixelIconButton icon="close" aria-label="Close preview" onClick={() => viewer.current?.close()} />
+        </header>
+        {open && <KeepsakeEditor card={card} media={media} voice={voice} />}
+      </dialog>
     </section>
   );
 }
 
 export function KeepsakeEditor({ card, media = [], voice, inviteUrl, copyAction }: Props & { inviteUrl?: string; copyAction?: React.ReactNode }) {
   const [story, setStory] = useState(false);
-  const [included, setIncluded] = useState<string[]>([]);
-  const inserts = media.filter(item => included.includes(item.url));
-  const letter = card.kind === "letter" ? card : null;
-  const [excerpt, setExcerpt] = useState("");
-  const [sender, setSender] = useState(false);
-  const [recipient, setRecipient] = useState(false);
+  const letter = card.kind === "letter";
+  const [pending, setPending] = useState<"Save" | "Share" | "Save all">();
   const [result, setResult] = useState<{
     key: string;
     files: File[];
@@ -59,14 +58,7 @@ export function KeepsakeEditor({ card, media = [], voice, inviteUrl, copyAction 
   const [notice, setNotice] = useState("");
   const [attempt, retry] = useState(0);
   const touch = useRef<number | null>(null);
-  const key = JSON.stringify({story, inserts, card: letter
-      ? {
-          ...letter,
-          text: excerpt || letter.text,
-          from: sender ? letter.from : undefined,
-          to: recipient ? letter.to : undefined,
-        }
-      : card});
+  const key = JSON.stringify({ story, inserts: media, card });
   useEffect(() => {
     const controller = new AbortController();
     const urls: string[] = [];
@@ -98,18 +90,19 @@ export function KeepsakeEditor({ card, media = [], voice, inviteUrl, copyAction 
   const file = ready?.files[page];
   const linkOnly = inviteUrl && file && typeof navigator.canShare === "function" &&
     !navigator.canShare({ files: [file] });
-  function confirmExport() {
-    return card.kind === "ticket"
-      ? window.confirm(
-          "Export this exchange name and join deadline? Anyone with the image can read them.",
-        )
-      : !letter ||
-          window.confirm(
-            "Export private content? Anyone with the file can see the selected text, names and attachments. Photos and drawings may reveal identities.",
-          );
+  function exportPage(action: "Save" | "Share" | "Save all") {
+    if (!file) return;
+    if (card.kind === "ticket" && !pending) {
+      setPending(action);
+      return;
+    }
+    setPending(undefined);
+    if (action === "Save") download(file);
+    else if (action === "Share") void share();
+    else void all();
   }
   async function share() {
-    if (!file || !confirmExport()) return;
+    if (!file) return;
     setNotice("");
     const image = { files: [file] };
     const invitation = { ...image, url: inviteUrl };
@@ -134,7 +127,7 @@ export function KeepsakeEditor({ card, media = [], voice, inviteUrl, copyAction 
     setNotice(inviteUrl ? "Card downloaded. Copy the link to send with it." : "Sharing unavailable. PNG downloaded instead.");
   }
   async function all() {
-    if (!ready || !confirmExport()) return;
+    if (!ready) return;
     try {
       download(await archive(ready.files));
     } catch {
@@ -142,10 +135,8 @@ export function KeepsakeEditor({ card, media = [], voice, inviteUrl, copyAction 
     }
   }
   return (
-    <div className="keepsake-editor">
-      {letter && !letter.text.trim() && !inserts.length ? (
-        <span>Choose an attachment to preview.</span>
-      ) : failure === key ? (
+    <div className={letter ? "keepsake-editor letter-preview" : "keepsake-editor"}>
+      {failure === key ? (
         <button
           type="button"
           onClick={() => {
@@ -157,26 +148,32 @@ export function KeepsakeEditor({ card, media = [], voice, inviteUrl, copyAction 
         </button>
       ) : ready && file ? (
         <>
-          <img
-            alt={"Keepsake preview, page " + (page + 1)}
-            src={ready.urls[page]}
-            onTouchStart={(e) => {
-              touch.current = e.touches[0]?.clientX ?? null;
-            }}
-            onTouchEnd={(e) => {
-              const delta =
-                (touch.current ?? 0) - (e.changedTouches[0]?.clientX ?? 0);
-              if (touch.current !== null && Math.abs(delta) > 40)
-                setPage(
-                  Math.min(
-                    ready.files.length - 1,
-                    Math.max(0, page + Math.sign(delta)),
-                  ),
-                );
-              touch.current = null;
-            }}
-          />
-          {ready.files.length > 1 && (
+          {letter ? (
+            <section className="letter-sheet" aria-label="Full letter" tabIndex={0}>
+              <img src={ready.urls[0]} alt="Keepsake preview" />
+            </section>
+          ) : (
+            <img
+              alt={"Keepsake preview, page " + (page + 1)}
+              src={ready.urls[page]}
+              onTouchStart={(e) => {
+                touch.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                const delta =
+                  (touch.current ?? 0) - (e.changedTouches[0]?.clientX ?? 0);
+                if (!pending && touch.current !== null && Math.abs(delta) > 40)
+                  setPage(
+                    Math.min(
+                      ready.files.length - 1,
+                      Math.max(0, page + Math.sign(delta)),
+                    ),
+                  );
+                touch.current = null;
+              }}
+            />
+          )}
+          {!pending && ready.files.length > 1 && (
             <div>
               <button
                 type="button"
@@ -197,21 +194,30 @@ export function KeepsakeEditor({ card, media = [], voice, inviteUrl, copyAction 
               </button>
             </div>
           )}
-          {card.kind !== "invitation" && (
+          {!pending && !letter && card.kind !== "invitation" && (
             <div role="group" aria-label="Card format">
               <button type="button" aria-pressed={!story} onClick={() => setStory(false)}>Original</button>
               <button type="button" aria-pressed={story} onClick={() => setStory(true)}>Story</button>
             </div>
           )}
-          {!inviteUrl && (
-            <div>
-              <button type="button" onClick={() => {
-                if (confirmExport()) download(file);
-              }}>Save PNG</button>
-              {ready.files.length > 1 && <button type="button" onClick={all}>Save all (ZIP)</button>}
-              <button type="button" onClick={share}>Share image</button>
+          {pending ? (
+            <section className="export-review">
+              <p role="status">Anyone with the ticket can see the exchange name and deadline.</p>
+              <PixelButton onClick={() => setPending(undefined)}>Cancel</PixelButton>
+              <PixelButton variant="honey" onClick={() => exportPage(pending)}>{pending} now</PixelButton>
+            </section>
+          ) : !inviteUrl && (
+            <div className="keepsake-actions">
+              <PixelButton variant="honey" onClick={() => exportPage("Save")}>
+                {ready.files.length > 1 ? "Save page" : letter ? "Save image" : "Save PNG"}
+              </PixelButton>
+              {ready.files.length > 1 && <PixelButton onClick={() => exportPage("Save all")}>Save all (ZIP)</PixelButton>}
+              {typeof navigator.share === "function" && (
+                <PixelButton icon="share" onClick={() => exportPage("Share")}>Share image</PixelButton>
+              )}
             </div>
           )}
+          {letter && voice && <small>Voice notes stay private in Nook.</small>}
           {notice && <span role="status">{notice}</span>}
         </>
       ) : (
@@ -233,64 +239,6 @@ export function KeepsakeEditor({ card, media = [], voice, inviteUrl, copyAction 
           {copyAction}
           {ready && ready.files.length > 1 && <PixelButton className="invitation-wide" onClick={all}>Save all (ZIP)</PixelButton>}
         </div>
-      )}
-      {letter && (
-        <details open={!letter.text.trim() || undefined}>
-          <summary>Personalise</summary>
-          {voice && <span>Voice notes stay private in Nook.</span>}
-          {media.map(({kind, url}, index) => (
-            <label key={url}>
-              <input type="checkbox" checked={included.includes(url)} onChange={e =>
-                setIncluded(e.target.checked ? [...included, url] : included.filter(value => value !== url))
-              } /> Include {kind === "image" ? "photo" : "doodle"} {index + 1} as a separate page
-            </label>
-          ))}
-          {letter && letter.text.trim() && (
-            <>
-              <label>
-                Select part of the wish for an excerpt
-                <textarea
-                  readOnly
-                  rows={3}
-                  value={printable(letter.text)}
-                  onSelect={(event) => {
-                    const el = event.currentTarget;
-                    const value = el.value.slice(
-                      el.selectionStart,
-                      el.selectionEnd,
-                    );
-                    if (value.trim()) setExcerpt(value);
-                  }}
-                />
-              </label>
-              {excerpt && (
-                <button type="button" onClick={() => setExcerpt("")}>
-                  Use full wish
-                </button>
-              )}
-              {letter.to && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={recipient}
-                    onChange={(e) => setRecipient(e.target.checked)}
-                  />{" "}
-                  Show recipient
-                </label>
-              )}
-              {letter.from && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={sender}
-                    onChange={(e) => setSender(e.target.checked)}
-                  />{" "}
-                  Show sender
-                </label>
-              )}
-            </>
-          )}
-        </details>
       )}
     </div>
   );

@@ -233,6 +233,7 @@ export function PixelModal({
     dialog?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (dialog?.querySelector("dialog[open]")) return;
       if (event.key === "Escape" && !closeDisabled) {
         requestCloseRef.current();
         return;

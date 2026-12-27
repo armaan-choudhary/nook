@@ -73,10 +73,6 @@ export async function render(
     root + t.background,
     ...groups.flat().map((l) => l.src),
   ]);
-  if (card.kind === "letter" && inserts.length) {
-    paths.add(root + "insert.webp");
-    paths.add(root + "tape.webp");
-  }
   if (t.foreground) paths.add(root + t.foreground);
   if (card.kind === "letter") paths.add(card.ornament);
   const images = new Map<string, HTMLImageElement>();
@@ -94,21 +90,37 @@ export async function render(
   signal.throwIfAborted();
   const b = t.body;
   ctx.font = font(b?.size ?? 48);
-  const lines =
-    b && card.kind === "letter"
-      ? wrap(printable(card.text), t.width, (s) => ctx.measureText(s).width)
-      : [];
-  const pages = card.kind === "letter" && !card.text.trim() ? 0 : Math.max(
-    1,
-    groups.length,
-    b ? Math.ceil(lines.length / b.rows) : 0,
-  );
-  const count = pages + (hand ? inserts.length : 0);
-  if (!count) return [];
+  const lines = b && card.kind === "letter" && card.text.trim()
+    ? wrap(printable(card.text).trim().replace(/(?:\r?\n[ \t]*){3,}/g, "\n\n"), t.width, s => ctx.measureText(s).width)
+    : [];
+  const count = Math.max(1, groups.length);
+  // Decode every authorised visual before exporting. Never send a partial wish.
+  const photos = [];
+  let mediaHeight = 0;
+  if (b && card.kind === "letter") {
+    if (!lines.length && !inserts.length) return [];
+    for (const {url} of inserts) {
+      signal.throwIfAborted();
+      if (!/^(blob:|data:image\/(png|jpeg|webp);base64,)/.test(url)) throw Error("Local image required");
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const scale = Math.min(732 / image.naturalWidth, 690 / image.naturalHeight);
+      const width = Math.round(image.naturalWidth * scale);
+      const height = Math.round(image.naturalHeight * scale);
+      photos.push({image, width, height, top: 342 + lines.length * b.leading + mediaHeight});
+      mediaHeight += height + 102;
+    }
+  }
+  const extra = b ? Math.max(0, lines.length + Math.ceil(mediaHeight / b.leading) - b.rows) * b.leading : 0;
+  if (extra) {
+    canvas.height += extra;
+    ctx.imageSmoothingEnabled = false;
+  }
   const files: File[] = [];
   async function save(index: number) {
     signal.throwIfAborted();
-    const useStory = story && card.kind !== "invitation";
+    const useStory = story && !hand && card.kind !== "invitation";
     const output = useStory ? document.createElement("canvas") : canvas;
     if (useStory) {
       output.width = 1080;
@@ -157,10 +169,10 @@ export async function render(
   const pixel = t.pixel;
   const scene = document.createElement("canvas");
   scene.width = canvas.width / pixel;
-  scene.height = canvas.height / pixel;
+  scene.height = t.height / pixel;
   const art = scene.getContext("2d")!;
   art.imageSmoothingEnabled = false;
-  for (let i = 0; i < pages; i++) {
+  for (let i = 0; i < count; i++) {
     signal.throwIfAborted();
     art.drawImage(images.get(root + t.background)!, 0, 0, scene.width, scene.height);
     if (b && card.kind === "letter") {
@@ -190,7 +202,18 @@ export async function render(
     if (t.foreground) {
       art.drawImage(images.get(root + t.foreground)!, 0, 0, scene.width, scene.height);
     }
-    ctx.drawImage(scene, 0, 0, canvas.width, canvas.height);
+    if (extra && b) {
+      // Repeat a ruled strip between the stamp and envelope. Neither end is stretched.
+      const seam = 58;
+      const row = b.leading / pixel;
+      const strip = (src: number, dest: number, height: number) =>
+        ctx.drawImage(scene, 0, src, scene.width, height, 0, dest * pixel, canvas.width, height * pixel);
+      strip(0, 0, seam);
+      for (let y = 0; y < extra / pixel; y += row) strip(seam, seam + y, row);
+      strip(seam, seam + extra / pixel, scene.height - seam);
+    } else {
+      ctx.drawImage(scene, 0, 0, canvas.width, canvas.height);
+    }
     for (const h of headings) {
       // Balance long names over the available title space before squeezing glyphs.
       ctx.font = font(32);
@@ -205,14 +228,22 @@ export async function render(
           continue;
         }
       }
-      label(h.value, h.y, h.size, h.color, "center", h.x, h.width);
+      label(h.value, h.y + (h.footer ? extra : 0), h.size, h.color, "center", h.x, h.width);
     }
     if (b && card.kind === "letter") {
-      lines
-        .slice(i * b.rows, (i + 1) * b.rows)
-        .forEach((line, j) =>
-          label(line, b.top + j * b.leading, b.size, ink, "start"),
-        );
+      lines.forEach((line, j) => label(line, b.top + j * b.leading, b.size, ink, "start"));
+      for (const {image, width, height, top} of photos) {
+        const left = Math.round((canvas.width - width) / 2);
+        ctx.fillStyle = "#c69969";
+        ctx.fillRect(left - 15, top - 12, width + 36, height + 42);
+        ctx.fillStyle = "#fffdf6";
+        ctx.fillRect(left - 18, top - 18, width + 36, height + 42);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(image, left, top, width, height);
+        ctx.imageSmoothingEnabled = false;
+        ctx.fillStyle = "#e9bb69cc";
+        ctx.fillRect(465, top - 33, 150, 36);
+      }
     }
     if (count > 1 && t.counter) {
       label((i + 1) + " / " + count, t.counter.y, hand ? 32 : 23, t.counter.color, "center", t.counter.x);
@@ -220,30 +251,6 @@ export async function render(
     await save(i);
   }
 
-  // Only already-authorized local pixels enter the export. Preserve the entire
-  // original composition and discard metadata by drawing onto a fresh frame.
-  for (let i = pages; i < count; i++) {
-    signal.throwIfAborted();
-    const {url, kind} = inserts[i - pages]!;
-    if (!/^(blob:|data:image\/(png|jpeg|webp);base64,)/.test(url)) throw Error("Local image required");
-    const media = new Image();
-    media.src = url;
-    await media.decode();
-    canvas.height = templates.portrait.height;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(images.get(root + "insert.webp")!, 0, 0, 1080, canvas.height);
-    const scale = Math.min(960 / media.naturalWidth, 888 / media.naturalHeight);
-    const w = Math.round(media.naturalWidth * scale);
-    const h = Math.round(media.naturalHeight * scale);
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(media, (1080-w)/2, 162+(888-h)/2, w, h);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(images.get(root + "tape.webp")!, 0, 0, 1080, canvas.height);
-    ctx.textBaseline = "middle";
-    label(kind === "image" ? "A photo for you" : "A doodle for you", 1146, 64);
-    label((i + 1) + " / " + count, 1230, 36);
-    await save(i);
-  }
   canvas.width = 0;
   return files;
 }

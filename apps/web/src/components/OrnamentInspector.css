@@ -469,10 +469,10 @@
 }
 .pixel-modal.nook-letter-shell .nook-stationery-card__note {
   width: 100%;
-  padding: 16px 18px;
-  border: 2px solid #94643e;
-  background: var(--surface-letter-field);
-  box-shadow: inset 0 3px #ecd6ae;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -481,22 +481,15 @@
 .pixel-modal.nook-letter-shell .nook-stationery-card__message {
   width: 100%;
   margin: 0;
-  padding: 0;
-  border: 0;
-  border-image: none;
-  background: transparent;
+  box-sizing: border-box;
+  padding: 16px 18px;
+  border: 1px solid #ceac7c;
+  background: var(--surface-letter-field);
   color: var(--ink-on-paper);
-  font: 500 16px/1.6 var(--font-body);
+  font: 600 23px/1.4 var(--font-letter), cursive;
   text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.pixel-modal.nook-letter-shell .nook-stationery-card__signature {
-  display: block;
-  margin: 0;
-  text-align: right;
-  color: var(--ink-on-paper);
-  font: 700 13.5px/1.3 var(--font-body);
 }
 .pixel-modal.nook-letter-shell .nook-stationery-card__controls {
   width: 100%;

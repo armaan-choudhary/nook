@@ -33,7 +33,7 @@ it("removes pasted Nook invitation credentials before selecting an excerpt", () 
   }
 });
 
-it("draws local art, paginates at fixed size and fails closed on missing sprites", async () => {
+it("stitches long letters and visual attachments onto one sheet and fails closed on missing sprites", async () => {
   const ctx = {
     imageSmoothingEnabled: true,
     fillText: vi.fn(),
@@ -76,13 +76,13 @@ it("draws local art, paginates at fixed size and fails closed on missing sprites
     text: Array(24).fill("नमस्ते 🎄").join("\n"),
     ornament: "/art/nook/runtime/ornaments/heart.png",
   };
-  expect(await render(letter, signal)).toHaveLength(3);
+  expect(await render(letter, signal)).toHaveLength(1);
   expect(ctx.fillText.mock.calls.filter(([s]) => s === "नमस्ते 🎄")).toHaveLength(
     24,
   );
   expect(ctx.imageSmoothingEnabled).toBe(false);
   expect(ctx.drawImage).toHaveBeenCalledWith(
-    expect.objectContaining({ width: 180, height: 228 }), 0, 0, 1080, 1368,
+    expect.objectContaining({ width: 180, height: 228 }), 0, 0, 180, 58, 0, 0, 1080, 348,
   );
   await expect(
     render({ ...letter, ornament: "/art/missing.png" }, signal),
@@ -102,18 +102,18 @@ it("draws local art, paginates at fixed size and fails closed on missing sprites
   await render({ kind: "ticket", name, deadline: "Dec 24" }, signal);
   expect(
     ctx.fillText.mock.calls.every(
-      ([, , y, w]) => y > 60 && y < 1300 && w <= 900,
+      ([, , y, w]) => y > 60 && y < 2448 && w <= 900,
     ),
   ).toBe(true);
-  expect(heights).toEqual([1368,1368,1368,1296,1332,576]);
-  await render(letter, signal, {story: true});
-  expect(heights.slice(-3)).toEqual([1920,1920,1920]);
+  expect(heights).toEqual([2448,1296,1332,576]);
+
   const note = {...letter,text:"One line"};
   const files = await render(note, signal, {inserts:[
     {kind:"image",url:"blob:local"}, {kind:"doodle",url:"blob:local"},
   ]});
-  expect(files).toHaveLength(3);
-  expect(heights.slice(-3)).toEqual([1368,1296,1296]);
-  expect(ctx.drawImage).toHaveBeenCalledWith(expect.objectContaining({src:"blob:local"}),60,366,960,480);
+  expect(files).toHaveLength(1);
+  expect(heights.at(-1)).toBe(1728);
+  expect(ctx.drawImage).toHaveBeenCalledWith(expect.objectContaining({src:"blob:local"}),174,414,732,366);
+  expect(ctx.drawImage).toHaveBeenCalledWith(expect.objectContaining({src:"blob:local"}),174,882,732,366);
   await expect(render(note,signal,{inserts:[{kind:"image",url:"https://example.com/secret"}]})).rejects.toThrow("Local image required");
 });
